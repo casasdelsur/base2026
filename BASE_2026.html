@@ -919,6 +919,7 @@ tr.vacio td{background:#fdeaea}
 #puerta .pt-caja{background:#fff;border-radius:18px;padding:34px 36px;max-width:460px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #puerta .pt-logo{width:64px;height:64px;border-radius:16px;background:#c5d92d;color:#0f3d2e;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
 #puerta h2{margin:0 0 10px;color:#0f3d2e}#puerta p{color:#444;line-height:1.5}#puerta .btn.prim{font-size:16px;padding:11px 26px}#puerta .mini{color:#888;margin-top:14px}
+#puerta .pt-ops{display:grid;gap:12px;margin-top:8px}#puerta .pt-op{border:2px solid #e3e8e5;border-radius:14px;background:#f7faf8;padding:16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit}#puerta .pt-op:hover{border-color:#c5d92d;background:#f4f9e0}#puerta .pt-op b{color:#0f3d2e;font-size:17px}#puerta .pt-op span{color:#666;font-size:13px}#puerta a{color:#1d6b53}
 </style>
 </head><body><div id="app"><div style="padding:40px;font:16px Segoe UI,Arial">Cargando la base…</div></div>
 <script type="application/json" id="seed">{"version": "V3", "creada": "2026-12-18", "fuente": "BASE EN BLANCO", "params": {"montos_vb": {"A": {"2A": 620, "2B": 710, "3D": 900}, "B-C": {"2A": 650, "2B": 740, "3D": 930}, "D-E": {"2A": 680, "2B": 770, "3D": 960}, "F-G": {"2A": 710, "2B": 810, "3D": 1000}, "H-I": {"2A": 740, "2B": 860, "3D": 1050}}, "expedientes": [], "superficies": {"2A": {"min": 40, "cds": 54}, "2B": {"min": 45, "cds": 54}, "3D": {"min": 55, "cds": 66}, "RC": {"min": null, "cds": 15}}, "complementarios": {"rc": 150, "mt": 100, "fv": 120}, "sanitaria": {"RS agua + RS alcantarillado + energía": 200, "APR + RS alcantarillado + energía": 190, "APR + alcantarillado conectado (energía)": 120, "Sin solución sanitaria": 0}, "ahorro": {"40%": {"vb": 10, "rc": 5, "3d": 5}, "50-60%": {"vb": 30, "rc": 5, "3d": 5}}, "arquitecto": {"nombre": "", "rut": ""}, "anio_llamado": 2026, "uf": null, "phr": {}, "sede": null, "provincia_txt": "Base en blanco"}, "postulantes": [], "calendario": [], "historial": [], "plantillas": [], "rev": 0, "parches": []}</script>
@@ -4146,7 +4147,7 @@ function nubeLista() { const c = nubeCfg(); return nubeDisponible() && window.ms
 let PCA = null, CUENTA = null;
 async function nubeMsal() {
   if (PCA) return PCA; const c = nubeCfg();
-  PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: /^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? location.origin : location.origin + location.pathname, navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage' } });
+  PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: /^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? location.origin : location.origin + location.pathname.replace(/blanco\/[^/]*$/, 'BASE_2026.html').replace(/\/$/, '/BASE_2026.html'), navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage' } });
   await PCA.initialize(); const r = await PCA.handleRedirectPromise().catch(e => { console.warn(e); return null; });
   CUENTA = (r && r.account) || PCA.getActiveAccount() || PCA.getAllAccounts()[0] || null; if (CUENTA) PCA.setActiveAccount(CUENTA); return PCA;
 }
@@ -4189,12 +4190,14 @@ function bannerNube(txt, boton) {
 }
 async function nubeEntrar() { try { await nubeMsal(); await PCA.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }); } catch (e) { toast('No se pudo abrir el inicio de sesión: ' + e.message); } }
 ACC.nubeEntrar = nubeEntrar;
-ACC.nubeSalir = async () => { await nubeMsal(); await PCA.logoutRedirect({ account: CUENTA, postLogoutRedirectUri: location.origin + location.pathname }); };
+ACC.cambiarBase = () => { sessionStorage.removeItem('baseElegida'); location.href = location.pathname.replace(/blanco\/[^/]*$/, 'BASE_2026.html'); };
+ACC.nubeSalir = async () => { sessionStorage.removeItem('baseElegida'); await nubeMsal(); await PCA.logoutRedirect({ account: CUENTA, postLogoutRedirectUri: location.origin + location.pathname }); };
 iniciarCompartida = (orig => async () => {
   if (!nubeDisponible()) return orig();
   try { await nubeMsal(); } catch (e) { puerta('error', e.message); return; }
   if (!CUENTA) { puerta('login'); return; }
   if (!nubeLista()) { puerta('carpeta'); return; }
+  if (window.BASE_WEB && !window.WEB_BLANCO && !sessionStorage.getItem('baseElegida')) { const op = await new Promise(ok => { puerta('elegir'); window.__elegir = ok; }); if (op === 'blanco') { location.href = location.pathname.replace(/[^/]*$/, '') + 'blanco/BASE_2026.html'; return; } sessionStorage.setItem('baseElegida', 'palena'); const d = $('#puerta'); if (d) d.remove(); }
   if (!ST.usuario) { ST.usuario = (CUENTA.name || CUENTA.username || '').split(' ').slice(0, 2).join(' '); try { await idb.set('usuario', ST.usuario); } catch (e) { } }
   await nubeApoyo();
   tomarSnap(); ST.compartida = handleNube(); ST.errCompartida = null;
@@ -4214,7 +4217,7 @@ VISTAS.ajustes = (orig => el => { orig(el); const c = nubeCfg();
     <div class="hint">${nubeDisponible() ? (CUENTA ? `Conectado como <b>${esc(CUENTA.username || '')}</b>. La base se guarda y se trae de SharePoint cada 8 segundos.` : 'Abierta desde el link web: entra con tu cuenta para trabajar en vivo.') : 'Esta copia está abierta desde el PC (doble clic): guarda por OneDrive. Para trabajar en vivo ábrela desde el link web.'}</div>
     <label class="mini">Link de la carpeta de SharePoint donde va "BASE_2026 datos.json" (cópialo de la barra del navegador al abrir la carpeta)<input class="btn" id="nbLink" style="width:100%;text-align:left" value="${esc(c.web || '')}"></label>
     <div class="mini" style="margin:6px 0">Archivo: <b>${esc(c.ruta || 'sin configurar')}</b></div>
-    <div class="fila" style="gap:8px">${nubeDisponible() ? `<button class="btn chico prim" id="nbFijar">Usar esta carpeta</button>${CUENTA ? '<button class="btn chico" data-accion="nubeSalir">Cerrar sesión</button>' : '<button class="btn chico prim" data-accion="nubeEntrar">Entrar con Microsoft</button>'}` : ''}</div></div>`);
+    <div class="fila" style="gap:8px">${nubeDisponible() ? `<button class="btn chico prim" id="nbFijar">Usar esta carpeta</button>${CUENTA ? '<button class="btn chico" data-accion="cambiarBase">Cambiar de base</button><button class="btn chico" data-accion="nubeSalir">Cerrar sesión</button>' : '<button class="btn chico prim" data-accion="nubeEntrar">Entrar con Microsoft</button>'}` : ''}</div></div>`);
   const b = $('#nbFijar', el); if (b) b.onclick = () => fijarCarpetaNube($('#nbLink', el).value.trim());
 })(VISTAS.ajustes);
 sincronizar = (orig => async () => { await orig(); try { pintarUF(); } catch (e) { } })(sincronizar);
@@ -4235,9 +4238,11 @@ function puerta(tipo, msg) {
   let d = $('#puerta'); if (!d) { d = document.createElement('div'); d.id = 'puerta'; document.body.appendChild(d); }
   const cab = `<div class="pt-logo">CdS</div><h2>BASE_2026 · Casas del Sur</h2>`;
   d.innerHTML = `<div class="pt-caja">${cab}${tipo === 'login' ? `<p>Esta base es solo para el equipo de Casas del Sur. Entra con tu cuenta de la empresa (Microsoft 365).</p><button class="btn prim" id="ptIr">Entrar con Microsoft</button><p class="mini">Sin una cuenta de Casas del Sur no se puede ver ni usar nada.</p>`
-    : tipo === 'carpeta' ? `<p>Hola ${esc((CUENTA && CUENTA.name) || '')}. Esta es la <b>base en blanco</b>: elige la carpeta de SharePoint de tu provincia donde se guardará la base.</p><input class="btn" id="ptLink" placeholder="Pega el link de la carpeta (https://casasdelsur.sharepoint.com/…)" style="width:100%;text-align:left"><button class="btn prim" id="ptCarp" style="margin-top:10px">Usar esta carpeta</button><p class="mini">Abre la carpeta en SharePoint, copia la dirección de la barra del navegador y pégala aquí. Se creará "BASE_2026 datos.json" en esa carpeta.</p>`
+    : tipo === 'elegir' ? `<p>Hola ${esc((CUENTA && CUENTA.name) || '')}. ¿Qué base quieres abrir?</p><div class="pt-ops"><button class="pt-op" data-op="palena"><b>Provincia de Palena</b><span>62 familias postuladas · 5 expedientes</span></button><button class="pt-op" data-op="blanco"><b>Base en blanco</b><span>Para empezar otra provincia (no toca Palena)</span></button></div>`
+    : tipo === 'carpeta' ? `<p>Hola ${esc((CUENTA && CUENTA.name) || '')}. Esta es la <b>base en blanco</b>: elige la carpeta de SharePoint de tu provincia donde se guardará la base.</p><input class="btn" id="ptLink" placeholder="Pega el link de la carpeta (https://casasdelsur.sharepoint.com/…)" style="width:100%;text-align:left"><button class="btn prim" id="ptCarp" style="margin-top:10px">Usar esta carpeta</button><p class="mini">Abre la carpeta en SharePoint, copia la dirección de la barra del navegador y pégala aquí. Se creará "BASE_2026 datos.json" en esa carpeta.</p><p class="mini"><a href="../BASE_2026.html">← Volver y abrir la base de Palena</a></p>`
     : `<p>No se pudo preparar el inicio de sesión: ${esc(msg || '')}</p><button class="btn prim" id="ptIr">Intentar de nuevo</button>`}</div>`;
   const ir_ = $('#ptIr', d); if (ir_) ir_.onclick = () => tipo === 'error' ? location.reload() : nubeEntrar();
+  $$('[data-op]', d).forEach(b => b.onclick = () => window.__elegir && window.__elegir(b.dataset.op));
   const c = $('#ptCarp', d); if (c) c.onclick = () => fijarCarpetaNube($('#ptLink', d).value.trim());
 }
 async function fijarCarpetaNube(url) { try {
