@@ -4027,7 +4027,7 @@ async function pedirPerfil(forzar) { const emo = (await idb.get('emoji')) || '';
     <div class="emojis">${EMOJIS.map(e => `<button class="emo ${e === emo ? 'on' : ''}" data-emo="${e}">${e}</button>`).join('')}</div><div class="pie"><button class="btn prim" id="pfOk">Entrar</button></div>`, (m, cerrar) => {
     let sel = emo || EMOJIS[Math.floor(Math.random() * EMOJIS.length)]; $$('[data-emo]', m).forEach(b => { b.classList.toggle('on', b.dataset.emo === sel); b.onclick = () => { sel = b.dataset.emo; $$('[data-emo]', m).forEach(x => x.classList.toggle('on', x === b)); }; });
     const ok = async () => { const n = $('#pfNom', m).value.trim(); if (!n) return toast('Escribe tu nombre'); ST.usuario = n; ST.emoji = sel; await idb.set('usuario', n); await idb.set('emoji', sel); cerrar(); latido(true); ir(ST.vista, ST.sel); };
-    $('#pfOk', m).onclick = ok; $('#pfNom', m).onkeydown = e => e.key === 'Enter' && ok(); setTimeout(() => $('#pfNom', m).focus(), 50); }); }
+    $('#pfOk', m).onclick = ok; $('#pfNom', m).onkeydown = e => { if (e.key === 'Enter') ok(); }; setTimeout(() => $('#pfNom', m).focus(), 50); }); }
 let _ultLatido = 0;
 function latido(forzar) { if (!ST.usuario) return; const k = claveUs(); const pr = presencia(); const ant = pr[k] || {}; const ahora = Date.now();
   const nuevo = { nombre: ST.usuario, emoji: ST.emoji || '🙂', vista: ST.vista, pid: ['ficha', 'modificar'].includes(ST.vista) ? ST.sel || null : null, hora: new Date().toISOString() };
@@ -4233,6 +4233,13 @@ async function nubeApoyo() {
   if (ch) ECON_BASE['Chiloé (Presupuestos Subsidios General CHILOÉ dic-2026, GG 20% / Util 10%)'] = ch;
   if (ca) window.CARPETAS = ca;
 }
+// versión web: primero se entra con Microsoft (el nombre sale de la cuenta); después se elige el emoji
+pedirPerfil = (orig => async forzar => {
+  if (nubeDisponible() && nubeLista()) { try { await nubeMsal(); } catch (e) { }
+    if (!CUENTA) { modal(`<h3>Bienvenido a la BASE_2026</h3><div class="hint">Entra con tu cuenta de Casas del Sur para trabajar en vivo con el equipo. Los datos están guardados en el SharePoint de la empresa.</div><div class="pie"><button class="btn prim" id="nbIr" style="font-size:16px;padding:10px 22px">Entrar con Microsoft</button></div>`, m => { $('#nbIr', m).onclick = () => nubeEntrar(); }); return; }
+    if (!ST.usuario) ST.usuario = (CUENTA.name || CUENTA.username || '').split(' ').slice(0, 2).join(' '); }
+  return orig(forzar);
+})(pedirPerfil);
 
 </script>
 </body></html>
