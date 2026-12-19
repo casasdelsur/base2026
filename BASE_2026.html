@@ -1053,11 +1053,11 @@ table.t td,table.t th,.kpi .val,.num,.n,.uf-top,.kpi-mini b{font-variant-numeric
 table.t th{background:#F6F8F7;color:#3c4d45;border-bottom:1px solid #E2E8E5}
 table.t td{border-bottom:1px solid #EEF2F0}
 table.t tr:hover td{background:#F7FAF8}
-.tabla-wrap table.t td:first-child,.tabla-wrap table.t th:first-child{position:sticky;left:0;z-index:1;background:#fff}
-.tabla-wrap table.t th:first-child{z-index:3;background:#F6F8F7}
+.tabla-wrap table.t[data-fija="1"] td:first-child,.tabla-wrap table.t[data-fija="1"] th:first-child{position:sticky;left:0;z-index:1;background:#fff}
+.tabla-wrap table.t[data-fija="1"] th:first-child{z-index:3;background:#F6F8F7}
 .tabla-wrap table.t td.fija2,.tabla-wrap table.t th.fija2{position:sticky;z-index:1;background:#fff;box-shadow:1px 0 0 #E2E8E5}
 .tabla-wrap table.t th.fija2{z-index:3;background:#F6F8F7}
-.tabla-wrap table.t tr:hover td:first-child,.tabla-wrap table.t tr:hover td.fija2{background:#F7FAF8}
+.tabla-wrap table.t[data-fija="1"] tr:hover td:first-child,.tabla-wrap table.t tr:hover td.fija2{background:#F7FAF8}
 /* estado de 90 días: borde izquierdo de 3 px */
 table.t tr.v90-mal td:first-child{box-shadow:inset 3px 0 0 #d64545}
 table.t tr.v90-warn td:first-child{box-shadow:inset 3px 0 0 #e0a106}
@@ -5291,11 +5291,16 @@ function pulirVisual(root) { if (!root || !root.querySelectorAll) return;
   for (const e of root.querySelectorAll('.chip:not(.pill-vacio), td > span:not(.pill-vacio)')) if (!e.children.length && RX_VACIO.test(e.textContent)) e.classList.add('pill-vacio');
   for (const tr of root.querySelectorAll('table.t tbody tr:not([data-v90])')) { tr.dataset.v90 = '1'; const t = tr.textContent; const ch = tr.querySelector('.chip.mal, .chip.warn, .chip.ok');
     if (/vencid/i.test(t) && tr.querySelector('.chip.mal, [style*="d64545"]')) tr.classList.add('v90-mal'); else if (/vence en|por vencer|\bvence\b/i.test(t) && tr.querySelector('.chip.warn, [style*="c98a"]')) tr.classList.add('v90-warn'); else if (ch && ch.classList.contains('ok') && /vigente/i.test(t)) tr.classList.add('v90-ok'); }
-  for (const tb of root.querySelectorAll('.tabla-wrap table.t:not([data-fija])')) { const h = tb.tHead && tb.tHead.rows[0]; if (!h || h.cells.length < 7) continue; tb.dataset.fija = '1'; const w = h.cells[0].offsetWidth; if (!w || w > 120) continue;
+  for (const tb of root.querySelectorAll('.tabla-wrap table.t:not([data-fija])')) { const h = tb.tHead && tb.tHead.rows[0]; if (!h || h.cells.length < 7) { tb.dataset.fija = '0'; continue; } const t0 = (h.cells[0].textContent || '').trim(), t1 = (h.cells[1] && h.cells[1].textContent || '').trim(); if (!t0 || h.cells[0].querySelector('input')) { tb.dataset.fija = '0'; continue; } tb.dataset.fija = '1'; const w = h.cells[0].offsetWidth; if (!w || w > 120 || !/nombre|familia|postulante/i.test(t1)) continue;
     for (const row of tb.rows) { const c = row.cells[1]; if (c) { c.classList.add('fija2'); c.style.left = w + 'px'; } } }
   for (const b of root.querySelectorAll('.kpi .barra:not([data-pct])')) { const i = b.querySelector('i'); const m = i && /([\d.]+)%/.exec(i.style.width || ''); if (!m) continue; b.dataset.pct = '1'; b.insertAdjacentHTML('afterend', `<span class="pct-lbl">${Math.round(+m[1])}%</span>`); } }
 new MutationObserver(ms => { if (document.getElementById('visual-2026') && document.getElementById('visual-2026').disabled) return; for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) pulirVisual(n); }).observe(document.documentElement, { childList: true, subtree: true });
 setTimeout(() => pulirVisual(document.body), 1500);
+
+// ---------- guardado en SharePoint: si choca con otro guardado (409/412/423/429/5xx) se vuelve a leer, juntar y guardar ----------
+const ERR_PASAJERO = /\((409|412|423|429|50\d)\)/;
+guardarCompartida = (orig => async () => { for (let k = 0; k < 4; k++) { await orig(); if (!ST.errCompartida || !ERR_PASAJERO.test(ST.errCompartida)) return; await new Promise(r => setTimeout(r, 1200 * (k + 1) + Math.random() * 1500)); } })(guardarCompartida);
+setInterval(() => { if (ST.compartida && ST.errCompartida && ERR_PASAJERO.test(ST.errCompartida)) guardarCompartida(); }, 30000);
 
 </script>
 </body></html>
