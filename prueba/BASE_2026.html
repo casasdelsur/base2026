@@ -1026,6 +1026,73 @@ details.guia summary{cursor:pointer;list-style:none}.guia-item{background:#fafcf
 .fd-barra{display:flex;gap:12px;flex-wrap:wrap;background:#F6F8F7;border:1px solid #E2E8E5;border-radius:10px;padding:8px 10px;margin-bottom:8px}
 .fd-lado{flex:1;min-width:280px;font-size:12.5px}.fd-lado select{max-width:230px;margin:4px 4px 0 0}.fd-lado .btn.chico{padding:2px 8px;margin-top:4px}
 .modal.ancho .prev-xt{max-height:calc(86vh - 330px);min-height:240px}
+/* ===== app17: siempre (con o sin visual nuevo) ===== */
+.sub-vista{color:var(--suave);font-size:13px;margin:-6px 0 14px;max-width:1100px}
+.top .sub{display:none}
+.top{flex-wrap:nowrap}
+.top>div:first-child{min-width:0;flex:0 1 auto}
+.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+#topBuscar{flex:1 1 260px;min-width:0}
+.estado-guardado{max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:inline-flex}
+.aviso-err{border-left:4px solid var(--mal);margin:12px 0}
+.salir-estado{padding:10px 12px;border-radius:10px;font-weight:600}.salir-estado.ok{background:#e1f5ea;color:#12784a}.salir-estado.mal{background:#fde5e5;color:#a42f2f}
+.lista-cambios{margin:0;padding-left:18px;max-height:30vh;overflow:auto}.lista-cambios li{margin:4px 0}
+/* atajo a la pizarra */
+.atajo-pizarra{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 16px;padding:16px 20px;border:0;border-radius:16px;cursor:pointer;text-align:left;color:#fff;background:linear-gradient(110deg,#3b82c4 0%,#9b59b6 35%,#e45f8f 65%,#e0a106 100%);box-shadow:0 6px 18px rgba(80,60,140,.25);transition:transform .15s,box-shadow .15s}
+.atajo-pizarra:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(80,60,140,.3)}
+.atajo-pizarra .ap-ico{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}.atajo-pizarra .ap-ico svg{width:24px;height:24px;color:#fff}
+.atajo-pizarra .ap-txt{flex:1;min-width:0}.atajo-pizarra b{display:block;font-size:17px}.atajo-pizarra .ap-txt span{opacity:.92;font-size:13px}
+.atajo-pizarra .ap-ir{background:rgba(255,255,255,.22);padding:6px 12px;border-radius:999px;font-weight:700;white-space:nowrap}
+/* indicadores con ícono */
+.kpi{position:relative}.kpi-ico{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#eef5f1;color:#2f7a5c}.kpi-ico svg{width:18px;height:18px}
+.kpi.verde .kpi-ico{background:rgba(255,255,255,.18);color:#fff}
+/* grupos por expediente */
+tr.grp-cab td{background:#eef4f0!important;color:#1f5a43;font-size:12.5px;cursor:pointer;user-select:none;padding:7px 12px!important;border-bottom:1px solid #dfe8e2}
+tr.grp-cab .grp-fl{display:inline-block;transition:transform .15s}tr.grp-cab.plegado .grp-fl{transform:rotate(-90deg)}
+tr.grp-cab:hover td{background:#e3eee7!important}
+/* avance del formulario */
+.avance-form{position:sticky;top:0;z-index:30;background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(16,40,30,.08);padding:10px 14px;margin-bottom:14px}
+.af-fila{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.af-fila .esp{flex:1}
+.af-barra{height:8px;background:#edf1ee;border-radius:99px;margin-top:8px;overflow:hidden}.af-barra i{display:block;height:100%;background:linear-gradient(90deg,#2f7a5c,#7cc08f);border-radius:99px;transition:width .3s}
+.campo .pend{display:none}
+.campo.resalta{outline:3px solid #f2c230;border-radius:10px;transition:outline .3s}
+/* ficha lateral */
+#cajon .cj-velo{position:fixed;inset:0;background:rgba(15,25,20,.25);z-index:900;opacity:0;transition:opacity .2s}
+#cajon .cj-panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,94vw);background:#fff;z-index:901;box-shadow:-12px 0 40px rgba(0,0,0,.18);padding:20px;overflow:auto;transform:translateX(100%);transition:transform .25s ease}
+#cajon.abierto .cj-velo{opacity:1}#cajon.abierto .cj-panel{transform:none}
+.cj-cab{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}.cj-cab>div{flex:1;min-width:0}.cj-cab h3{margin:0;font-size:18px}
+#cajon dl.datos{grid-template-columns:1fr 1fr}
+/* barra lateral con divisores */
+.nav-sep{border-top:1px solid rgba(120,150,135,.25);margin-top:8px;padding-top:14px!important}
+.nav-pulso{animation:navPulso .8s ease 3}
+@keyframes navPulso{50%{box-shadow:0 0 0 4px rgba(242,194,48,.7)}}
+/* ===== Casita ===== */
+#casita{position:fixed;z-index:800;width:92px;height:115px;touch-action:none;user-select:none}
+#casita.cs-viaja{transition:left .8s ease,top .8s ease}
+#casita .cs-figura{width:100%;height:100%;cursor:grab;filter:drop-shadow(0 4px 6px rgba(0,0,0,.15))}
+#casita.cs-arrastra .cs-figura{cursor:grabbing;transform:scale(1.06)}
+.cs-svg{width:100%;height:100%;overflow:visible}
+.cs-cuerpo,.cs-cabeza{animation:csBob 2.6s ease-in-out infinite;transform-origin:60px 140px}
+.cs-cabeza{animation-delay:.08s}
+.cs-brazo-d{animation:csSaludo 3.5s ease-in-out infinite;transform-origin:79px 102px}
+.cs-ojos{animation:csParpadeo 5s infinite;transform-origin:60px 70px}
+#casita.cs-vuelta .cs-svg{animation:csVuelta 1.2s ease-in-out}
+#casita:hover .cs-brazo-d{animation-duration:1s}
+@keyframes csBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes csSaludo{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-18deg)}80%{transform:rotate(8deg)}90%{transform:rotate(-14deg)}}
+@keyframes csParpadeo{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes csVuelta{0%{transform:rotateY(0)}50%{transform:rotateY(180deg) translateY(-8px)}100%{transform:rotateY(360deg)}}
+#csBurbuja{position:fixed;z-index:801;width:min(340px,92vw);background:#fff;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:14px;border:2px solid #2f7a5c}
+.csb-cab{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:#1f5a43}.csb-cab .esp{flex:1}
+.csb-msj{font-size:13.5px;margin-bottom:8px;max-height:220px;overflow:auto}.csb-msj p{margin:0 0 6px}.csb-msj .btn{margin:2px 2px 0 0}
+.csb-rap{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.csb-rap .chip{cursor:pointer;border:0}.csb-rap .chip:hover{background:#dfeee5}
+.csb-pie{text-align:right;margin-top:6px}
+@media (max-width:900px){#casita{width:70px;height:88px}.top h1{max-width:150px}}
+@media print{#casita,#csBurbuja,#cajon,.avance-form,.atajo-pizarra{display:none!important}}
+.top #topBuscar .buscador{width:100%!important;max-width:100%}
+@media (max-width:900px){.top{flex-wrap:wrap}.top h1{max-width:none}.estado-guardado{max-width:60vw}}
+#casita{width:108px;height:135px}
+@media (max-width:900px){#casita{width:76px;height:95px}}
 </style>
 <script id="prev-visual-config" type="application/json">{"version": "visual original (antes del rediseño 2026)", "estiloOriginal": "#estilo-original (intacto)", "capaNueva": "#visual-2026", "restaurar": "escribir VOLVER VISUAL fuera de un campo, o restoreVisualConfig() en la consola", "volverAlNuevo": "escribir NUEVO VISUAL o applyVisual2026()"}</script>
 <style id="visual-2026">/* ===== Visual 2026 (capa encima del estilo original; se apaga con VOLVER VISUAL) ===== */
@@ -4615,7 +4682,7 @@ puerta = (orig => (tipo, msg) => { orig(tipo, msg); const d = $('#puerta'); if (
   if (tipo === 'elegir') pintarBasesExtra(d); })(puerta);
 
 // ---------- MÁS BASES (otras provincias o expedientes): se agregan desde la entrada y quedan para todo el equipo ----------
-const MAX_BASES = 6; // bases agregadas (además de Palena y la base en blanco)
+const MAX_BASES = 5; // bases agregadas (además de Palena)
 const RUTA_BASES = { driveId: 'b!olLMW1Y_tEyq2_3PeJ8GFrG1EoV87mRDmWpU4c5_wfLb8vvTo4OsSo8KPEw1hvll', ruta: '1_CSR/2026/PROVINCIA DE PALENA/_BASE_2026/_apoyo/bases.json' };
 const urlBases = () => `/drives/${RUTA_BASES.driveId}/root:/${RUTA_BASES.ruta.split('/').map(encodeURIComponent).join('/')}:/content`;
 async function leerBases() { try { const r = await gfetch(urlBases()); return r.ok ? ((await r.json()).bases || []) : []; } catch (e) { console.warn(e); return []; } }
@@ -5118,7 +5185,7 @@ const GUIA = [['Buscar', 'Escribe 3 letras del nombre o RUT y elige: abre la fic
   ['Económico', 'Toca un componente (VB, RC, MT…) para verlo y bajarlo en Excel o PDF con la planilla de la empresa.'], ['Montos y PHR1-2', 'Cuadre con RUKAN y el PHR1-2 en el formulario oficial (Excel y PDF).'],
   ['Correspondencia', 'Elige tu departamento, la plantilla Word y las familias: combina sin tocar el formato (lo rosado es lo que cambia).'], ['Biblioteca', 'Formatos de la empresa en 1 - BASE DE DATOS: busca, abre o agrégalos a la correspondencia.'],
   ['Fotos de terreno', 'Arrastra las fotos: el GPS dice de quién es cada una. Guárdalas en la carpeta de la familia o en la biblioteca Social / Técnica.'], ['Guardar', 'Todo se guarda solo en SharePoint cada pocos segundos. Si alguien publica cambios, recarga con F5.']];
-VISTAS.inicio = (orig => el => { orig(el); const R = resumenSemanal(); const S = sugerencias().filter(s => !s.borrada).slice(-6).reverse(); const abierta = localStorage.getItem('guiaAbierta') !== '0';
+VISTAS.inicio = (orig => el => { orig(el); const R = resumenSemanal(); const S = sugerencias().filter(s => !s.borrada).slice(-6).reverse(); const abierta = localStorage.getItem('guiaAbierta') === '1';
   el.insertAdjacentHTML('afterbegin', `<div class="pizarra-inicio" style="margin-bottom:16px">
     <div class="card"><h3>Pizarra de la semana <span class="esp"></span><button class="btn chico" data-ir="pizarra" title="Abre la pizarra completa con todas las tareas por área">Ver pizarra</button></h3>
       <div class="grid g3" style="gap:8px;margin-bottom:8px"><div class="kpi-mini"><b>${R.cambios}</b><span>cambios en 7 días (${R.fams} familias)</span></div><div class="kpi-mini"><b>${R.venc.length}</b><span>documentos vencen en 14 días</span></div><div class="kpi-mini"><b>${R.hechas}</b><span>tareas hechas esta semana</span></div></div>
@@ -5301,6 +5368,188 @@ setTimeout(() => pulirVisual(document.body), 1500);
 const ERR_PASAJERO = /\((409|412|423|429|50\d)\)/;
 guardarCompartida = (orig => async () => { for (let k = 0; k < 4; k++) { await orig(); if (!ST.errCompartida || !ERR_PASAJERO.test(ST.errCompartida)) return; await new Promise(r => setTimeout(r, 1200 * (k + 1) + Math.random() * 1500)); } })(guardarCompartida);
 setInterval(() => { if (ST.compartida && ST.errCompartida && ERR_PASAJERO.test(ST.errCompartida)) guardarCompartida(); }, 30000);
+
+// ===== app17: entrada a Inicio, cerrar con revisión, bases (tope 5) con respaldo, rediseño SaaS y la mascota Casita =====
+
+// ---------- si una pantalla falla, se avisa en vez de quedar en blanco; el subtítulo pasa bajo la barra (barra de una fila) ----------
+ir = (orig => (v, sel) => {
+  try { orig(v, sel); } catch (e) { console.error(e); const el = $('#vista'); if (el) el.insertAdjacentHTML('beforeend', `<div class="card aviso-err"><b>No se pudo mostrar esta pantalla.</b> <span class="mini">${esc(e.message || String(e))}</span> <button class="btn chico" data-ir="${esc(v)}">Reintentar</button> <button class="btn chico" data-ir="inicio">Ir a Inicio</button></div>`); }
+  setTimeout(subVista, 0);
+})(ir);
+function subVista() { const el = $('#vista'), s = $('#subtitulo'); if (!el || !s) return; const t = s.textContent.trim(); const ya = $('.sub-vista', el); if (ya) ya.remove(); if (t) el.insertAdjacentHTML('afterbegin', `<div class="sub-vista">${esc(t)}</div>`); const h = $('#titulo'); if (h) h.title = t; }
+
+// ---------- al entrar (después de iniciar sesión) siempre parte en Inicio ----------
+iniciarCompartida = (orig => async () => { await orig(); if (ST.compartida) { ir('inicio'); respaldoBase().catch(e => console.warn('respaldo', e)); } })(iniciarCompartida);
+
+// ---------- entrada: Palena arriba, después las bases agregadas y "Agregar base" (tope 5) ----------
+puerta = (orig => (tipo, msg) => { orig(tipo, msg); if (tipo !== 'elegir') return; const d = $('#puerta'); const b = d && $('[data-op="blanco"]', d); if (b) b.remove(); })(puerta);
+
+// ---------- respaldo semanal de las bases agregadas (Palena ya tiene sus tareas programadas) ----------
+async function respaldoBase() {
+  if (!window.BASE_ID || !ST.compartida || !ST.compartida.nube) return; const c = nubeCfg(); if (!c.driveId || !c.ruta) return;
+  const enc = p => p.split('/').map(encodeURIComponent).join('/'); const carpeta = c.ruta.split('/').slice(0, -1).join('/'); const dR = `/drives/${c.driveId}/root:/${enc(carpeta)}/_RESPALDOS`;
+  let fid = null; const r = await gfetch(dR + ':/children?$select=name,createdDateTime&$top=500');
+  if (r.status === 404) { const pr = await gfetch(`/drives/${c.driveId}/root:/${enc(carpeta)}:/children`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: '_RESPALDOS', folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }) }); if (!pr.ok) return; fid = (await pr.json()).id; }
+  else if (r.ok) { const L = (await r.json()).value || []; const ult = L.map(x => x.createdDateTime).sort().pop(); if (ult && Date.now() - Date.parse(ult) < 7 * 864e5) return; const f = await gfetch(dR + '?$select=id'); if (!f.ok) return; fid = (await f.json()).id; }
+  else return;
+  const it = await gfetch(rutaGraph() + '?$select=id'); if (!it.ok) return; const id = (await it.json()).id;
+  const d = new Date(), z = n => String(n).padStart(2, '0'); const nombre = `BASE_2026 datos ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}.json`;
+  await gfetch(`/drives/${c.driveId}/items/${id}/copy`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parentReference: { driveId: c.driveId, id: fid }, name: nombre }) });
+  toast('Respaldo semanal de esta base guardado en _RESPALDOS');
+}
+
+// ---------- antes de cerrar: aviso si hay algo sin guardar + botón "Salir" con resumen de cambios e inconsistencias ----------
+ST._inicioSesion = new Date().toISOString();
+const hayPendiente = () => !!(ST.sucio || ST.errCompartida || (['cargar', 'modificar'].includes(ST.vista) && typeof formPendiente === 'function' && formPendiente()));
+window.addEventListener('beforeunload', e => { if (hayPendiente()) { e.preventDefault(); e.returnValue = 'Hay cambios sin guardar'; return e.returnValue; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ST.sucio && ST.compartida) guardarCompartida(); });
+function cambiosSesion() { const L = (DB.historial || []).filter(h => (h.fecha || '') >= ST._inicioSesion && (!ST.usuario || h.usuario === ST.usuario)); const porFam = {};
+  for (const h of L) { const k = h.id || '—'; (porFam[k] = porFam[k] || []).push(h); } return { n: L.length, porFam }; }
+function inconsistencias() { const out = []; try { const R = resumen(); const n = R.ps.length; if (n - R.ok > 0) out.push({ t: `${n - R.ok} familias no cuadran con RUKAN`, ir: 'montos' }); } catch (e) { }
+  try { const v = vencimientos().filter(x => x.vence && x.vence < hoy()); if (v.length) out.push({ t: `${v.length} documentos vencidos`, ir: 'seguimiento' }); } catch (e) { }
+  try { const sinRut = postulados().filter(p => !p['RUT (sin DV)'] && !p.RUT).length; if (sinRut) out.push({ t: `${sinRut} familias sin RUT`, ir: 'carpetas' }); } catch (e) { }
+  if (['cargar', 'modificar'].includes(ST.vista) && typeof formPendiente === 'function' && formPendiente()) out.push({ t: 'La ficha que estabas llenando no está guardada', ir: ST.vista });
+  return out; }
+ACC.salirRevisar = () => { const C1 = cambiosSesion(), I = inconsistencias(); const ok = !ST.sucio && !ST.errCompartida;
+  const fam = Object.entries(C1.porFam).slice(0, 12).map(([id, hs]) => { const p = porId(id); const campos = [...new Set(hs.flatMap(h => (h.cambios || []).map(c => c.campo)).filter(Boolean))].slice(0, 6); return `<li><b>${esc(p ? C.nombre(p) : (hs[0].accion || 'General'))}</b> <span class="mini">${esc(campos.join(', ') || hs.map(h => h.accion).join(', '))}</span></li>`; }).join('');
+  modal(`<h3>Antes de salir</h3>
+    <div class="salir-estado ${ok ? 'ok' : 'mal'}">${ok ? '✓ Todo está guardado en SharePoint' : '⚠ Hay cambios sin guardar' + (ST.errCompartida ? ': ' + esc(ST.errCompartida) : '')}</div>
+    <h4 style="margin:14px 0 6px">Lo que cambiaste en esta sesión (${C1.n})</h4>${C1.n ? `<ul class="lista-cambios">${fam}</ul>` : '<div class="mini">No hiciste cambios en esta sesión.</div>'}
+    <h4 style="margin:14px 0 6px">Para revisar</h4>${I.length ? `<ul class="lista-cambios">${I.map(x => `<li>${esc(x.t)} <button class="btn chico" data-ir="${x.ir}" data-cerrar>Revisar</button></li>`).join('')}</ul>` : '<div class="mini">Sin inconsistencias detectadas.</div>'}
+    <div class="pie"><button class="btn" data-cerrar>Seguir trabajando</button>${ok ? '' : '<button class="btn" id="slGuardar">Guardar ahora</button>'}<button class="btn prim" id="slListo">${ok ? 'Está bien, cerrar' : 'Guardar y cerrar'}</button></div>`, (m, cerrar) => {
+    const g = $('#slGuardar', m); if (g) g.onclick = async () => { await guardarCompartida(); cerrar(); ACC.salirRevisar(); };
+    $('#slListo', m).onclick = async () => { if (!ok) await guardarCompartida(); if (hayPendiente()) { toast('Todavía no se pudo guardar: revisa la conexión'); return; } cerrar(); window.close(); setTimeout(() => toast('Listo, ya puedes cerrar la pestaña'), 300); };
+  }); };
+layout = (orig => () => { orig(); const g = $('#estadoGuardado'); if (g && !$('#btnSalir')) g.insertAdjacentHTML('afterend', '<button class="btn chico" id="btnSalir" data-accion="salirRevisar" title="Revisa qué cambiaste, si quedó todo guardado y si hay algo que corregir antes de cerrar">Salir</button>'); })(layout);
+
+// ---------- Inicio: atajo de color a la Pizarra, íconos en los indicadores ----------
+VISTAS.inicio = (orig => el => { orig(el); let n = 0; try { n = tareasLista().filter(t => t.estado !== 'Hecha').length + tareasAuto().length; } catch (e) { }
+  const g = el.querySelector('.grid.g4'); const html = `<button class="atajo-pizarra" data-ir="pizarra" title="Abre la Pizarra del equipo: tareas por área y el buzón de sugerencias"><span class="ap-ico">${ic('pizarra')}</span><span class="ap-txt"><b>Pizarra del equipo</b><span>${n} pendientes por área · buzón de sugerencias</span></span><span class="ap-ir">Abrir →</span></button>`;
+  el.insertAdjacentHTML('afterbegin', html);
+  const icoDe = { montos: 'montos', dom: 'dom', calendario: 'calendario', carpetas: 'carpetas', seguimiento: 'seguimiento' };
+  el.querySelectorAll('.kpi').forEach(k => { if (k.querySelector('.kpi-ico')) return; const d = k.dataset.ir; k.insertAdjacentHTML('afterbegin', `<span class="kpi-ico">${ic(icoDe[d] || 'graficos')}</span>`); }); })(VISTAS.inicio);
+
+// ---------- Estado de carpetas: encabezados con el color de cada área (como la Pizarra) ----------
+const COL_AREA = { 'técnica': '#3b82c4', tecnica: '#3b82c4', social: '#e45f8f', legal: '#9b59b6', administrativa: '#e0a106', 'económica': '#1f9d62' };
+VISTAS.carpetas = (orig => el => { orig(el); el.querySelectorAll('table.t thead th').forEach(th => { const c = COL_AREA[th.textContent.trim().toLowerCase()]; if (c) { th.style.background = c + '1f'; th.style.color = c; th.style.boxShadow = `inset 0 -3px 0 ${c}`; } });
+  el.querySelectorAll('.kpi').forEach(k => { const m = /carpeta\s+(\S+)/i.exec(k.textContent); const c = m && COL_AREA[m[1].toLowerCase()]; if (c) { k.style.borderTop = `4px solid ${c}`; const i = k.querySelector('.barra i'); if (i) i.style.background = c; } }); })(VISTAS.carpetas);
+
+// ---------- ficha lateral (se desliza desde la derecha) al tocar un nombre en Estado de carpetas, Pizarra o Vencimientos ----------
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#vista a[data-ir="ficha"][data-id]'); if (!a || !['carpetas', 'seguimiento', 'pizarra', 'legal'].includes(ST.vista) || e.ctrlKey || e.metaKey) return;
+  e.preventDefault(); e.stopImmediatePropagation(); abrirCajon(a.dataset.id); }, true);
+function abrirCajon(id) { const p = porId(id); if (!p) return; cerrarCajon(); let tot = null; try { tot = (C.montos(p, P) || {}).total; } catch (e) { }
+  const est = typeof AREAS !== 'undefined' ? AREAS.map(([a, k]) => `<div><dt style="text-transform:capitalize">Carpeta ${esc(a)}</dt><dd>${p[k] ? `<span class="chip ${/Completa|Enviada/.test(p[k]) ? 'ok' : p[k] === 'Observada' ? 'mal' : 'warn'}">${esc(p[k])}</span>` : '<span class="pill-vacio">Sin dato</span>'}</dd></div>`).join('') : '';
+  let pend = []; try { pend = tareasAuto().filter(t => t.id === id || t.pid === id).slice(0, 6); } catch (e) { }
+  const d = document.createElement('div'); d.id = 'cajon'; d.innerHTML = `<div class="cj-velo"></div><aside class="cj-panel"><div class="cj-cab"><div><h3>${esc(C.nombre(p))}</h3><div class="mini">Exp. ${esc(p.Expediente || '')} · N° ${C.sn(p['N° orden RUKAN'])}${p.Comuna ? ' · ' + esc(p.Comuna) : ''}</div></div><button class="btn chico" id="cjX" title="Cerrar">Cerrar</button></div>
+    <dl class="datos">${tot != null ? `<div><dt>Total solicitado</dt><dd>${C.uf(tot)} UF</dd></div>` : ''}<div><dt>RUT</dt><dd>${esc(C.rut ? C.rut(p) : (p['RUT (sin DV)'] || ''))}</dd></div><div><dt>Tipología</dt><dd>${esc(p['Tipología'] || p.Tipologia || '—')}</dd></div>${est}</dl>
+    ${pend.length ? `<h4 style="margin:14px 0 6px">Le falta</h4><ul class="lista-cambios">${pend.map(t => `<li>${esc(t.texto || t.titulo || '')}</li>`).join('')}</ul>` : ''}
+    <div class="fila" style="margin-top:14px"><button class="btn prim" id="cjFicha">Abrir ficha completa</button><button class="btn" id="cjMod">Modificar</button></div></aside>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('abierto'));
+  $('.cj-velo', d).onclick = cerrarCajon; $('#cjX', d).onclick = cerrarCajon; $('#cjFicha', d).onclick = () => { cerrarCajon(); ir('ficha', id); }; $('#cjMod', d).onclick = () => { cerrarCajon(); ST.sel = id; ir('modificar', id); }; }
+function cerrarCajon() { const d = $('#cajon'); if (d) d.parentNode.removeChild(d); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCajon(); });
+
+// ---------- Cargar / Modificar: barra de avance y contador de datos que faltan (en vez de "pendiente" bajo cada campo) ----------
+function avanceForm() { if (!['cargar', 'modificar'].includes(ST.vista)) return; const el = $('#vista'); const campos = [...el.querySelectorAll('.campo')].filter(c => c.querySelector('input:not([type=file]),select,textarea')); if (campos.length < 5) return;
+  let bar = $('#avanceForm', el); if (!bar) { el.insertAdjacentHTML('afterbegin', `<div class="avance-form" id="avanceForm"><div class="af-fila"><b id="afPct"></b><span id="afFalta" class="chip warn"></span><span class="esp"></span><button class="btn chico" id="afIr" title="Te lleva al primer dato que falta">Ir al primero que falta</button></div><div class="af-barra"><i id="afBar"></i></div></div>`); bar = $('#avanceForm', el);
+    $('#afIr', el).onclick = () => { const f = campos.find(c => c.classList.contains('falta') && !valCampo(c)) || campos.find(c => !valCampo(c)); if (f) { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = f.querySelector('input,select,textarea'); if (i) setTimeout(() => i.focus(), 350); f.classList.add('resalta'); setTimeout(() => f.classList.remove('resalta'), 1600); } }; }
+  const llenos = campos.filter(valCampo).length, falta = campos.filter(c => c.classList.contains('falta') && !valCampo(c)).length; const pct = Math.round(llenos / campos.length * 100);
+  $('#afPct', el).textContent = `Ficha completa al ${pct}%`; $('#afFalta', el).textContent = falta ? `Faltan ${falta} datos importantes` : 'Datos importantes completos'; $('#afFalta', el).className = 'chip ' + (falta ? 'warn' : 'ok'); $('#afBar', el).style.width = pct + '%'; }
+const valCampo = c => { const i = c.querySelector('input:not([type=file]),select,textarea'); return i && String(i.value || '').trim() !== ''; };
+document.addEventListener('input', () => { if (['cargar', 'modificar'].includes(ST.vista)) avanceForm(); }); document.addEventListener('change', () => { if (['cargar', 'modificar'].includes(ST.vista)) setTimeout(avanceForm, 50); });
+
+// ---------- tablas agrupadas por expediente (encabezado plegable) ----------
+function agruparTablas(root) { for (const tb of root.querySelectorAll('.tabla-wrap table.t:not([data-grp])')) { tb.dataset.grp = '0'; const h = tb.tHead && tb.tHead.rows[0]; if (!h || !tb.tBodies[0]) continue; if (tb.querySelector('tbody input[type=checkbox]')) continue;
+    const ci = [...h.cells].findIndex(c => /^(exp\.?|expediente)$/i.test(c.textContent.trim())); if (ci < 0) continue; const filas = [...tb.tBodies[0].rows]; if (filas.length < 6) continue;
+    const runs = []; for (const r of filas) { const v = (r.cells[ci] && r.cells[ci].textContent.trim()) || ''; if (!runs.length || runs[runs.length - 1].v !== v) runs.push({ v, rows: [] }); runs[runs.length - 1].rows.push(r); }
+    if (runs.length < 2 || new Set(runs.map(x => x.v)).size !== runs.length) continue; tb.dataset.grp = '1';
+    runs.forEach((g, k) => { const tr = document.createElement('tr'); tr.className = 'grp-cab'; tr.dataset.g = k; const nom = typeof expNombre === 'function' ? expNombre(g.v) : ''; tr.innerHTML = `<td colspan="${h.cells.length}"><span class="grp-fl">▾</span> <b>${esc(g.v)}</b> ${esc(nom || '')} <span class="chip">${g.rows.length}</span></td>`; g.rows[0].parentNode.insertBefore(tr, g.rows[0]); g.rows.forEach(r => r.dataset.g = k);
+      tr.onclick = () => { const c = tr.classList.toggle('plegado'); g.rows.forEach(r => r.style.display = c ? 'none' : ''); }; }); } }
+
+// ---------- detalles de diseño que se aplican al dibujar cada pantalla ----------
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { agruparTablas(n); if (n.querySelector && n.querySelector('.campo')) setTimeout(avanceForm, 30); } }).observe(document.documentElement, { childList: true, subtree: true });
+
+// =================== MASCOTA "Casita": ayuda sin IA, se arrastra y te lleva al módulo ===================
+const CASITA_SVG = `<svg viewBox="0 0 120 150" class="cs-svg" aria-hidden="true">
+  <ellipse cx="60" cy="146" rx="30" ry="4" fill="rgba(0,0,0,.15)" class="cs-sombra"/>
+  <g class="cs-cuerpo">
+    <rect x="40" y="96" width="40" height="30" rx="6" fill="#fff" stroke="#24543f" stroke-width="2.5"/>
+    <line x1="60" y1="98" x2="60" y2="118" stroke="#7b7fd8" stroke-width="1.5"/>
+    <rect x="38" y="114" width="44" height="6" rx="3" fill="#f2c230" stroke="#24543f" stroke-width="1.5"/><rect x="55" y="113" width="10" height="8" rx="2" fill="#2f7a3c" stroke="#24543f" stroke-width="1.2"/>
+    <rect x="45" y="124" width="11" height="16" rx="4" fill="#2f7a3c" stroke="#24543f" stroke-width="2"/><rect x="64" y="124" width="11" height="16" rx="4" fill="#2f7a3c" stroke="#24543f" stroke-width="2"/>
+    <g class="cs-brazo-i"><line x1="41" y1="102" x2="28" y2="116" stroke="#24543f" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="119" r="6.5" fill="#6aa84f" stroke="#24543f" stroke-width="2"/></g>
+    <g class="cs-brazo-d"><line x1="79" y1="102" x2="93" y2="88" stroke="#24543f" stroke-width="3" stroke-linecap="round"/><circle cx="95" cy="85" r="6.5" fill="#6aa84f" stroke="#24543f" stroke-width="2"/></g>
+  </g>
+  <g class="cs-cabeza">
+    <rect x="30" y="44" width="60" height="54" rx="7" fill="#fff" stroke="#24543f" stroke-width="2.5"/>
+    <rect x="80" y="20" width="7" height="18" fill="#fff" stroke="#24543f" stroke-width="2"/>
+    <path d="M18 50 L60 14 L102 50 L94 50 L60 22 L26 50 Z" fill="#2f7a3c" stroke="#24543f" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M48 56 L55 49 L60 54 L66 47 L74 56" fill="none" stroke="#2f7a3c" stroke-width="3" stroke-linejoin="round"/><path d="M46 58 Q60 52 76 58" fill="none" stroke="#f2c230" stroke-width="2.5"/>
+    <g class="cs-ojos"><ellipse cx="50" cy="70" rx="6" ry="7" fill="#fff" stroke="#24543f" stroke-width="2"/><ellipse cx="70" cy="70" rx="6" ry="7" fill="#fff" stroke="#24543f" stroke-width="2"/><circle cx="51" cy="71" r="3.2" fill="#1d2b24"/><circle cx="71" cy="71" r="3.2" fill="#1d2b24"/><circle cx="52" cy="69.5" r="1" fill="#fff"/><circle cx="72" cy="69.5" r="1" fill="#fff"/></g>
+    <ellipse cx="41" cy="80" rx="4" ry="2.5" fill="#f6a6a6" opacity=".8"/><ellipse cx="79" cy="80" rx="4" ry="2.5" fill="#f6a6a6" opacity=".8"/>
+    <path d="M52 83 Q60 92 68 83 Z" fill="#c0392b" stroke="#24543f" stroke-width="1.8" stroke-linejoin="round"/>
+  </g></svg>`;
+const CASITA_KB = [
+  { k: 'phr phr1 phr2 ficha resumen formulario oficial montos cuadre rukan caratula', v: 'montos', t: 'El PHR1-2 está en <b>Montos y PHR1-2</b>: elige el expediente y aprieta "PHR1-2 Excel" o "PHR1-2 PDF". La primera vez te pide los "Datos PHR".' },
+  { k: 'presupuesto economico componente vb rc mt ap al de mei planilla apu uf', v: 'economico', t: 'En <b>Económico</b> toca un componente (VB, RC, MT, AP, AL, DE, MEI) para verlo, <b>modificarlo</b> y bajarlo en Excel o PDF con la planilla de la empresa.' },
+  { k: 'cargar nuevo postulante agregar familia arrastrar caratula kmz cedula', v: 'cargar', t: 'En <b>Cargar postulante</b> arrastras la carpeta o los documentos: la base lee y te muestra lo que encontró antes de guardar.' },
+  { k: 'modificar corregir cambiar editar dato ficha', v: 'modificar', t: 'En <b>Modificar</b> eliges la familia, cambias lo que necesites y aprietas Guardar.' },
+  { k: 'buscar encontrar familia nombre rut persona', v: 'buscar', t: 'Escribe 3 letras del nombre o RUT en el buscador de arriba, o pregúntame el nombre aquí.' },
+  { k: 'pizarra tareas pendiente falta equipo area buzon sugerencia idea', v: 'pizarra', t: 'La <b>Pizarra</b> muestra lo que falta por área y arriba está el buzón de sugerencias.' },
+  { k: 'carpeta estado tecnica social legal administrativa enviada observada', v: 'carpetas', t: 'En <b>Estado de carpetas</b> cambias el estado de cada área por familia. Toca un nombre para ver su ficha al lado.' },
+  { k: 'vence vencimiento vigencia cbr dominio hipoteca gravamen avaluo rsh 90 dias fecha', v: 'seguimiento', t: 'En <b>Vencimientos y seguimiento</b> ves qué documento vence y cuándo (90 días hacia atrás desde el cierre del 19-10).' },
+  { k: 'legal cbr certificado conservador fecha emision', v: 'legal', t: 'En <b>Legal y vigencias</b> están las fechas de emisión de CBR, avalúo y factibilidad.' },
+  { k: 'dom dj declaracion jurada derechos municipal permiso obra', v: 'dom', t: 'En <b>DOM y DJ</b> ves las declaraciones juradas y derechos pagados.' },
+  { k: 'mapa ruta llegar distancia ubicacion como llego', v: 'mapa', t: 'En <b>Mapa y rutas</b> tocas una vivienda y ves la distancia y cómo llegar.' },
+  { k: 'correspondencia carta ett word combinar plantilla', v: 'correo', t: 'En <b>Correspondencia</b> eliges tu departamento, la plantilla Word y las familias. Sale en Word o PDF sin tocar el formato.' },
+  { k: 'biblioteca formato documento tipo base de datos', v: 'biblio', t: 'La <b>Biblioteca</b> tiene los formatos de "1 - BASE DE DATOS": busca y agrégalos a la correspondencia.' },
+  { k: 'foto fotos terreno gps ubicacion imagen', v: 'terreno', t: 'En <b>Fotos de terreno</b> arrastras las fotos y el GPS dice de quién es cada una.' },
+  { k: 'firma firmas timbre fernando diego oyarzo representante', v: 'firmas', t: 'En <b>Firmas</b> vinculas la carpeta "6 - Firmas digitales" una vez y quedan guardadas.' },
+  { k: 'factibilidad electrica saesa edelaysen poste fv fotovoltaico', v: 'factib', t: 'En <b>Solicitud de factibilidad</b> armas la solicitud y ves los postes.' },
+  { k: 'formulario pdf obra menor dj obra nueva', v: 'formularios', t: 'En <b>Formularios PDF</b> salen los formularios oficiales prellenados.' },
+  { k: 'observacion observaciones serviu respuesta', v: 'obs', t: 'En <b>Observaciones</b> llevas las observaciones del SERVIU y sus respuestas.' },
+  { k: 'banco caido posible postulante nuevo', v: 'banco', t: 'En el <b>Banco de postulantes</b> están los caídos y posibles.' },
+  { k: 'telefono whatsapp contacto directorio', v: 'directorio', t: 'En <b>Directorio y WhatsApp</b> están los contactos.' },
+  { k: 'termico informe orientacion', v: 'termico', t: 'En <b>Térmicos</b> está el borrador de informes por orientación.' },
+  { k: 'grafico tipologia estadistica', v: 'graficos', t: 'En <b>Gráficos y tipologías</b> ves los resúmenes.' },
+  { k: 'calendario hito plazo fecha cierre', v: 'calendario', t: 'En el <b>Calendario</b> están los hitos del llamado.' },
+  { k: 'guardar guardado sharepoint sincronizar sin guardar 409', v: null, t: 'Todo se guarda solo en SharePoint. Si ves "SIN GUARDAR", aprieta <b>Guardar</b> arriba. Antes de irte usa <b>Salir</b> para revisar.' },
+  { k: 'volver visual diseno anterior', v: null, t: 'Escribe <b>VOLVER VISUAL</b> (fuera de un campo) para el diseño anterior, y <b>NUEVO VISUAL</b> para volver.' },
+];
+const RAPIDAS = [['¿Dónde saco el PHR1-2?', 'phr'], ['Cargar un postulante', 'cargar postulante'], ['Ver la Pizarra', 'pizarra'], ['¿Qué está por vencer?', 'vencimiento'], ['Hacer una carta', 'correspondencia']];
+function casitaResponder(q) { const t = C.norm(q || ''); const pal = t.split(/[^a-z0-9ñ]+/).filter(w => w.length >= 2);
+  let best = null, bs = 0; for (const e of CASITA_KB) { const ks = e.k.split(' '); let s = 0; for (const w of pal) if (ks.some(k => k === w || (w.length >= 4 && (k.startsWith(w) || w.startsWith(k))))) s++; if (s > bs) { bs = s; best = e; } }
+  let fams = []; if (t.length >= 3) try { fams = postulados().filter(p => C.norm(C.nombre(p)).includes(t) || pal.filter(w => w.length >= 3).every(w => C.norm(C.nombre(p)).includes(w))).slice(0, 4); } catch (e) { }
+  return { e: bs ? best : null, fams }; }
+function casitaIrA(v) { const nav = document.querySelector(`.nav[data-ir="${v}"]`); const m = $('#casita'); if (nav && m && !matchMedia('(max-width:900px)').matches) { const r = nav.getBoundingClientRect(); m.classList.add('cs-viaja'); m.style.left = Math.min(window.innerWidth - 120, r.right + 8) + 'px'; m.style.top = Math.max(70, r.top - 60) + 'px'; nav.classList.add('nav-pulso'); setTimeout(() => nav.classList.remove('nav-pulso'), 2400); setTimeout(() => m.classList.remove('cs-viaja'), 900); }
+  ir(v); }
+function casitaMontar() { if ($('#casita') || sessionStorage.getItem('casitaOff') === '1' || localStorage.getItem('casitaOff') === '1') return;
+  const m = document.createElement('div'); m.id = 'casita'; m.title = 'Soy Casita: tócame para preguntar, arrástrame para moverme'; m.innerHTML = `<div class="cs-figura">${CASITA_SVG}</div>`; document.body.appendChild(m);
+  const pos = JSON.parse(localStorage.getItem('casitaPos') || 'null'); const W = window.innerWidth, H = window.innerHeight; m.style.left = (pos ? Math.min(Math.max(0, pos.x), W - 100) : W - 130) + 'px'; m.style.top = (pos ? Math.min(Math.max(60, pos.y), H - 130) : H - 170) + 'px';
+  let dn = null, movio = false; const fig = $('.cs-figura', m);
+  fig.addEventListener('pointerdown', e => { dn = { x: e.clientX, y: e.clientY, l: m.offsetLeft, t: m.offsetTop }; movio = false; fig.setPointerCapture(e.pointerId); m.classList.add('cs-arrastra'); });
+  fig.addEventListener('pointermove', e => { if (!dn) return; const dx = e.clientX - dn.x, dy = e.clientY - dn.y; if (Math.abs(dx) + Math.abs(dy) > 5) movio = true; if (movio) { m.style.left = Math.min(Math.max(0, dn.l + dx), window.innerWidth - 90) + 'px'; m.style.top = Math.min(Math.max(50, dn.t + dy), window.innerHeight - 110) + 'px'; } });
+  fig.addEventListener('pointerup', () => { if (!dn) return; dn = null; m.classList.remove('cs-arrastra'); if (movio) { localStorage.setItem('casitaPos', JSON.stringify({ x: m.offsetLeft, y: m.offsetTop })); } else casitaBurbuja(); });
+  setInterval(() => { if (!document.hidden && !$('#csBurbuja')) { m.classList.add('cs-vuelta'); setTimeout(() => m.classList.remove('cs-vuelta'), 1300); } }, 45000);
+}
+function casitaBurbuja(txt) { let b = $('#csBurbuja'); const m = $('#casita'); if (!m) return; if (b && !txt) { b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'csBurbuja'; document.body.appendChild(b); }
+  const r = m.getBoundingClientRect(); const izq = r.left > window.innerWidth / 2; b.style.top = Math.max(60, Math.min(r.top - 40, window.innerHeight - 380)) + 'px'; if (izq) { b.style.right = (window.innerWidth - r.left + 8) + 'px'; b.style.left = 'auto'; } else { b.style.left = (r.right + 8) + 'px'; b.style.right = 'auto'; }
+  const nombre = ST.usuario ? ' ' + esc(ST.usuario.split(' ')[0]) : '';
+  b.innerHTML = `<div class="csb-cab"><b>¡Hola${nombre}, soy Casita!</b><span class="esp"></span><button class="btn chico" id="csbX" title="Cerrar">✕</button></div>
+    <div class="csb-msj" id="csbMsj">${txt || '¿En qué te ayudo? Pregúntame por un módulo, un trámite o el nombre de una familia.'}</div>
+    <div class="csb-rap">${RAPIDAS.map(([l, q]) => `<button class="chip" data-csq="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+    <div class="fila"><input class="btn" id="csbIn" placeholder="Ej.: ¿dónde saco el PHR?" style="flex:1"><button class="btn prim" id="csbOk">Preguntar</button></div>
+    <div class="csb-pie"><button class="btn chico" id="csbHoy" title="Esconde a Casita hasta que cierres el navegador">Esconder por hoy</button></div>`;
+  const preguntar = q => { const R = casitaResponder(q); let h = ''; if (R.e) h += `<p>${R.e.t}</p>${R.e.v ? `<button class="btn prim chico" data-csir="${R.e.v}">Llévame ahí →</button>` : ''}`;
+    if (R.fams.length) h += `<p style="margin-top:8px">Familias que calzan:</p>${R.fams.map(p => `<button class="btn chico" data-csfam="${p.id}">${esc(C.nombre(p))} · ${esc(p.Expediente || '')}</button>`).join(' ')}`;
+    if (!h) h = '<p>No te entendí bien. Prueba con palabras como <b>PHR</b>, <b>presupuesto</b>, <b>firma</b>, <b>vencimiento</b> o el nombre de una familia. También puedes dejar la idea en el buzón de la Pizarra.</p><button class="btn chico" data-csir="pizarra">Ir al buzón</button>';
+    $('#csbMsj', b).innerHTML = h; };
+  $('#csbX', b).onclick = () => b.remove(); $('#csbOk', b).onclick = () => preguntar($('#csbIn', b).value); $('#csbIn', b).onkeydown = e => { if (e.key === 'Enter') preguntar(e.target.value); };
+  $('#csbHoy', b).onclick = () => { sessionStorage.setItem('casitaOff', '1'); b.remove(); m.remove(); toast('Casita vuelve la próxima vez que abras la base'); };
+  b.onclick = e => { const q = e.target.closest('[data-csq]'), g = e.target.closest('[data-csir]'), f = e.target.closest('[data-csfam]'); if (q) { $('#csbIn', b).value = q.textContent; preguntar(q.dataset.csq); } if (g) { b.remove(); casitaIrA(g.dataset.csir); } if (f) { b.remove(); ir('ficha', f.dataset.csfam); } };
+  setTimeout(() => { const i = $('#csbIn', b); if (i) i.focus(); }, 50); }
+setTimeout(casitaMontar, 1200);
 
 </script>
 </body></html>
