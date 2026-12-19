@@ -1179,6 +1179,22 @@ tr.grp-cab:hover td{background:#e3eee7!important}
 .acc{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid #dfe6e1;border-radius:14px;background:#fff;padding:8px 4px;font-size:12px;font-weight:600;cursor:pointer}
 .acc span{font-size:22px}.acc i{font-style:normal;font-size:10.5px;color:#6b7c73}.acc.on{border-color:#1f5a43;box-shadow:0 0 0 2px #1f5a43 inset;background:#eef7f2}.acc.bloq{opacity:.55;cursor:not-allowed}
 #presencia .pres:not(.yo){cursor:pointer}
+/* app19: PHR1-2 con vista previa, formularios a mano */
+.aviso.rojo{background:#fdecec;border-color:#f3c2c2;color:#7a1f1f}
+.phr-modal{max-width:min(1280px,96vw)!important;width:96vw}
+.phr-prev{display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;align-items:start}
+.phr-datos{max-height:70vh;overflow:auto;padding-right:4px}
+.phr-it{font-size:12.5px;padding:5px 8px;border-radius:8px;background:#fff8e6;margin-bottom:4px}.phr-it.mal{background:#fdecec;color:#7a1f1f}
+.phr-hojas{max-height:70vh;overflow:auto;background:#eef1ef;border-radius:12px;padding:12px}
+.phr-hoja{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);margin:0 auto 14px;padding:10px;width:fit-content}
+@media (max-width:900px){.phr-prev{grid-template-columns:1fr}}
+.fm-mano-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#eef6ff;border:1px solid #cfe2f7;color:#16324f}
+.fm-box.fm-man{background:rgba(59,130,196,.06);border:1px dashed rgba(59,130,196,.55);padding:0;overflow:visible}
+.fm-in{width:100%;height:100%;border:0;background:transparent;font:inherit;font-size:12px;padding:0 3px;color:#111;outline:none}
+.fm-in::placeholder{color:#9aa3ab;font-style:italic}
+.fm-in:focus{background:rgba(255,255,255,.9);box-shadow:0 0 0 2px #3b82c4}
+.fm-in.ok{background:rgba(31,157,98,.08)}
+.fm-chk{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:800;cursor:pointer;color:#111}.fm-chk.sug{color:#b5bcc2}.fm-chk.on{background:rgba(31,157,98,.15)}
 </style>
 <script id="prev-visual-config" type="application/json">{"version": "visual original (antes del rediseño 2026)", "estiloOriginal": "#estilo-original (intacto)", "capaNueva": "#visual-2026", "restaurar": "escribir VOLVER VISUAL fuera de un campo, o restoreVisualConfig() en la consola", "volverAlNuevo": "escribir NUEVO VISUAL o applyVisual2026()"}</script>
 <style id="visual-2026">/* ===== Visual 2026 (capa encima del estilo original; se apaga con VOLVER VISUAL) ===== */
@@ -3836,7 +3852,8 @@ function dimsImg(b) { // ancho/alto de PNG o JPG
 function regForm(p) { const r = C.combinar(p, P); const e = C.exp(P, p.Expediente) || {}; const d = new Date();
   return Object.assign(r, { 'Fecha de hoy': d.toLocaleDateString('es-CL'), 'Día': String(d.getDate()), 'Mes': d.toLocaleDateString('es-CL', { month: 'long' }), 'Año': String(d.getFullYear()), 'Comuna expediente': e.comuna || '', 'Nombre expediente': e.nombre || '',
     'Nombre en mayúsculas': C.nombre(p).toUpperCase(), 'Cédula (RUT completo)': C.rut(p), 'Nacionalidad': 'chilena', 'Domicilio RSH': p['Domicilio RSH'] || '', 'Rol SII': p['Rol SII'] || '', 'Fojas / N°': p['Fojas / N°'] || '', 'Año CBR': p['Año CBR'] ?? '', 'CBR': p.CBR || '', 'm² terreno': p['m² terreno'] ?? '' }); }
-const camposForm = () => { const p0 = postulados()[0] || {}; return Object.keys(p0.id ? regForm(p0) : {}).filter(k => !/^Firma /.test(k)); };
+const CAMPOS_SOLO_FACT = /^(Solicitante|Instalador|Proyecto nombre|Dirección proyecto|N° viviendas|Potencia kW|Tarifa|Fases|Coordenadas|Fact |N° poste)/;
+const camposForm = () => { const p0 = postulados()[0] || {}; return Object.keys(p0.id ? regForm(p0) : {}).filter(k => !/^Firma /.test(k) && (window._fmFact || !CAMPOS_SOLO_FACT.test(k))); };
 function valorItem(it, reg) { if (it.fuente == null || it.fuente === '') return ''; if (it.fuente.startsWith('=')) return it.fuente.slice(1); const v = valorCampo(reg, it.fuente); return v == null ? '' : String(v); }
 const marcaCheck = (it, reg) => it.fuente === '=✓' || (it.fuente && !it.fuente.startsWith('=') && (() => { const v = String(valorCampo(reg, it.fuente) ?? '').trim(); return v && !/^(no|0|s\/n|false)$/i.test(v); })());
 
@@ -3905,7 +3922,7 @@ async function pintarPaginasForm(t) {
   }
 }
 function editarItemForm(t, i, nuevo) {
-  const it = t.campos[i]; const campos = camposForm(); const fijo = it.fuente && it.fuente.startsWith('=');
+  window._fmFact = /factib/i.test(t.nombre || ''); const it = t.campos[i]; const campos = camposForm(); const fijo = it.fuente && it.fuente.startsWith('=');
   const src = it.tipo === 'firma' ? `<label class="mini">Firma de<select id="fiQ" class="btn" style="width:100%">${[['postulante', 'Postulante'], ...ROLES_FIRMA].map(([k, n]) => `<option value="${k}" ${it.quien === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><div class="fila"><label class="mini">Ancho<input id="fiW" class="btn" style="width:80px" value="${it.w}"></label><label class="mini">Alto<input id="fiH" class="btn" style="width:80px" value="${it.h}"></label></div>`
     : it.tipo === 'x' ? '<div class="hint">Marca una X fija (por ejemplo en “Obra nueva”).</div>'
     : it.tipo === 'acrocheck' ? `<label class="mini">Marcar esta casilla<select id="fiF" class="btn" style="width:100%"><option value="">No marcar</option><option value="=✓" ${it.fuente === '=✓' ? 'selected' : ''}>Siempre</option>${campos.map(c => `<option ${it.fuente === c ? 'selected' : ''} value="${esc(c)}">Si tiene dato: ${esc(c)}</option>`).join('')}</select></label>`
@@ -4755,7 +4772,7 @@ ACC.ecAsistente = b => { const uno = b && b.dataset.uno; const R = uno ? [ST._ec
 
 // ---------- CORRESPONDENCIA: vista previa al tiro al elegir a alguien, lo combinado en rosado, PDF por persona ----------
 const MARCA_A = '\uE000', MARCA_B = '\uE001';
-const regMarcado = reg => Object.fromEntries(Object.entries(reg).map(([k, v]) => [k, typeof v === 'string' && v && !/^firma/i.test(k) && !/^\[firma/.test(v) ? MARCA_A + v + MARCA_B : v]));
+const regMarcado = reg => Object.fromEntries(Object.entries(reg).map(([k, v]) => [k, (typeof v === 'string' && v || typeof v === 'number') && !/^firma/i.test(k) && !/^\[firma/.test(String(v)) ? MARCA_A + v + MARCA_B : v]));
 function pintarMarcas(cont) { const w = document.createTreeWalker(cont, NodeFilter.SHOW_TEXT); const L = []; while (w.nextNode()) if (/[\uE000\uE001]/.test(w.currentNode.nodeValue)) L.push(w.currentNode);
   let abierto = false;
   for (const n of L) { const partes = n.nodeValue.split(/([\uE000\uE001])/); const fr = document.createDocumentFragment();
@@ -5946,6 +5963,104 @@ VISTAS.casillero = () => setTimeout(() => { ir('inicio'); ACC.lkAbrir(); }, 0);
 
 // un link dentro de una ventana (data-ir) cierra la ventana al navegar
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.velo [data-ir]'); if (t) setTimeout(() => { const v = t.closest('.velo'); if (v) v.remove(); }, 0); });
+
+// ======================= VERSIÓN 19-12 (noche): PHR1-2 con vista previa y revisión, formularios de obra a mano =======================
+
+// ---------- 1) se revierte el "Guardar y seguir" apretado por error en Datos PHR1-2 del 41824 (19-12) ----------
+(() => { let k = 0; const t = setInterval(() => { if (++k > 60) clearInterval(t); if (!DB || !DB.postulantes) return; const c = DB.phrCfg; if (!c || c._rev1912) return;
+  if (String(c._mod || '').slice(0, 10) === '2026-12-19') { delete c['41824']; if (c._egr && !c._egr.repEgr && !c._egr.rutRepEgr) delete c._egr; c._rev1912 = true; c._mod = ahoraISO(); guardar(); } }, 3000); })();
+
+// ---------- 2) PHR1-2: nada se guarda sin querer; vista previa con revisión y edición ----------
+ST._phrTmp = {};
+phrCfg = (orig => cod => Object.assign(orig(cod), (ST._phrTmp || {})[cod] || {}))(phrCfg);
+const dvOk = rut => { const m = String(rut || '').replace(/\./g, '').match(/^(\d{6,8})-([\dkK])$/); return !!m && C.dvCalc(+m[1]) === m[2].toUpperCase(); };
+function revisarPHR(cod) { const c = phrCfg(cod); const ps = postulados().filter(p => p.Expediente === cod); const E = [], W = [];
+  if (!c.repPid) E.push('Falta elegir el representante legal del grupo.');
+  if (!c.repEgr) E.push('Falta el nombre del representante legal de la EGR.'); if (!c.rutRepEgr) E.push('Falta el RUT del representante legal de la EGR.'); else if (!dvOk(c.rutRepEgr)) E.push(`El RUT del representante legal EGR (${c.rutRepEgr}) tiene el dígito verificador malo.`);
+  if (c.rutEgr && !dvOk(c.rutEgr)) E.push(`El RUT de la EGR (${c.rutEgr}) tiene el dígito verificador malo.`);
+  let tot = 0, ruk = 0;
+  for (const p of ps) { const m = C.montos(p, P); const n = C.nombre(p);
+    if (!p['RUT (sin DV)']) E.push(`${n}: sin RUT.`); else if (String(p.DV ?? '').toUpperCase() !== C.dvCalc(p['RUT (sin DV)'])) E.push(`${n}: RUT con dígito verificador malo.`);
+    if (!m) { W.push(`${n}: no se pudieron calcular los montos (revisa tipología y solución sanitaria).`); continue; }
+    if (m.cuadre === 'REVISAR') E.push(`${n}: el total (${C.uf(m.total)} UF) no calza con la carátula RUKAN (${C.uf(m.rukan)} UF).`);
+    if (!p['Dirección postulación']) W.push(`${n}: sin dirección (sale S/N).`);
+    if (C.si(p.MEI) && !m.meiCF) W.push(`${n}: marcado MEI pero sin monto MEI.`);
+    tot += +m.total || 0; ruk += +m.rukan || 0; }
+  return { E, W, n: ps.length, tot: C.r2 ? C.r2(tot) : tot, ruk }; }
+async function previaPHR(cod) {
+  const ex = ST._phrTmp[cod] = Object.assign({}, ST._phrTmp[cod] || {}); const c = phrCfg(cod); const ps = postulados().filter(p => p.Expediente === cod);
+  const f = (k, t) => `<label class="campo"><span>${t}</span><input data-pk="${k}" value="${esc(c[k] == null ? '' : c[k])}"></label>`;
+  const v = modal(`<h3>PHR1-2 · ${chipExp(cod)} <span class="mini muted">vista previa: nada se guarda hasta que tú lo digas</span><span class="esp"></span>${P.expedientes.length > 1 ? `<select id="phExp" class="btn chico">${P.expedientes.map(e => `<option value="${e.codigo}" ${e.codigo === cod ? 'selected' : ''}>${e.codigo} ${esc(expNombre(e.codigo))}</option>`).join('')}</select>` : ''}</h3>
+    <div class="phr-prev"><div class="phr-datos"><div id="phRev"></div>
+      <details ${revisarPHR(cod).E.length ? 'open' : ''}><summary><b>Datos del formulario</b> <span class="mini">(toca para cambiar)</span></summary><div class="grid g2" style="gap:6px;margin-top:6px">${f('proyecto', 'Nombre del proyecto')}${f('grupo', 'Grupo postulante')}${f('region', 'Región')}${f('comuna', 'Comuna')}${f('localidad', 'Localidad')}${f('anio', 'Año')}
+        <label class="campo" style="grid-column:1/-1"><span>Representante legal del grupo</span><select data-pk="repPid"><option value="">— elegir —</option>${ps.map(p => `<option value="${p.id}" ${c.repPid === p.id ? 'selected' : ''}>${esc(C.nombre(p))}</option>`).join('')}</select></label>
+        ${f('egr', 'Entidad de Gestión Rural')}${f('rutEgr', 'RUT EGR')}${f('repEgr', 'Representante legal EGR')}${f('rutRepEgr', 'RUT rep. legal EGR')}</div>
+        <div class="fila" style="margin-top:8px"><button class="btn chico" id="phAct">${ic('check')}Actualizar vista previa</button><button class="btn chico" id="phGuardar" title="Guarda estos datos en la base para la próxima vez">Guardar estos datos</button></div></details></div>
+      <div class="phr-hojas" id="phHojas"><div class="muted" style="padding:20px">Armando la vista previa con el formulario oficial…</div></div></div>
+    <div class="pie"><button class="btn" data-cerrar>Cerrar sin guardar</button><span class="esp"></span><button class="btn" id="phXL">${ic('excel')}Descargar Excel</button><button class="btn prim" id="phPDF">${ic('pdf')}Descargar PDF</button></div>`, (m, cerrar) => {
+    m.classList.add('ancho', 'phr-modal');
+    const leer = () => { m.querySelectorAll('[data-pk]').forEach(i => ex[i.dataset.pk] = i.value.trim()); ST._phrTmp[cod] = ex; };
+    const revisar = () => { leer(); const R = revisarPHR(cod); $('#phRev', m).innerHTML = `<div class="aviso ${R.E.length ? 'rojo' : R.W.length ? 'amar' : 'verde'}" style="margin-bottom:8px">${R.E.length || R.W.length ? `<b>${R.E.length ? `${R.E.length} cosas no cuadran` : 'Cuadra, con avisos'}</b>${R.W.length ? ` · ${R.W.length} avisos` : ''}` : '<b>✔ Todo cuadra</b>'} · ${R.n} familias</div>
+      ${[...R.E.map(t => `<div class="phr-it mal">✖ ${esc(t)}</div>`), ...R.W.map(t => `<div class="phr-it">⚠ ${esc(t)}</div>`)].join('')}`; return R; };
+    const pintar = async () => { revisar(); const H = $('#phHojas', m); H.innerHTML = '<div class="muted" style="padding:20px">Actualizando…</div>';
+      try { const r = await xlPHR12(cod); if (!r) { H.innerHTML = '<div class="aviso amar">No pude abrir el formulario oficial.</div>'; return; } const out = []; for (const h of r.hojas) out.push(await XT.html(r.T, h));
+        H.innerHTML = out.map(x => `<div class="phr-hoja"><div style="zoom:${Math.min(1, 760 / x.ancho).toFixed(3)}">${x.html}</div></div>`).join(''); } catch (e) { console.warn(e); H.innerHTML = `<div class="aviso amar">No pude armar la vista previa: ${esc(e.message)}</div>`; } };
+    $('#phAct', m).onclick = pintar; m.querySelectorAll('[data-pk]').forEach(i => i.addEventListener('change', revisar));
+    const pe = $('#phExp', m); if (pe) pe.onchange = () => { leer(); cerrar(); previaPHR(pe.value); };
+    $('#phGuardar', m).onclick = () => { leer(); const egr = {}; const vv = Object.assign({}, ex); for (const k of ['egr', 'rutEgr', 'repEgr', 'rutRepEgr']) { if (k in vv) egr[k] = vv[k]; delete vv[k]; }
+      DB.phrCfg = DB.phrCfg || {}; DB.phrCfg._egr = Object.assign(DB.phrCfg._egr || {}, egr); DB.phrCfg[cod] = Object.assign(DB.phrCfg[cod] || {}, vv); DB.phrCfg._mod = ahoraISO(); guardar(); toast('Datos del PHR1-2 guardados en la base'); };
+    const avisar = async () => { const R = revisar(); if (!R.E.length) return true; return await new Promise(ok => modal(`<h3>Hay ${R.E.length} cosas que no cuadran</h3><div>${R.E.map(t => `<div class="phr-it mal">✖ ${esc(t)}</div>`).join('')}</div><div class="pie"><button class="btn" id="avNo">Volver a corregir</button><button class="btn prim" id="avSi">Descargar igual</button></div>`, (m2, c2) => { $('#avNo', m2).onclick = () => { c2(); ok(false); }; $('#avSi', m2).onclick = () => { c2(); ok(true); }; })); };
+    $('#phPDF', m).onclick = async () => { if (!(await avisar())) return; const x = await conEspera('Armando el PDF…', async () => { const r = await xlPHR12(cod); const out = []; for (const h of r.hojas) out.push(await XT.html(r.T, h)); return out; }); if (x) imprimirHojas(x, nomPHR(cod)); };
+    $('#phXL', m).onclick = async () => { if (!(await avisar())) return; const x = await conEspera('Llenando el Excel…', () => xlPHR12(cod)); if (x) descargar(await XT.blob(x.T), nomPHR(cod) + '.xlsx'); };
+    // al cerrar, lo no guardado se descarta
+    const velo = m.closest('.velo'); new MutationObserver((_, o) => { if (!document.body.contains(velo)) { delete ST._phrTmp[cod]; o.disconnect(); } }).observe(document.body, { childList: true });
+    pintar();
+  });
+  return v; }
+const codPHR = b => (b && b.dataset && b.dataset.exp) || (ST.filtros.montos || {}).exp || ST.expMontos || (P.expedientes[0] || {}).codigo;
+ACC.phrPDF = b => previaPHR(codPHR(b));
+ACC.phrXL = b => previaPHR(codPHR(b));
+ACC.phrDatos = b => previaPHR(codPHR(b));
+pedirPhrCfg = cod => { previaPHR(cod); return Promise.resolve(false); };
+
+// ---------- 3) formularios de obra (MINVU): se llenan a mano casilla por casilla, con sugerencias en gris ----------
+const formsMan = () => (DB.formsMan = DB.formsMan || {});
+JUNTAR_EXTRA.push((out, rem) => { out.formsMan = juntarMapa(out.formsMan, rem.formsMan); });
+const claveMan = (t, pid) => (t.nombre + '|' + pid).replace(/[.#$/\[\]]/g, '_');
+const valsMan = (t, pid) => (formsMan()[claveMan(t, pid)] || {}).v || {};
+function ponerMan(t, pid, campo, val) { const k = claveMan(t, pid); const e = formsMan()[k] || { v: {} }; if (val === '' || val == null) delete e.v[campo]; else e.v[campo] = val; e._mod = ahoraISO(); e.form = t.nombre; e.pid = pid; formsMan()[k] = e; guardar(); }
+const esFormObra = t => t && !/factib/i.test(t.nombre) && (t.campos || []).some(c => c.tipo === 'acro' || c.tipo === 'acrocheck');
+function sugerenciaMan(c, reg) { if (!reg) return ''; if (c.fuente && !CAMPOS_SOLO_FACT.test(c.fuente.replace(/^=/, ''))) { if (c.tipo === 'acrocheck') return marcaCheck(c, reg) ? '✓' : ''; return valorItem(c, reg); }
+  const s = (typeof SUGERIR !== 'undefined') && SUGERIR.find(([re]) => re.test(String(c.nombreCampo || '').trim())); if (s) { const v = s[1].startsWith('=') ? s[1].slice(1) : valorCampo(reg, s[1]); return v == null ? '' : String(v); } return ''; }
+VISTAS.formularios = (orig => async el => { await orig(el); const t = formsLista().find(x => x.nombre === ST.formSel); if (!esFormObra(t)) return;
+  if (ST.fmMano == null) ST.fmMano = true; const p = ST.fmP && porId(ST.fmP);
+  const bar = document.createElement('div'); bar.className = 'aviso fm-mano-bar'; bar.style.margin = '0 0 12px';
+  bar.innerHTML = ST.fmMano ? `✍️ <div style="flex:1 1 380px"><b>Llenado a mano${p ? ' · ' + esc(C.nombre(p)) : ''}.</b> <span class="mini">${p ? 'Escribe en cada casilla. Lo gris es una sugerencia de la base: <b>doble clic</b> para usarla. El PDF sale con el formato original del MINVU, sin mover casillas.' : 'Elige la familia arriba (3 letras) para empezar.'}</span></div>
+      ${p ? `<button class="btn chico" data-accion="fmManTodas" title="Usa todas las sugerencias grises en las casillas vacías">Usar todas las sugerencias</button><button class="btn chico" data-accion="fmManLimpiar">Vaciar</button><button class="btn chico prim" data-accion="fmManPDF">${ic('pdf')}Descargar PDF</button>` : ''}<button class="btn chico" data-accion="fmManModo" title="Volver a marcar qué dato va en cada casilla">Marcar casillas</button>`
+    : `<div style="flex:1"><b>Modo marcar casillas.</b> <span class="mini">Para llenar una familia a mano usa el llenado a mano.</span></div><button class="btn chico prim" data-accion="fmManModo">✍️ Llenar a mano</button>`;
+  $$('.fm-mano-bar').forEach(x => x.remove()); const cab = $('#fmFam'); if (cab) cab.insertAdjacentElement('afterend', bar);
+  if (!ST.fmMano || !p) return; const reg = regForm(p); const V = valsMan(t, p.id);
+  $$('#fmPaginas .fm-box').forEach(b => { const c = t.campos[+b.dataset.i]; if (!c || !(c.tipo === 'acro' || c.tipo === 'acrocheck')) return; const sug = sugerenciaMan(c, reg); const val = V[c.nombreCampo];
+    b.classList.add('fm-man'); b.classList.remove('prev'); b.title = c.nombreCampo + (sug ? ' · sugerencia: ' + sug + ' (doble clic)' : '');
+    if (c.tipo === 'acrocheck') { b.innerHTML = `<span class="fm-chk ${val === '✓' ? 'on' : ''} ${!val && sug ? 'sug' : ''}">${val === '✓' || (!val && sug) ? '✓' : ''}</span>`;
+      b.addEventListener('mousedown', e => e.stopPropagation()); b.onclick = () => { const nv = V[c.nombreCampo] === '✓' ? '' : '✓'; V[c.nombreCampo] = nv; ponerMan(t, p.id, c.nombreCampo, nv); const s = b.firstChild; s.classList.toggle('on', nv === '✓'); s.classList.remove('sug'); s.textContent = nv; }; return; }
+    const i = document.createElement('input'); i.className = 'fm-in'; i.value = val || ''; i.placeholder = sug || ''; if (c.size) i.style.fontSize = Math.max(9, c.size * 1.35) + 'px';
+    i.addEventListener('mousedown', e => e.stopPropagation()); i.addEventListener('dblclick', () => { if (!i.value && sug) { i.value = sug; ponerMan(t, p.id, c.nombreCampo, sug); i.classList.add('ok'); } });
+    i.addEventListener('change', () => { ponerMan(t, p.id, c.nombreCampo, i.value); i.classList.toggle('ok', !!i.value); }); if (i.value) i.classList.add('ok');
+    b.innerHTML = ''; b.appendChild(i); });
+})(VISTAS.formularios);
+ACC.fmManModo = () => { ST.fmMano = !ST.fmMano; ir('formularios'); };
+ACC.fmManTodas = () => { const t = formsLista().find(x => x.nombre === ST.formSel); const p = porId(ST.fmP); if (!t || !p) return; const reg = regForm(p); const k = claveMan(t, p.id); const e = formsMan()[k] || { v: {} }; let n = 0;
+  for (const c of t.campos) { if (!(c.tipo === 'acro' || c.tipo === 'acrocheck') || e.v[c.nombreCampo]) continue; const s = sugerenciaMan(c, reg); if (s) { e.v[c.nombreCampo] = s; n++; } }
+  e._mod = ahoraISO(); e.form = t.nombre; e.pid = p.id; formsMan()[k] = e; guardar(); toast(`${n} casillas llenadas con la sugerencia: revísalas`); ir('formularios'); };
+ACC.fmManLimpiar = () => { const t = formsLista().find(x => x.nombre === ST.formSel); const p = porId(ST.fmP); if (!t || !p) return; const k = claveMan(t, p.id); if (formsMan()[k]) { formsMan()[k].v = {}; formsMan()[k]._mod = ahoraISO(); guardar(); } ir('formularios'); };
+// PDF: el original del MINVU con sus casillas llenas; no se dibuja nada encima ni se aplana
+ACC.fmManPDF = async () => { const t = formsLista().find(x => x.nombre === ST.formSel); const p = porId(ST.fmP); if (!t || !p) return; const V = valsMan(t, p.id); const vacias = t.campos.filter(c => c.tipo === 'acro' && !V[c.nombreCampo]).length;
+  try { const D = await pdfForm(t); const doc = await PL.PDFDocument.load(D.bytes, { ignoreEncryption: true }); const form = doc.getForm(); let n = 0;
+    for (const c of t.campos) { const v = V[c.nombreCampo]; if (!v) continue;
+      try { if (c.tipo === 'acro') { form.getTextField(c.nombreCampo).setText(winAnsi(v)); n++; } else if (c.tipo === 'acrocheck') { form.getCheckBox(c.nombreCampo).check(); n++; } } catch (e) { console.warn(c.nombreCampo, e); } }
+    const nom = `${p.Expediente} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()} - ${t.nombre.replace(/\.pdf$/i, '')}.pdf`;
+    descargar(new Blob([await doc.save()], { type: 'application/pdf' }), nom); toast(`PDF listo: ${n} casillas llenas${vacias ? `, ${vacias} quedaron vacías` : ''}. Se puede seguir editando en el PDF.`); } catch (e) { console.warn(e); toast('No se pudo armar el PDF: ' + e.message); } };
 
 </script>
 </body></html>
