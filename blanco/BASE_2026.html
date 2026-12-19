@@ -3333,7 +3333,7 @@ const LEG = [
 function legal() { DB.legal = DB.legal || {}; DB.legal.plazos = DB.legal.plazos || {}; return DB.legal; }
 JUNTAR_EXTRA.push((out, rem) => { if (rem.legal && (rem.legal._mod || '') > ((out.legal || {})._mod || '')) out.legal = rem.legal; });
 const plazoLeg = d => { const L = legal().plazos; if (L[d.k] != null) return +L[d.k]; if (d.vig) return vigencia()[d.vig]; return d.def; };
-const cierreLlamado = () => legal().cierre || null;
+const cierreLlamado = () => legal().cierre || window.CIERRE_DEF || null;
 // estado de un documento con fecha de emisión f respecto del cierre del llamado
 function estadoLeg(d, f, p) {
   const ref = cierreLlamado() || hoy(); const pl = plazoLeg(d);
@@ -4573,6 +4573,7 @@ VISTAS.factib = (orig => async el => { await orig(el); const h = $$('.card h3', 
         for (const r of rows.slice(hi + 1)) { const rut = +String(r[ir_]).replace(/\./g, '').replace(/-.*$/, '').replace(/\D/g, ''); let v = String(r[ip] || '').trim().toUpperCase(); if (!v && iFV >= 0 && /^(si|sí|x|1|fv)$/i.test(String(r[iFV]).trim())) v = 'FV'; if (!rut || !v) continue; vistos++;
           const p = DB.postulantes.find(x => +x['RUT (sin DV)'] === rut); if (!p) continue; let cambio = false;
           const v2 = /^FV|fotovolt/i.test(v) ? 'FV (fotovoltaico, sin poste)' : v; if (p['N° poste (placa)'] !== v2) { p['N° poste (placa)'] = v2; cambio = true; }
+          if (iN >= 0 && /despu[eé]s|entrega de observ/i.test(r.slice(iN).join(' ')) && p['Factib. vigente por entrega OBS'] !== 'SI') { p['Factib. vigente por entrega OBS'] = 'SI'; cambio = true; }
           const rawF = iF >= 0 ? r[iF] : iN >= 0 ? ((String(r[iN]).match(/(\d{1,2}[-/.]\d{1,2}[-/.]\d{4})/) || [])[1] || '') : ''; if (rawF) { const raw = rawF; let f = typeof raw === 'number' ? new Date(Math.round((raw - 25569) * 864e5)).toISOString().slice(0, 10) : String(raw).trim();
             const m = f.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/); if (m) f = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
             if (/^\d{4}-\d{2}-\d{2}$/.test(f) && p['Fecha factibilidad eléctrica'] !== f) { p['Fecha factibilidad eléctrica'] = f; cambio = true; } }
@@ -4586,6 +4587,11 @@ ACC.faPostes = () => $('#faPostesIn').click();
 VISTAS.termico = el => { sub('Sección en preparación: cálculo térmico y de ventanas por orientación de cada vivienda');
   el.innerHTML = `<div class="card"><h3>${ic('termico')} En preparación</h3><p>Aquí irá el informe térmico por orientación de cada familia (acondicionamiento térmico 3.8, translúcidos G/I 3.8.4 y ventilación 3.11.1), tomando la tipología y la orientación del terreno desde la ficha.</p>
     <p class="mini">Para armarla se usarán las planillas de la carpeta de documentos técnicos editables (cálculo de ventanas, 3.8 y 3.11). Mientras, nada de esta sección cambia la base.</p></div>`; };
+
+// Palena: la vigencia (factibilidad 90 días, CBR, etc.) se mide al cierre del llamado 19-10-2026 si no se guardó otra fecha
+window.CIERRE_DEF = NUBE_PALENA ? '2026-10-19' : null;
+// factibilidad enviada después pero válida desde la entrega de observaciones (regla de Diego)
+estadoLeg = (orig => (d, f, p) => { const s = orig(d, f, p); if (d.k === 'fe' && p && p['Factib. vigente por entrega OBS'] === 'SI' && (s.e === 'mal' || s.e === 'warn')) return { e: 'ok', t: 'Vigente: cuenta desde la entrega de observaciones', vence: s.vence }; return s; })(estadoLeg);
 
 </script>
 </body></html>
