@@ -1012,6 +1012,15 @@ tr.sel-prev td{background:#fdeef5!important}
 .brand.con-logo{flex-direction:column;align-items:stretch;gap:6px;padding:4px 6px 16px}
 .brand.con-logo .logo-img{height:auto;width:100%;max-width:190px;max-height:none;background:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 1px 3px rgba(20,60,40,.08);align-self:center}
 .brand.con-logo small{text-align:center;color:#6a5fae;font-weight:600;letter-spacing:.2px}
+/* app15 */
+.prev-xt{max-height:62vh;overflow:auto;background:#fff;border:1px solid #dfe5df;padding:12px;border-radius:8px}
+.modal.ancho{max-width:min(980px,96vw);width:96vw}
+.chip-clic{cursor:pointer;transition:transform .1s}.chip-clic:hover{transform:translateY(-1px);outline:2px solid #b9d98a}
+.nota-uso{display:flex;align-items:center;gap:10px;background:#f4f9ec;border:1px solid #dcebc6;border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:13px;color:#33503a}.nota-uso span{flex:1}
+.kpi-mini{background:#f7faf6;border-radius:8px;padding:8px;text-align:center}.kpi-mini b{display:block;font-size:22px;color:#245f4a}.kpi-mini span{font-size:11px;color:#667}
+.lista-sug{margin:8px 0 0;padding-left:18px;font-size:13px}.lista-sug li{margin:3px 0}
+details.guia summary{cursor:pointer;list-style:none}.guia-item{background:#fafcf9;border-radius:8px;padding:8px}
+@media(max-width:900px){.pizarra-inicio{grid-template-columns:1fr!important}.modal.ancho{width:100vw}}
 </style>
 </head><body><div id="app"><div style="padding:40px;font:16px Segoe UI,Arial">Cargando la base…</div></div>
 <script type="application/json" id="seed">{"version": "V3", "creada": "2026-12-18", "fuente": "BASE EN BLANCO", "params": {"montos_vb": {"A": {"2A": 620, "2B": 710, "3D": 900}, "B-C": {"2A": 650, "2B": 740, "3D": 930}, "D-E": {"2A": 680, "2B": 770, "3D": 960}, "F-G": {"2A": 710, "2B": 810, "3D": 1000}, "H-I": {"2A": 740, "2B": 860, "3D": 1050}}, "expedientes": [], "superficies": {"2A": {"min": 40, "cds": 54}, "2B": {"min": 45, "cds": 54}, "3D": {"min": 55, "cds": 66}, "RC": {"min": null, "cds": 15}}, "complementarios": {"rc": 150, "mt": 100, "fv": 120}, "sanitaria": {"RS agua + RS alcantarillado + energía": 200, "APR + RS alcantarillado + energía": 190, "APR + alcantarillado conectado (energía)": 120, "Sin solución sanitaria": 0}, "ahorro": {"40%": {"vb": 10, "rc": 5, "3d": 5}, "50-60%": {"vb": 30, "rc": 5, "3d": 5}}, "arquitecto": {"nombre": "", "rut": ""}, "anio_llamado": 2026, "uf": null, "phr": {}, "sede": null, "provincia_txt": "Base en blanco"}, "postulantes": [], "calendario": [], "historial": [], "plantillas": [], "rev": 0, "parches": []}</script>
@@ -1321,7 +1330,7 @@ class En{constructor(e,t,r,n,o,i,a,s){this.canonicalAuthority=e,this._canonicalA
     const cbr = g(/CONSERVADOR DE BIENES RA[IÍ]CES DE\s+([A-ZÁÉÍÓÚÑ]+)/i, T) || g(/Conservador de Bienes Ra[ií]ces\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)/, T);
     if (cbr) { const c = cbr.charAt(0) + cbr.slice(1).toLowerCase(); d.CBR = c; i.CBR = c; }
     i.Vigente = /SE ENCUENTRA VIGENTE/i.test(T) ? 'Sí (certificado de vigencia)' : (/REGISTRO DE PROPIEDAD/i.test(T) ? 'sin certificado de vigencia' : '');
-    const fc = A.fechaTxt(g(/otorgado el\s+([^.]{6,40}\d{4})/i, T) || '') || A.fechaTxt(g(/(?:Futalеuf[uú]|Chait[eé]n|Palena|Quell[oó]n|Castro|Ancud),?\s+(\d{1,2} de [A-Za-z]+ de \d{4})/i, T) || '');
+    const fc = A.fechaTxt(g(/otorgado el\s+([^.]{6,40}\d{4})/i, T) || '') || A.fechaTxt(g(/(?:Futaleuf[uú]|Chait[eé]n|Palena|Quell[oó]n|Castro|Ancud),?\s+(\d{1,2} de [A-Za-z]+ de \d{4})/i, T) || '');
     // superficie: preferir "superficie total"; número entre paréntesis o en palabras; unidad dentro de los 80 caracteres siguientes
     let sup = null; const cands = [...T.matchAll(/superficie(\s+total)?(?:\s+aproximada)?\s+de\s+/gi)].sort((x, y) => (y[1] ? 1 : 0) - (x[1] ? 1 : 0));
     for (const c of cands) { const resto = T.slice(c.index + c[0].length, c.index + c[0].length + 160);
@@ -1347,7 +1356,7 @@ class En{constructor(e,t,r,n,o,i,a,s){this.canonicalAuthority=e,this._canonicalA
     const fj = T.match(/INSCRIPCI[OÓ]N DE FS\.?\s*(\d+)\s*(VTA\.?)?\s*N[UÚ]MERO\s*(\d+)\s*DEL REGISTRO DE ([A-ZÁÉÍÓÚ ]+?)(?:DEL|,)/i); if (fj) i.Inscripción = `Fjs ${fj[1]} n° ${fj[3]} (${fj[4].trim().toLowerCase()})`;
     if (/SERVIU/i.test(T)) i['A favor de'] = 'SERVIU (prohibición de enajenar)';
     if (/alzad|alzamiento|cancelad/i.test(T)) i.Estado = 'Menciona alzamiento/cancelación';
-    const fc = A.fechaTxt(g(/otorgado el\s+([^.]{6,40}\d{4})/i, T) || ''); return { d: {}, i, fecha: fc };
+    const fc = A.fechaTxt(g(/otorgado el\s+([^.]{6,40}\d{4})/i, T) || '') || A.fechaTxt(g(/(?:Futaleuf[uú]|Chait[eé]n|Palena|Quell[oó]n|Castro|Ancud|Puqueld[oó]n|Achao),?\s+(\d{1,2} de [A-Za-z]+ de \d{4})/i, T) || '') || A.fechaTxt(g(/(\d{1,2}\s+(?:DE\s+)?(?:ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC)[A-Z]*\.?\s+(?:DE\s+)?\d{4})/i, T) || ''); return { d: {}, i, fecha: fc, _texto: T };
   };
   X.cedula = t => { const d = {}, i = {}; const T = t.toUpperCase();
     // zona MRZ (reverso): fecha nac, sexo, vencimiento, RUN y nombres
@@ -3380,7 +3389,7 @@ ACC.lgExcel = () => { const ps = postulados().sort((a, b) => (a.Expediente || ''
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'VIGENCIAS'); XLSX.writeFile(wb, 'VIGENCIAS LEGALES BASE_2026.xlsx'); };
 // la lectura de carpeta también llena las fechas de emisión (solo si están vacías)
 llenarDesdeAnt = (orig => function () { const n = orig.apply(this, arguments); const F = ST.form; let m = 0;
-  for (const d of LEG) { if (!d.ant || F.datos[d.campo]) continue; const x = F.ant.docs.filter(y => y.tipo === d.ant && y.r && y.r.fecha && !/vencid/i.test(y.nombre)).sort((a, b) => b.r.fecha.localeCompare(a.r.fecha))[0]; if (x) { F.datos[d.campo] = x.r.fecha; F.origen[d.campo] = A_T(d.ant); m++; } }
+  for (const d of LEG) { if (!d.ant || F.datos[d.campo]) continue; const x = F.ant.docs.filter(y => (y.tipo === d.ant || (d.k === 'hip' && y.tipo === 'dominio' && /HIPOTECA|GRAV[AÁ]MEN/i.test((y.r && y.r._texto) || '')) || (d.k === 'dv' && y.tipo === 'gravamenes' && /DOMINIO VIGENTE/i.test((y.r && y.r._texto) || ''))) && y.r && y.r.fecha && !/vencid/i.test(y.nombre)).sort((a, b) => b.r.fecha.localeCompare(a.r.fecha))[0]; if (x) { F.datos[d.campo] = x.r.fecha; F.origen[d.campo] = A_T(d.ant); m++; } }
   F.ant.llenados = (F.ant.llenados || 0) + m; return n + m; })(llenarDesdeAnt);
 const A_T = t => ANT.TIPOS[t] || t;
 // campos nuevos en el formulario
@@ -4592,6 +4601,489 @@ VISTAS.termico = el => { sub('Sección en preparación: cálculo térmico y de v
 window.CIERRE_DEF = NUBE_PALENA ? '2026-10-19' : null;
 // factibilidad enviada después pero válida desde la entrega de observaciones (regla de Diego)
 estadoLeg = (orig => (d, f, p) => { const s = orig(d, f, p); if (d.k === 'fe' && p && p['Factib. vigente por entrega OBS'] === 'SI' && (s.e === 'mal' || s.e === 'warn')) return { e: 'ok', t: 'Vigente: cuenta desde la entrega de observaciones', vence: s.vence }; return s; })(estadoLeg);
+
+// ======================= app15: formatos de la empresa (plantillas Excel originales), PHR1-2, firmas en la nube, fotos, biblioteca, guía =======================
+// ---------- XT: abre un .xlsx de la empresa, escribe valores sin tocar el formato, inserta/borra filas, deja solo las hojas pedidas y lo dibuja en HTML para el PDF ----------
+const XT = (() => {
+  const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const parse = s => new DOMParser().parseFromString(s, 'application/xml'); const ser = d => new XMLSerializer().serializeToString(d);
+  const col2n = s => s.split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
+  const n2col = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
+  const sp = ref => { const m = /^\$?([A-Z]+)\$?(\d+)$/.exec(ref); return m ? { c: col2n(m[1]), r: +m[2] } : null; };
+  const kids = (el, tag) => el ? [...el.childNodes].filter(n => n.nodeType === 1 && n.localName === tag) : [];
+  const kid = (el, tag) => kids(el, tag)[0] || null;
+  const dir = p => p.split('/').slice(0, -1).join('/');
+  const resolver = (base, t) => { if (t.startsWith('/')) return t.slice(1); const out = dir(base).split('/').filter(Boolean); for (const x of t.split('/')) { if (x === '..') out.pop(); else if (x !== '.') out.push(x); } return out.join('/'); };
+  const relsDe = p => dir(p) + '/_rels/' + p.split('/').pop() + '.rels';
+  async function abrir(buf) {
+    const zip = await JSZip.loadAsync(buf); const T = { zip, docs: {} };
+    T.doc = async p => T.docs[p] || (T.docs[p] = zip.file(p) ? parse(await zip.file(p).async('string')) : null);
+    const wb = await T.doc('xl/workbook.xml'), wr = await T.doc('xl/_rels/workbook.xml.rels');
+    const rid = {}; for (const r of kids(wr.documentElement, 'Relationship')) rid[r.getAttribute('Id')] = r;
+    T.hojas = kids(kid(wb.documentElement, 'sheets'), 'sheet').map(s => { const id = s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || s.getAttribute('r:id'); return { nombre: s.getAttribute('name'), el: s, rel: rid[id], path: resolver('xl/workbook.xml', rid[id].getAttribute('Target')) }; });
+    const ssd = await T.doc('xl/sharedStrings.xml'); T.ss = ssd ? kids(ssd.documentElement, 'si').map(si => [...si.getElementsByTagNameNS(NS, 't')].map(t => t.textContent).join('')) : [];
+    return T;
+  }
+  // ---- celdas ----
+  async function hoja(T, nombre) { const h = T.hojas.find(x => x.nombre === nombre); if (!h) return null; if (!h.doc) h.doc = await T.doc(h.path); h.sd = kid(h.doc.documentElement, 'sheetData'); return h; }
+  const filaEl = (h, r, crear) => { let a = null; for (const row of kids(h.sd, 'row')) { const n = +row.getAttribute('r'); if (n === r) return row; if (n > r) { a = row; break; } }
+    if (!crear) return null; const row = h.doc.createElementNS(NS, 'row'); row.setAttribute('r', r); h.sd.insertBefore(row, a); return row; };
+  const celdaEl = (h, ref, crear) => { const { c, r } = sp(ref); const row = filaEl(h, r, crear); if (!row) return null; let a = null;
+    for (const ce of kids(row, 'c')) { const cc = sp(ce.getAttribute('r')).c; if (cc === c) return ce; if (cc > c) { a = ce; break; } }
+    if (!crear) return null; const ce = h.doc.createElementNS(NS, 'c'); ce.setAttribute('r', ref); // estilo: el de la fila o columna vecina
+    const prev = kids(row, 'c').filter(x => sp(x.getAttribute('r')).c < c).pop(); if (row.getAttribute('s') && row.getAttribute('customFormat') === '1') ce.setAttribute('s', row.getAttribute('s')); else if (prev && prev.getAttribute('s') && false) ce.setAttribute('s', prev.getAttribute('s'));
+    row.insertBefore(ce, a); return ce; };
+  function valor(T, h, ref) { const ce = celdaEl(h, ref); if (!ce) return null; const t = ce.getAttribute('t'); const v = kid(ce, 'v');
+    if (t === 's') return v ? T.ss[+v.textContent] : null; if (t === 'inlineStr') return [...ce.getElementsByTagNameNS(NS, 't')].map(x => x.textContent).join('');
+    if (!v) return null; if (t === 'str' || t === 'e') return v.textContent; if (t === 'b') return v.textContent === '1'; return +v.textContent; }
+  function poner(T, h, ref, val) { const ce = celdaEl(h, ref, true); for (const k of [...ce.childNodes]) ce.removeChild(k); ce.removeAttribute('t');
+    if (val == null || val === '') return ce;
+    if (typeof val === 'number' && isFinite(val)) { const v = h.doc.createElementNS(NS, 'v'); v.textContent = String(val); ce.appendChild(v); }
+    else { ce.setAttribute('t', 'inlineStr'); const is = h.doc.createElementNS(NS, 'is'), t = h.doc.createElementNS(NS, 't'); t.setAttribute('xml:space', 'preserve'); t.textContent = String(val); is.appendChild(t); ce.appendChild(is); }
+    return ce; }
+  const formula = (h, ref) => { const ce = celdaEl(h, ref); const f = ce && kid(ce, 'f'); return f ? f.textContent : null; };
+  // todas las fórmulas pasan a valor fijo (el último valor calculado que guardó Excel)
+  function congelar(h) { for (const f of [...h.doc.getElementsByTagNameNS(NS, 'f')]) { const ce = f.parentNode; ce.removeChild(f); if (!kid(ce, 'v') && !kid(ce, 'is')) ce.removeAttribute('t'); } }
+  // ---- área de impresión ----
+  async function areaImp(T, h) { const wb = await T.doc('xl/workbook.xml'); const idx = T.hojas.indexOf(h);
+    const dn = kids(kid(wb.documentElement, 'definedNames'), 'definedName').find(d => d.getAttribute('name') === '_xlnm.Print_Area' && +d.getAttribute('localSheetId') === idx);
+    const dim = kid(h.doc.documentElement, 'dimension'); let txt = dn ? dn.textContent.split(',')[0].split('!').pop() : (dim ? dim.getAttribute('ref') : 'A1:J50');
+    const [a, b] = txt.replace(/\$/g, '').split(':'); const A = sp(a), B = sp(b || a); return { c1: A.c, r1: A.r, c2: B.c, r2: B.r, el: dn }; }
+  async function setArea(T, h, ar) { const wb = await T.doc('xl/workbook.xml'); const idx = T.hojas.indexOf(h); let dns = kid(wb.documentElement, 'definedNames');
+    let dn = dns && kids(dns, 'definedName').find(d => d.getAttribute('name') === '_xlnm.Print_Area' && +d.getAttribute('localSheetId') === idx);
+    if (!dn) { if (!dns) { dns = wb.createElementNS(NS, 'definedNames'); const calc = kid(wb.documentElement, 'calcPr'); wb.documentElement.insertBefore(dns, calc); } dn = wb.createElementNS(NS, 'definedName'); dn.setAttribute('name', '_xlnm.Print_Area'); dn.setAttribute('localSheetId', idx); dns.appendChild(dn); }
+    dn.textContent = `'${h.nombre.replace(/'/g, "''")}'!$${n2col(ar.c1)}$${ar.r1}:$${n2col(ar.c2)}$${ar.r2}`; }
+  // borra todo lo que queda fuera del área de impresión (cálculos auxiliares de la planilla)
+  function recortar(h, ar) { for (const row of kids(h.sd, 'row')) { const r = +row.getAttribute('r'); if (r < ar.r1 || r > ar.r2) { h.sd.removeChild(row); continue; }
+      for (const ce of kids(row, 'c')) { const c = sp(ce.getAttribute('r')).c; if (c < ar.c1 || c > ar.c2) row.removeChild(ce); } row.removeAttribute('spans'); }
+    const mc = kid(h.doc.documentElement, 'mergeCells'); if (mc) for (const m of kids(mc, 'mergeCell')) { const [a, b] = m.getAttribute('ref').split(':').map(sp); if (b.r < ar.r1 || a.r > ar.r2 || b.c < ar.c1 || a.c > ar.c2) mc.removeChild(m); }
+    if (mc) { const n = kids(mc, 'mergeCell').length; if (n) mc.setAttribute('count', n); else mc.parentNode.removeChild(mc); }
+    for (const tag of ['conditionalFormatting', 'dataValidations', 'hyperlinks']) for (const e of kids(h.doc.documentElement, tag)) e.parentNode.removeChild(e);
+    const dim = kid(h.doc.documentElement, 'dimension'); if (dim) dim.setAttribute('ref', `${n2col(ar.c1)}${ar.r1}:${n2col(ar.c2)}${ar.r2}`); }
+  // ---- filas y columnas ----
+  const moverRef = (ref, f) => { const a = sp(ref); if (!a) return ref; const b = f(a); return n2col(b.c) + b.r; };
+  async function anclas(T, h) { const rels = await T.doc(relsDe(h.path)); if (!rels) return []; const out = [];
+    for (const r of kids(rels.documentElement, 'Relationship')) if (/drawing$/.test(r.getAttribute('Type'))) { const p = resolver(h.path, r.getAttribute('Target')); const d = await T.doc(p); if (d) out.push({ p, d }); } return out; }
+  async function desplazar(T, h, f) { // f({c,r}) -> {c,r}
+    for (const row of kids(h.sd, 'row')) { const r0 = +row.getAttribute('r'); const nr = f({ c: 1, r: r0 }).r; row.setAttribute('r', nr); row.removeAttribute('spans'); for (const ce of kids(row, 'c')) ce.setAttribute('r', moverRef(ce.getAttribute('r'), f)); }
+    const mc = kid(h.doc.documentElement, 'mergeCells'); if (mc) for (const m of kids(mc, 'mergeCell')) m.setAttribute('ref', m.getAttribute('ref').split(':').map(x => moverRef(x, f)).join(':'));
+    for (const { d } of await anclas(T, h)) for (const tag of ['from', 'to']) for (const e of d.getElementsByTagNameNS('*', tag)) { const ce = [...e.childNodes].find(n => n.localName === 'col'), re = [...e.childNodes].find(n => n.localName === 'row'); if (!ce || !re) continue; const nb = f({ c: +ce.textContent + 1, r: +re.textContent + 1 }); ce.textContent = nb.c - 1; re.textContent = nb.r - 1; } }
+  async function insertarFilas(T, h, despues, n, modelo) { if (n <= 0) return; const ar = await areaImp(T, h);
+    await desplazar(T, h, a => a.r > despues ? { c: a.c, r: a.r + n } : a);
+    const mod = filaEl(h, modelo > despues ? modelo + n : modelo); for (let i = 1; i <= n; i++) { const row = filaEl(h, despues + i, true); if (mod) { for (const at of ['ht', 'customHeight', 's', 'customFormat']) if (mod.getAttribute(at)) row.setAttribute(at, mod.getAttribute(at));
+        for (const ce of kids(mod, 'c')) { const c = sp(ce.getAttribute('r')).c; const nc = h.doc.createElementNS(NS, 'c'); nc.setAttribute('r', n2col(c) + (despues + i)); if (ce.getAttribute('s')) nc.setAttribute('s', ce.getAttribute('s')); row.appendChild(nc); }
+        const mc = kid(h.doc.documentElement, 'mergeCells'); const mr = modelo > despues ? modelo + n : modelo; if (mc) for (const m of kids(mc, 'mergeCell')) { const [a, b] = m.getAttribute('ref').split(':').map(sp); if (b && a.r === mr && b.r === mr) { const nm = h.doc.createElementNS(NS, 'mergeCell'); nm.setAttribute('ref', `${n2col(a.c)}${despues + i}:${n2col(b.c)}${despues + i}`); mc.appendChild(nm); } } } }
+    if (ar.r2 > despues) { ar.r2 += n; await setArea(T, h, ar); } }
+  async function borrarFilas(T, h, desde, n) { if (n <= 0) return; const ar = await areaImp(T, h); const hasta = desde + n - 1;
+    for (const row of kids(h.sd, 'row')) { const r = +row.getAttribute('r'); if (r >= desde && r <= hasta) h.sd.removeChild(row); }
+    const mc = kid(h.doc.documentElement, 'mergeCells'); if (mc) for (const m of kids(mc, 'mergeCell')) { const [a, b] = m.getAttribute('ref').split(':').map(sp); if (a.r >= desde && (b || a).r <= hasta) mc.removeChild(m); }
+    await desplazar(T, h, a => a.r > hasta ? { c: a.c, r: a.r - n } : a); if (ar.r2 > hasta) { ar.r2 -= n; await setArea(T, h, ar); } }
+  async function insertarCols(T, h, antes, n) { const ar = await areaImp(T, h);
+    // los merges que cruzan la columna se estiran
+    const mc = kid(h.doc.documentElement, 'mergeCells'); const cruzan = mc ? kids(mc, 'mergeCell').filter(m => { const [a, b] = m.getAttribute('ref').split(':').map(sp); return b && a.c < antes && b.c >= antes; }) : [];
+    await desplazar(T, h, a => a.c >= antes ? { c: a.c + n, r: a.r } : a);
+    for (const m of cruzan) { const [a, b] = m.getAttribute('ref').split(':').map(sp); if (b.c < antes + n) m.setAttribute('ref', `${n2col(a.c)}${a.r}:${n2col(b.c + n)}${b.r}`); }
+    const cols = kid(h.doc.documentElement, 'cols'); if (cols) { let ancho = null, ref = null; for (const c of kids(cols, 'col')) { const mn = +c.getAttribute('min'), mx = +c.getAttribute('max'); if (mn <= antes - 1 && mx >= antes - 1) { ancho = c.getAttribute('width'); } if (mn >= antes) { c.setAttribute('min', mn + n); c.setAttribute('max', mx + n); if (!ref) ref = c; } else if (mx >= antes) c.setAttribute('max', mx + n); }
+      if (ancho && !kids(cols, 'col').some(c => +c.getAttribute('min') <= antes && +c.getAttribute('max') >= antes)) { const nc = h.doc.createElementNS(NS, 'col'); nc.setAttribute('min', antes); nc.setAttribute('max', antes + n - 1); nc.setAttribute('width', ancho); nc.setAttribute('customWidth', '1'); cols.insertBefore(nc, ref); } }
+    // las columnas nuevas copian el estilo de la anterior
+    for (const row of kids(h.sd, 'row')) { const prev = kids(row, 'c').find(ce => sp(ce.getAttribute('r')).c === antes - 1); if (!prev) continue; for (let i = 0; i < n; i++) { const ref = n2col(antes + i) + row.getAttribute('r'); const ce = celdaEl(h, ref, true); if (prev.getAttribute('s')) ce.setAttribute('s', prev.getAttribute('s')); } }
+    if (ar.c2 >= antes) { ar.c2 += n; await setArea(T, h, ar); } }
+  // ---- deja solo algunas hojas (sin vínculos externos ni cadena de cálculo) ----
+  async function soloHojas(T, nombres) {
+    const wb = await T.doc('xl/workbook.xml'), wr = await T.doc('xl/_rels/workbook.xml.rels'), ct = await T.doc('[Content_Types].xml');
+    const quedan = T.hojas.filter(h => nombres.includes(h.nombre)); const viejoIdx = new Map(T.hojas.map((h, i) => [i, quedan.indexOf(h)]));
+    for (const h of T.hojas) if (!quedan.includes(h)) { h.el.parentNode.removeChild(h.el); h.rel.parentNode.removeChild(h.rel); T.zip.remove(h.path); T.zip.remove(relsDe(h.path)); delete T.docs[h.path];
+      for (const o of kids(ct.documentElement, 'Override')) if (o.getAttribute('PartName') === '/' + h.path) ct.documentElement.removeChild(o); }
+    const dns = kid(wb.documentElement, 'definedNames'); if (dns) { for (const d of kids(dns, 'definedName')) { const ls = d.getAttribute('localSheetId'); const txt = d.textContent;
+        const malo = /\[\d+\]|#REF!/.test(txt) || (ls != null && viejoIdx.get(+ls) < 0) || (ls == null && !quedan.some(h => txt.includes(h.nombre))) || T.hojas.filter(h => !quedan.includes(h)).some(h => txt.includes(`'${h.nombre}'!`) || txt.includes(h.nombre + '!'));
+        if (malo) dns.removeChild(d); else if (ls != null) d.setAttribute('localSheetId', viejoIdx.get(+ls)); }
+      if (!kids(dns, 'definedName').length) wb.documentElement.removeChild(dns); }
+    for (const tag of ['externalReferences']) for (const e of kids(wb.documentElement, tag)) wb.documentElement.removeChild(e);
+    for (const r of kids(wr.documentElement, 'Relationship')) if (/externalLink|calcChain/.test(r.getAttribute('Type'))) { T.zip.remove(resolver('xl/workbook.xml', r.getAttribute('Target'))); wr.documentElement.removeChild(r); }
+    for (const o of kids(ct.documentElement, 'Override')) if (/externalLink|calcChain/.test(o.getAttribute('PartName'))) ct.documentElement.removeChild(o);
+    T.zip.forEach(p => { if (/^xl\/externalLinks\//.test(p)) T.zip.remove(p); });
+    const bv = kid(kid(wb.documentElement, 'bookViews'), 'workbookView'); if (bv) { bv.setAttribute('activeTab', 0); bv.removeAttribute('firstSheet'); }
+    const cp = kid(wb.documentElement, 'calcPr'); if (cp) { cp.setAttribute('fullCalcOnLoad', '0'); }
+    // quita dibujos, imágenes e impresoras que ya no usa ninguna hoja (el archivo queda liviano)
+    const usados = new Set(); const marcar = async p => { if (usados.has(p)) return; usados.add(p); const rd = await T.doc(relsDe(p)); if (rd) for (const r of kids(rd.documentElement, 'Relationship')) if (r.getAttribute('TargetMode') !== 'External') await marcar(resolver(p, r.getAttribute('Target'))); };
+    for (const h of quedan) await marcar(h.path);
+    T.zip.forEach(p => { if (/^xl\/(media|drawings|printerSettings|embeddings|ctrlProps|activeX)\//.test(p) && !/_rels\//.test(p) && !usados.has(p)) { T.zip.remove(p); T.zip.remove(relsDe(p)); delete T.docs[p]; for (const o of kids(ct.documentElement, 'Override')) if (o.getAttribute('PartName') === '/' + p) ct.documentElement.removeChild(o); } });
+    T.hojas = quedan; for (const h of quedan) { if (!h.doc) await hoja(T, h.nombre); const sv = h.doc.getElementsByTagNameNS(NS, 'sheetView')[0]; if (sv) sv.removeAttribute('tabSelected'); }
+    const sv0 = quedan[0] && quedan[0].doc.getElementsByTagNameNS(NS, 'sheetView')[0]; if (sv0) sv0.setAttribute('tabSelected', 1);
+  }
+  async function blob(T) { for (const [p, d] of Object.entries(T.docs)) if (d && T.zip.file(p)) T.zip.file(p, ser(d)); return T.zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+  // ---- dibujo en HTML (mismo diseño que al imprimir desde Excel) ----
+  const IDX = ['000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '800000', '008000', '000080', '808000', '800080', '008080', 'C0C0C0', '808080', '9999FF', '993366', 'FFFFCC', 'CCFFFF', '660066', 'FF8080', '0066CC', 'CCCCFF', '000080', 'FF00FF', 'FFFF00', '00FFFF', '800080', '800000', '008080', '0000FF', '00CCFF', 'CCFFFF', 'CCFFCC', 'FFFF99', '99CCFF', 'FF99CC', 'CC99FF', 'FFCC99', '3366FF', '33CCCC', '99CC00', 'FFCC00', 'FF9900', 'FF6600', '666699', '969696', '003366', '339966', '003300', '333300', '993300', '993366', '333399', '333333'];
+  const tinte = (hex, t) => { if (!t) return hex; const c = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)); return c.map(v => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t)).map(v => v.toString(16).padStart(2, '0')).join(''); };
+  async function estilos(T) { if (T._est) return T._est; const st = await T.doc('xl/styles.xml'), th = await T.doc('xl/theme/theme1.xml'); const E = st.documentElement;
+    let tema = []; if (th) { const cs = th.getElementsByTagNameNS('*', 'clrScheme')[0]; if (cs) { const v = [...cs.childNodes].filter(n => n.nodeType === 1).map(n => { const x = [...n.childNodes].find(k => k.nodeType === 1); return x ? (x.getAttribute('lastClr') || x.getAttribute('val') || '000000') : '000000'; }); tema = [v[1], v[0], v[3], v[2], ...v.slice(4)]; } }
+    const color = el => { if (!el) return null; if (el.getAttribute('rgb')) return el.getAttribute('rgb').slice(-6); if (el.getAttribute('theme') != null) { const b = tema[+el.getAttribute('theme')]; return b ? tinte(b, +el.getAttribute('tint') || 0) : null; } if (el.getAttribute('indexed') != null) { const i = +el.getAttribute('indexed'); return i < IDX.length ? IDX[i] : null; } return null; };
+    const nf = {}; for (const n of kids(kid(E, 'numFmts'), 'numFmt')) nf[n.getAttribute('numFmtId')] = n.getAttribute('formatCode');
+    const fonts = kids(kid(E, 'fonts'), 'font').map(f => ({ b: !!kid(f, 'b') && kid(f, 'b').getAttribute('val') !== '0', i: !!kid(f, 'i'), u: !!kid(f, 'u'), sz: kid(f, 'sz') ? +kid(f, 'sz').getAttribute('val') : 11, color: color(kid(f, 'color')), name: kid(f, 'name') ? kid(f, 'name').getAttribute('val') : 'Calibri' }));
+    const fills = kids(kid(E, 'fills'), 'fill').map(f => { const p = kid(f, 'patternFill'); return p && p.getAttribute('patternType') && p.getAttribute('patternType') !== 'none' ? color(kid(p, 'fgColor')) || 'FFFFFF' : null; });
+    const bst = { thin: '1px solid', medium: '2px solid', thick: '3px solid', dashed: '1px dashed', dotted: '1px dotted', double: '3px double', hair: '1px solid', mediumDashed: '2px dashed', dashDot: '1px dashed', mediumDashDot: '2px dashed', dashDotDot: '1px dotted', slantDashDot: '2px dashed' };
+    const borders = kids(kid(E, 'borders'), 'border').map(b => { const o = {}; for (const s of ['left', 'right', 'top', 'bottom']) { const e = kid(b, s); const t = e && e.getAttribute('style'); if (t) o[s] = `${bst[t] || '1px solid'} #${color(kid(e, 'color')) || '000000'}`; } return o; });
+    const xfs = kids(kid(E, 'cellXfs'), 'xf').map(x => { const al = kid(x, 'alignment'); return { nf: x.getAttribute('numFmtId') || '0', font: fonts[+x.getAttribute('fontId') || 0], fill: fills[+x.getAttribute('fillId') || 0], b: borders[+x.getAttribute('borderId') || 0] || {}, h: al && al.getAttribute('horizontal'), v: al && al.getAttribute('vertical'), wrap: al && al.getAttribute('wrapText') === '1', ind: al ? +al.getAttribute('indent') || 0 : 0 }; });
+    return (T._est = { nf, xfs }); }
+  const FMT_STD = { 0: 'General', 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 14: 'dd-mm-yyyy', 37: '#,##0 ;(#,##0)', 38: '#,##0 ;[Red](#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;[Red](#,##0.00)', 44: '_("$"* #,##0.00_)', 49: '@' };
+  function formatear(v, code) { if (typeof v !== 'number') return v == null ? '' : String(v); code = code || 'General';
+    let sec = code.split(';'); let s = v < 0 && sec[1] ? sec[1] : sec[0]; if (v === 0 && sec[2] != null) s = sec[2];
+    if (v === 0 && /"-"/.test(s)) return (s.match(/^[^"]*"([^"]*)"/) && /\$/.test(s) ? '$ ' : '') + '-';
+    if (/General/i.test(s)) { const r = Math.round(v * 1e9) / 1e9; return r.toLocaleString('es-CL', { maximumFractionDigits: 10 }); }
+    if (/[dmy]{2}/i.test(s) && !/0/.test(s)) { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10).split('-').reverse().join('-'); }
+    const pct = /%/.test(s); const lit = s.replace(/\[[^\]]*\]/g, m => /^\[\$([^-\]]*)/.test(m) ? m.match(/^\[\$([^-\]]*)/)[1] : '').replace(/_./g, ' ').replace(/\*./g, ' ').replace(/\\(.)/g, '$1');
+    const m = lit.match(/[#0,.]*[0#][#0,.]*/); if (!m) return lit.replace(/"/g, '');
+    const num = m[0]; const dec = (num.split('.')[1] || '').replace(/[^0#]/g, ''); const miles = /,/.test(num.split('.')[0]); const mind = (dec.match(/0/g) || []).length;
+    const x = Math.abs(pct ? v * 100 : v) / (/,$/.test(num.split('.')[0]) && !/\./.test(num) ? 1000 : 1);
+    let txt = x.toLocaleString('es-CL', { minimumFractionDigits: mind, maximumFractionDigits: dec.length, useGrouping: miles });
+    const antes = lit.slice(0, m.index).replace(/"/g, ''), desp = lit.slice(m.index + num.length).replace(/"/g, '');
+    return (v < 0 && !sec[1] ? '-' : '') + antes + txt + desp; }
+  async function html(T, h, ar) { ar = ar || await areaImp(T, h); const E = await estilos(T); const D = h.doc.documentElement;
+    const anch = {}; for (const c of kids(kid(D, 'cols'), 'col')) for (let i = +c.getAttribute('min'); i <= Math.min(+c.getAttribute('max'), ar.c2); i++) anch[i] = { w: +c.getAttribute('width'), hid: c.getAttribute('hidden') === '1' };
+    const fpd = kid(D, 'sheetFormatPr'); const wDef = fpd && fpd.getAttribute('defaultColWidth') ? +fpd.getAttribute('defaultColWidth') : 9.14; const hDef = fpd && fpd.getAttribute('defaultRowHeight') ? +fpd.getAttribute('defaultRowHeight') : 15;
+    const px = w => Math.round(w * 7 + 5); const W = []; for (let c = ar.c1; c <= ar.c2; c++) W.push(anch[c] && anch[c].hid ? 0 : px(anch[c] ? anch[c].w : wDef));
+    const merges = {}; const tapado = new Set(); const mc = kid(D, 'mergeCells'); if (mc) for (const m of kids(mc, 'mergeCell')) { const [a, b] = m.getAttribute('ref').split(':').map(sp); if (!b) continue; merges[a.c + ':' + a.r] = { cs: b.c - a.c + 1, rs: b.r - a.r + 1 }; for (let r = a.r; r <= b.r; r++) for (let c = a.c; c <= b.c; c++) if (r !== a.r || c !== a.c) tapado.add(c + ':' + r); }
+    const filas = {}; for (const row of kids(h.sd, 'row')) filas[+row.getAttribute('r')] = row; const H = [];
+    let out = `<table class="xt" style="border-collapse:collapse;table-layout:fixed;width:${W.reduce((a, b) => a + b, 0)}px"><colgroup>${W.map(w => `<col style="width:${w}px">`).join('')}</colgroup>`;
+    for (let r = ar.r1; r <= ar.r2; r++) { const row = filas[r]; if (row && row.getAttribute('hidden') === '1') { H.push(0); continue; } const ht = row && row.getAttribute('ht') ? +row.getAttribute('ht') : hDef; H.push(ht * 4 / 3);
+      out += `<tr style="height:${(ht * 4 / 3).toFixed(1)}px">`; const celdas = {}; if (row) for (const ce of kids(row, 'c')) celdas[sp(ce.getAttribute('r')).c] = ce;
+      for (let c = ar.c1; c <= ar.c2; c++) { if (tapado.has(c + ':' + r)) continue; if (anch[c] && anch[c].hid) { out += '<td style="display:none"></td>'; continue; } const ce = celdas[c]; const xf = E.xfs[ce && ce.getAttribute('s') ? +ce.getAttribute('s') : (row && row.getAttribute('s') ? +row.getAttribute('s') : 0)] || E.xfs[0];
+        const v = ce ? valor(T, h, n2col(c) + r) : null; const code = E.nf[xf.nf] || FMT_STD[xf.nf] || 'General'; const txt = formatear(v, code);
+        const mg = merges[c + ':' + r]; let bd = Object.assign({}, xf.b); if (mg) { const ult = celdas; const eb = c + mg.cs - 1; if (eb !== c) { const ceR = row && kids(row, 'c').find(x => sp(x.getAttribute('r')).c === eb); const xr = ceR && E.xfs[+ceR.getAttribute('s') || 0]; if (xr && xr.b.right) bd.right = xr.b.right; } }
+        const f = xf.font || {}; const al = xf.h || (typeof v === 'number' ? 'right' : 'left');
+        const css = [`font:${f.i ? 'italic ' : ''}${f.b ? 'bold ' : ''}${(f.sz || 11).toFixed(1)}pt '${f.name}',Calibri,Arial,sans-serif`, f.color ? `color:#${f.color}` : '', f.u ? 'text-decoration:underline' : '', xf.fill ? `background:#${xf.fill}` : '', `text-align:${al === 'centerContinuous' ? 'center' : al === 'general' ? (typeof v === 'number' ? 'right' : 'left') : al}`, `vertical-align:${xf.v === 'center' ? 'middle' : xf.v === 'top' ? 'top' : 'bottom'}`, xf.wrap || /\n/.test(txt) ? 'white-space:pre-wrap' : 'white-space:nowrap;overflow:hidden', xf.ind ? `padding-left:${xf.ind * 9}px` : '', ...['left', 'right', 'top', 'bottom'].map(s => bd[s] ? `border-${s}:${bd[s]}` : '')].filter(Boolean).join(';');
+        out += `<td${mg ? ` colspan="${mg.cs}" rowspan="${mg.rs}"` : ''} style="${css}">${esc(txt)}</td>`; }
+      out += '</tr>'; }
+    out += '</table>';
+    // imágenes (firmas, logos) en su posición
+    const imgs = []; const xs = [0]; W.forEach(w => xs.push(xs[xs.length - 1] + w)); const ys = [0]; H.forEach(y => ys.push(ys[ys.length - 1] + y));
+    for (const { p, d } of await anclas(T, h)) { const rels = await T.doc(relsDe(p)); const rm = {}; if (rels) for (const r of kids(rels.documentElement, 'Relationship')) rm[r.getAttribute('Id')] = resolver(p, r.getAttribute('Target'));
+      for (const an of [...d.documentElement.childNodes].filter(n => n.nodeType === 1 && /Anchor$/.test(n.localName))) { const bl = an.getElementsByTagNameNS('*', 'blip')[0]; if (!bl) continue; const emb = bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed'); const src = rm[emb]; if (!src || !T.zip.file(src)) continue;
+        const pos = tag => { const e = [...an.childNodes].find(n => n.localName === tag); if (!e) return null; const g = k => +[...e.childNodes].find(n => n.localName === k).textContent; return { c: g('col') + 1, r: g('row') + 1, dx: g('colOff') / 9525, dy: g('rowOff') / 9525 }; };
+        const a = pos('from'), b = pos('to'); if (!a) continue; const X = c => xs[Math.max(0, Math.min(W.length, c - ar.c1))], Y = r => ys[Math.max(0, Math.min(H.length, r - ar.r1))];
+        let x1 = X(a.c) + a.dx, y1 = Y(a.r) + a.dy, x2, y2; if (b) { x2 = X(b.c) + b.dx; y2 = Y(b.r) + b.dy; } else { const ext = [...an.childNodes].find(n => n.localName === 'ext'); x2 = x1 + (ext ? +ext.getAttribute('cx') / 9525 : 100); y2 = y1 + (ext ? +ext.getAttribute('cy') / 9525 : 50); }
+        if (a.r > ar.r2 || (b && b.r < ar.r1)) continue; const ext = src.split('.').pop().toLowerCase(); const b64 = await T.zip.file(src).async('base64');
+        imgs.push(`<img data-x="${x1.toFixed(0)}" src="data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,${b64}" style="position:absolute;left:${x1.toFixed(0)}px;top:${y1.toFixed(0)}px;width:${Math.max(1, x2 - x1).toFixed(0)}px;height:${Math.max(1, y2 - y1).toFixed(0)}px">`); } }
+    const ancho = xs[xs.length - 1]; return { html: `<div class="xt-hoja" style="position:relative;width:${ancho}px">${out}${imgs.join('')}</div>`, ancho, alto: ys[ys.length - 1] }; }
+  return { abrir, hoja, valor, poner, formula, congelar, areaImp, setArea, recortar, insertarFilas, borrarFilas, insertarCols, soloHojas, blob, html, sp, n2col, col2n, formatear, kids };
+})();
+
+// ---------- plantillas de la empresa en SharePoint (se guardan en este PC para no bajarlas cada vez) ----------
+const PROV_RUTA = () => { try { const r = nubeCfg().ruta || ''; return r.split('/').slice(0, -2).join('/'); } catch (e) { return ''; } };
+const APOYO_RUTA = () => { try { return (nubeCfg().ruta || '').split('/').slice(0, -1).join('/') + '/_apoyo'; } catch (e) { return ''; } };
+const encRuta = r => r.split('/').map(encodeURIComponent).join('/');
+async function spBajar(ruta) { const c = nubeCfg(); const r = await gfetch(`/drives/${c.driveId}/root:/${encRuta(ruta)}:/content`); if (!r.ok) throw new Error(`no encontré “${ruta.split('/').pop()}” en SharePoint (${r.status})`); return r.arrayBuffer(); }
+async function spSubir(ruta, blob, tipo) { const c = nubeCfg(); const r = await gfetch(`/drives/${c.driveId}/root:/${encRuta(ruta)}:/content`, { method: 'PUT', headers: { 'Content-Type': tipo || 'application/octet-stream' }, body: blob }); if (!r.ok) throw new Error('no se pudo guardar en SharePoint (' + r.status + ')'); return r.json(); }
+async function spBorrar(ruta) { const c = nubeCfg(); const r = await gfetch(`/drives/${c.driveId}/root:/${encRuta(ruta)}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) throw new Error('no se pudo quitar (' + r.status + ')'); }
+async function spListar(ruta) { const c = nubeCfg(); const out = []; let url = `/drives/${c.driveId}/root:/${encRuta(ruta)}:/children?$top=200&$select=name,size,folder,file,lastModifiedDateTime,webUrl,id`;
+  while (url) { const r = await gfetch(url); if (!r.ok) throw new Error('no se pudo abrir la carpeta (' + r.status + ')'); const j = await r.json(); out.push(...j.value); url = j['@odata.nextLink'] || null; } return out; }
+const hayNube = () => { try { const c = nubeCfg(); return !!(c && c.driveId && c.ruta && typeof gfetch === 'function' && (location.protocol === 'https:' || location.hostname === 'localhost')); } catch (e) { return false; } };
+const TPL_ECON = n => `${PROV_RUTA()}/1 - BASE DE DATOS/ECONOMICO/${n || 'Presupuestos Subsidios Palena.xlsx'}`;
+const TPL_PHR12 = () => `${PROV_RUTA()}/Biblioteca Minvu 2026/Llamado Asociacion Territorial/Formulario Postulación Asociación Territorial DS10/Formulario PHR N°1_2 Ficha Resumen.xlsx`;
+function elegirArchivo(accept) { return new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept || '.xlsx'; i.onchange = () => ok(i.files[0] || null); i.click(); }); }
+async function plantillaXL(clave, ruta, titulo) { // clave: nombre corto; devuelve ArrayBuffer
+  const k = 'xlTpl_' + clave; let c = null; try { c = await idb.get(k); } catch (e) { }
+  if (c && c.buf && (Date.now() - c.t < 7 * 864e5 || !hayNube())) return c.buf;
+  if (hayNube()) { try { toast('Bajando el formato de la empresa desde SharePoint…'); const buf = await spBajar(ruta); await idb.set(k, { buf, t: Date.now(), ruta }); return buf; } catch (e) { if (c && c.buf) return c.buf; toast(e.message); } }
+  if (c && c.buf) return c.buf;
+  const ok = await new Promise(res => { modal(`<h3>Falta el formato: ${esc(titulo)}</h3><p>No pude bajarlo de SharePoint. Elige el Excel original de la empresa en tu PC (queda guardado y no se vuelve a pedir).</p><p class="mini">${esc(ruta)}</p><div class="pie"><button class="btn" id="xtNo">Cancelar</button><button class="btn prim" id="xtElegir">Elegir Excel…</button></div>`, (m, cerrar) => { $('#xtElegir', m).onclick = () => { cerrar(); res(true); }; $('#xtNo', m).onclick = () => { cerrar(); res(false); }; }); });
+  if (!ok) return null; const f = await elegirArchivo('.xlsx,.xlsm'); if (!f) return null; const buf = await f.arrayBuffer(); await idb.set(k, { buf, t: Date.now(), ruta: f.name }); return buf;
+}
+ACC.xtOlvidar = async () => { for (const k of ['econ_palena', 'econ_chiloe', 'phr12']) try { await idb.set('xlTpl_' + k, null); } catch (e) { } toast('Listo: la próxima vez se bajan los formatos de nuevo'); };
+// ventana de impresión con el diseño de la planilla (el usuario elige “Guardar como PDF”)
+function imprimirHojas(hojas, titulo) { const w = window.open('', '_blank'); if (!w) return toast('Permite ventanas emergentes para ver el PDF');
+  const pag = hojas.map(x => { const esc_ = Math.min(1, 720 / x.ancho); return `<div class="pg"><div style="zoom:${esc_.toFixed(3)}">${x.html}</div></div>`; }).join('');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>@page{size:letter;margin:1.2cm}body{margin:0}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}td{padding:0 3px;overflow:hidden}</style></head><body>${pag}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close(); }
+
+// firmas cargadas en la base (Firmas → roles) reemplazan las de la planilla: izquierda = representante legal, derecha = profesional técnico
+async function ponerFirmasXL(T, h) {
+  if (typeof firmaDe !== 'function') return 0; await cargarFirmasLocales(); const roles = ['representante', 'tecnico'].map(k => firmaDe(k)); if (!roles.some(Boolean)) return 0;
+  const relsDe = p => p.split('/').slice(0, -1).join('/') + '/_rels/' + p.split('/').pop() + '.rels';
+  const sr = await T.doc(relsDe(h.path)); if (!sr) return 0; let n = 0; const ct = await T.doc('[Content_Types].xml');
+  for (const r of XT.kids(sr.documentElement, 'Relationship')) { if (!/drawing$/.test(r.getAttribute('Type'))) continue; const dp = 'xl/drawings/' + r.getAttribute('Target').split('/').pop(); const d = await T.doc(dp); const dr = await T.doc(relsDe(dp)); if (!d || !dr) continue;
+    const anc = [...d.documentElement.childNodes].filter(x => x.nodeType === 1 && /Anchor$/.test(x.localName)).map(an => { const bl = an.getElementsByTagNameNS('*', 'blip')[0]; const fr = [...an.childNodes].find(x => x.localName === 'from'); const col = fr ? +[...fr.childNodes].find(x => x.localName === 'col').textContent : 0; const row = fr ? +[...fr.childNodes].find(x => x.localName === 'row').textContent : 0; return { bl, col, row }; }).filter(x => x.bl);
+    if (!anc.length) continue; const maxRow = Math.max(...anc.map(a => a.row)); const abajo = anc.filter(a => a.row >= maxRow - 12).sort((a, b) => a.col - b.col);
+    abajo.slice(0, 2).forEach((a, i) => { const f = roles[i]; if (!f || !/^data:image\/(png|jpe?g)/.test(f.url)) return; const ext = /png/.test(f.url.slice(0, 20)) ? 'png' : 'jpeg'; const nuevo = `firma_${i}_${Date.now() % 1e6}.${ext}`; const rid = 'rIdF' + i + Date.now() % 1e5;
+      T.zip.file('xl/media/' + nuevo, f.url.split(',')[1], { base64: true }); const rel = dr.createElementNS('http://schemas.openxmlformats.org/package/2006/relationships', 'Relationship'); rel.setAttribute('Id', rid); rel.setAttribute('Type', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image'); rel.setAttribute('Target', '../media/' + nuevo); dr.documentElement.appendChild(rel);
+      a.bl.setAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'r:embed', rid);
+      if (![...ct.documentElement.childNodes].some(x => x.localName === 'Default' && x.getAttribute('Extension') === ext)) { const df = ct.createElementNS('http://schemas.openxmlformats.org/package/2006/content-types', 'Default'); df.setAttribute('Extension', ext); df.setAttribute('ContentType', 'image/' + ext); ct.documentElement.insertBefore(df, ct.documentElement.firstChild); }
+      n++; }); }
+  return n;
+}
+
+// ---------- ECONÓMICO: cada componente en la planilla original de la empresa ----------
+const tplEconDe = r => { const n = (r.setN || '').trim(); const chi = /chilo/i.test(n); const arch = /\.xlsx?$/i.test(n) ? n : (chi ? 'Presupuestos Subsidios General (CHILOÉ).xlsx' : 'Presupuestos Subsidios Palena.xlsx'); return { clave: chi ? 'econ_chiloe' : 'econ_palena', ruta: TPL_ECON(arch), titulo: arch }; };
+const txtCelda = (T, h, ref) => { const v = XT.valor(T, h, ref); return v == null ? '' : String(v); };
+async function xlComponente(r, c) {
+  const t = tplEconDe(r); const buf = await plantillaXL(t.clave, t.ruta, t.titulo); if (!buf) return null;
+  const T = await XT.abrir(buf); const hn = (c.pl && c.pl.hoja ? c.pl.hoja : c.hojas[0]).split('+')[0]; const h = await XT.hoja(T, hn);
+  if (!h) return { sinHoja: hn };
+  const ar = await XT.areaImp(T, h); const uf = ufLlamado() || 0; const S = XT.n2col;
+  let hr = 0; const col = {}; for (let rr = ar.r1; rr <= Math.min(ar.r2, ar.r1 + 25) && !hr; rr++) for (let cc = ar.c1; cc <= ar.c2; cc++) if (/^\s*ITEM\s*$/i.test(txtCelda(T, h, S(cc) + rr))) { hr = rr; break; }
+  if (!hr) throw new Error('No encontré la fila ITEM en la hoja ' + hn);
+  const pu = [], pt = []; for (let cc = ar.c1; cc <= ar.c2; cc++) { const v = txtCelda(T, h, S(cc) + hr).toUpperCase().replace(/\s+/g, ' ').trim();
+    if (v === 'ID' || v === 'N°') col.id = cc; else if (v === 'ITEM') col.item = cc; else if (/^UNIDAD/.test(v)) col.u = cc; else if (/^CANTIDAD/.test(v)) col.q = cc; else if (/UNITARIO/.test(v)) pu.push(cc); else if (/TOTAL/.test(v)) pt.push(cc); }
+  const sub = /^(UF|\$)$/.test(txtCelda(T, h, S(pu[0] || ar.c1) + (hr + 1)).trim()) ? 1 : 0; const i0 = hr + 1 + sub;
+  let iN = i0; while (iN <= ar.r2 && (XT.valor(T, h, S(col.id || ar.c1) + iN) != null || XT.formula(h, S(col.id || ar.c1) + iN)) && !/COSTO DIRECTO/i.test(txtCelda(T, h, S(col.item) + iN))) iN++;
+  const nT = iN - i0, items = c.r.items; if (items.length > nT) await XT.insertarFilas(T, h, iN - 1, items.length - nT, iN - 1); else if (items.length < nT) await XT.borrarFilas(T, h, i0 + items.length, nT - items.length);
+  items.forEach((it, k) => { const rr = i0 + k; XT.poner(T, h, S(col.id) + rr, isNaN(+it.id) ? it.id : +it.id); XT.poner(T, h, S(col.item) + rr, it.item); if (col.u) XT.poner(T, h, S(col.u) + rr, it.u);
+    if (col.q) XT.poner(T, h, S(col.q) + rr, +it.q || 0); if (pu[0]) XT.poner(T, h, S(pu[0]) + rr, +it.puCalc || 0); if (pt[0]) XT.poner(T, h, S(pt[0]) + rr, +it.pt || 0);
+    if (pu[1]) XT.poner(T, h, S(pu[1]) + rr, Math.round((+it.puCalc || 0) * uf)); if (pt[1]) XT.poner(T, h, S(pt[1]) + rr, Math.round((+it.pt || 0) * uf)); });
+  const ar2 = await XT.areaImp(T, h); const R = c.r; const tot = [[/COSTO DIRECTO/, R.cd, null], [/GASTOS GENERALES/, R.ggUF, R.gg], [/UTILIDAD/, R.utUF, R.ut], [/VALOR NETO/, R.neto, null], [/^\s*IVA\b/, R.ivaUF, R.iva], [/^\s*TOTAL\s*$/, R.total, null]];
+  for (let rr = i0 + items.length; rr <= ar2.r2; rr++) { const lab = txtCelda(T, h, S(col.item) + rr).toUpperCase(); const x = tot.find(t => t[0].test(lab)); if (!x) continue;
+    if (pt[0]) XT.poner(T, h, S(pt[0]) + rr, +x[1] || 0); if (pt[1]) XT.poner(T, h, S(pt[1]) + rr, Math.round((+x[1] || 0) * uf)); if (x[2] != null && col.q) XT.poner(T, h, S(col.q) + rr, +x[2]); }
+  let puesto = false; for (let rr = ar.r1; rr < hr; rr++) for (let cc = ar.c1; cc <= ar.c2; cc++) { const ref = S(cc) + rr; const v = txtCelda(T, h, ref);
+    if (/^PRESUPUESTO/i.test(v) && c.pl && c.pl.titulo) XT.poner(T, h, ref, c.pl.titulo); else if (!puesto && XT.formula(h, ref) && rr > ar.r1) { XT.poner(T, h, ref, C.nombre(r.p)); puesto = true; } }
+  if (!puesto) for (let rr = ar.r1 + 1; rr < hr && !puesto; rr++) if (!txtCelda(T, h, S(col.id || ar.c1) + rr)) { XT.poner(T, h, S(col.id || ar.c1) + rr, C.nombre(r.p)); puesto = true; }
+  XT.congelar(h); XT.recortar(h, await XT.areaImp(T, h)); await XT.soloHojas(T, [hn]); await ponerFirmasXL(T, h);
+  return { T, h, hn };
+}
+const nomComp = (r, c) => `${nomArchivoFam(r.p)} - ${c.cod}`;
+// si la planilla no trae hoja para el componente (ej. MEI) se usa el formato de la base, con el mismo orden de columnas
+async function xlCompBlob(r, c) { const x = await xlComponente(r, c); if (!x) return null; if (x.sinHoja) { toast(`La planilla no trae hoja ${x.sinHoja}: va en el formato de la base`); return new Blob([XLSX.write(libroFamilia(soloComp(r, [c.cod])), { type: 'array', bookType: 'xlsx' })]); } return XT.blob(x.T); }
+async function htmlComp(r, c) { const x = await xlComponente(r, c); if (!x) return null; if (x.sinHoja) return { html: `<style>.hoja{font:8.5pt Calibri,Arial}.hoja table{border-collapse:collapse;width:100%}.hoja td,.hoja th{border:1px solid #000;padding:1px 4px}.firmas{display:flex;justify-content:space-around;margin-top:40px;text-align:center}.firmas img{max-height:70px;display:block;margin:auto}</style>` + pdfEconHTML(soloComp(r, [c.cod])), ancho: 720 }; return XT.html(x.T, x.h); }
+const compDe = (r, cod) => r && r.comps.find(c => c.cod === cod && c.r);
+const conEspera = async (msg, f) => { const v = modal(`<div style="padding:18px;text-align:center"><p>${esc(msg)}</p></div>`); try { return await f(); } catch (e) { console.error(e); toast('No se pudo: ' + e.message); return null; } finally { v.parentNode && v.parentNode.removeChild(v); } };
+const famR = pid => { const p = porId(pid); return p ? econFamilia(p) : null; };
+const famDeBoton = b => (b.dataset.pid ? famR(b.dataset.pid) : ST._econFam);
+ACC.ecCompXL = async b => { const r = famDeBoton(b); const c = compDe(r, b.dataset.c); if (!c) return; const bl = await conEspera('Llenando la planilla de la empresa…', () => xlCompBlob(r, c)); if (bl) descargar(bl, nomComp(r, c) + '.xlsx'); };
+ACC.ecCompPDF = async b => { const r = famDeBoton(b); const c = compDe(r, b.dataset.c); if (!c) return; const x = await conEspera('Armando el PDF con el formato de la empresa…', () => htmlComp(r, c)); if (x) imprimirHojas([x], nomComp(r, c)); };
+async function verComponente(r, cod) { const c = compDe(r, cod); if (!c) return toast('Ese componente no tiene presupuesto calculado');
+  const x = await conEspera('Llenando la planilla de la empresa…', () => htmlComp(r, c)); if (!x) return;
+  const otros = r.comps.filter(k => k.r).map(k => `<button class="btn chico ${k.cod === cod ? 'prim' : ''}" data-accion="ecChip" data-pid="${r.p.id}" data-c="${k.cod}">${k.cod}</button>`).join('');
+  modal(`<h3>${esc((c.pl || {}).titulo || c.nombre)}</h3><div class="mini" style="margin-bottom:8px">${esc(C.nombre(r.p))} · monto ${C.n(c.objetivo, 2)} UF · presupuesto ${C.n(c.total, 2)} UF · formato de la empresa: ${esc(tplEconDe(r).titulo)}, hoja ${esc((c.pl || {}).hoja || '')}</div>
+    <div class="fila" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">${otros}</div>
+    <div class="prev-xt"><div style="zoom:${Math.min(1, 860 / x.ancho).toFixed(3)}">${x.html}</div></div>
+    <div class="pie"><button class="btn" data-cerrar>Cerrar</button><button class="btn" data-accion="ecCompXL" data-pid="${r.p.id}" data-c="${cod}">${ic('excel')}Excel</button><button class="btn prim" data-accion="ecCompPDF" data-pid="${r.p.id}" data-c="${cod}">${ic('pdf')}PDF</button></div>`, m => m.classList.add('ancho'));
+}
+ACC.ecChip = b => { document.querySelectorAll('.velo').forEach(v => v.parentNode.removeChild(v)); verComponente(famR(b.dataset.pid), b.dataset.c); };
+ACC.ecCompVer = b => verComponente(famDeBoton(b), b.dataset.c);
+// chips de componentes clicables en la tabla de Económico
+const RX_COMP = /^(VB|RC|MT|AP|AL|DE|MEI|FV|RA|TR|DISC)$/;
+const chipsClic = el => { for (const ch of el.querySelectorAll('span, .chip, .tag')) { const t = (ch.textContent || '').trim(); if (!RX_COMP.test(t) || ch.dataset.accion || ch.closest('button') || ch.children.length) continue; const tr = ch.closest('tr, [data-pid]'); const ln = tr && (tr.dataset.pid ? tr : tr.querySelector('[data-id]')); const pid = ln && (ln.dataset.pid || ln.dataset.id); if (!pid || !porId(pid)) continue;
+  ch.dataset.accion = 'ecChip'; ch.dataset.pid = pid; ch.dataset.c = t; ch.title = `Ver y exportar ${t} con el formato de la empresa (Excel o PDF)`; ch.classList.add('chip-clic'); } };
+VISTAS.economico = (orig => async el => { await orig(el); chipsClic(el); })(VISTAS.economico);
+
+// ---------- MONTOS: PHR1-2 en el formulario oficial (Formulario PHR N°1_2 Ficha Resumen.xlsx) ----------
+function phrCfg(cod) { DB.phrCfg = DB.phrCfg || {}; const e = C.exp(P, cod) || {}; const c = DB.phrCfg[cod] = DB.phrCfg[cod] || {}; const g = DB.phrCfg._egr = DB.phrCfg._egr || {};
+  return Object.assign({ proyecto: `EXP ${cod} - ${(expNombre(cod) || '').toUpperCase()}`, region: 'LOS LAGOS', comuna: (e.comuna || '').toUpperCase(), localidad: (e.comuna || '').toUpperCase(), grupo: (expNombre(cod) || '').toUpperCase(), anio: new Date().getFullYear(), egr: 'CASAS DEL SUR CONSULTORA SPA', rutEgr: '77.341.863-2' }, g, c); }
+JUNTAR_EXTRA.push((out, rem) => { if (rem.phrCfg && (rem.phrCfg._mod || '') > ((out.phrCfg || {})._mod || '')) out.phrCfg = rem.phrCfg; });
+const dirNum = s => { s = String(s || '').trim(); const m = s.match(/N[°º]?\s*(\d+)\b/i) || s.match(/\s(\d{1,5})$/); return { calle: s, num: m ? m[1] : 'S/N' }; };
+function pedirPhrCfg(cod) { return new Promise(ok => { const c = phrCfg(cod); const ps = postulados().filter(p => p.Expediente === cod);
+  const f = (k, t, extra) => `<label class="campo"><span>${t}</span><input data-k="${k}" value="${esc(c[k] == null ? '' : c[k])}" ${extra || ''}></label>`;
+  modal(`<h3>Datos del PHR1-2 · ${chipExp(cod)}</h3><p class="mini">Se guardan en la base (no se vuelven a pedir). Revisa que estén bien antes de exportar.</p>
+    <div class="grid g2">${f('proyecto', 'Nombre del proyecto')}${f('grupo', 'Grupo postulante')}${f('region', 'Región')}${f('comuna', 'Comuna')}${f('localidad', 'Localidad')}${f('anio', 'Año')}
+    <label class="campo"><span>Representante legal del grupo</span><select data-k="repPid"><option value="">— elegir —</option>${ps.map(p => `<option value="${p.id}" ${c.repPid === p.id ? 'selected' : ''}>${esc(C.nombre(p))}</option>`).join('')}</select></label><div></div>
+    ${f('egr', 'Entidad de Gestión Rural')}${f('rutEgr', 'RUT EGR')}${f('repEgr', 'Representante legal EGR (nombre)')}${f('rutRepEgr', 'RUT representante legal EGR')}</div>
+    <div class="pie"><button class="btn" id="phNo">Cancelar</button><button class="btn prim" id="phSi">Guardar y seguir</button></div>`, (m, cerrar) => {
+    $('#phNo', m).onclick = () => { cerrar(); ok(false); };
+    $('#phSi', m).onclick = () => { const v = {}; m.querySelectorAll('[data-k]').forEach(i => v[i.dataset.k] = i.value.trim()); const egr = {}; for (const k of ['egr', 'rutEgr', 'repEgr', 'rutRepEgr']) { egr[k] = v[k]; delete v[k]; }
+      DB.phrCfg = DB.phrCfg || {}; DB.phrCfg._egr = egr; DB.phrCfg[cod] = Object.assign(DB.phrCfg[cod] || {}, v); DB.phrCfg._mod = ahoraISO(); guardar(); cerrar(); ok(true); }; }); }); }
+const partirNombre = p => ({ nom: p['Nombres'] || '', ap: p['Apellido paterno'] || '', am: p['Apellido materno'] || '' });
+async function xlPHR12(cod) {
+  const buf = await plantillaXL('phr12', TPL_PHR12(), 'Formulario PHR N°1_2 Ficha Resumen.xlsx'); if (!buf) return null;
+  const c = phrCfg(cod); const ps = postulados().filter(p => p.Expediente === cod).sort((a, b) => (a['N° orden RUKAN'] || 999) - (b['N° orden RUKAN'] || 999)); const mei = ps.filter(p => C.si(p.MEI));
+  const T = await XT.abrir(buf); const S = XT.n2col; const tx = (h, ref) => { const v = XT.valor(T, h, ref); return v == null ? '' : String(v); };
+  const rep = c.repPid ? porId(c.repPid) : null;
+  // ---- N°1 nómina ----
+  const h1 = await XT.hoja(T, T.hojas[0].nombre); const put1 = (ref, v) => XT.poner(T, h1, ref, v);
+  put1('D5', c.proyecto); put1('C6', c.region); put1('E6', c.comuna); put1('G6', c.localidad); put1('C8', c.grupo); put1('G8', ps.length); put1('I8', String(c.anio));
+  put1('D9', rep ? C.nombre(rep).toUpperCase() : ''); put1('I9', rep ? C.rut(rep) : ''); put1('D10', c.egr); put1('I10', c.rutEgr); put1('D11', (c.repEgr || '').toUpperCase()); put1('I11', c.rutRepEgr || '');
+  const bloque = async (h, etiqueta, lista, fila) => { let g = 0; const ar = await XT.areaImp(T, h); for (let r = 1; r <= ar.r2 + 40; r++) if (new RegExp('^\\s*' + etiqueta + '\\s*$', 'i').test(tx(h, 'A' + r))) { g = r; break; } if (!g) return;
+    const i0 = g + 2; let iN = i0; while (/^\d+$/.test(tx(h, 'A' + iN).trim())) iN++; const n = iN - i0; const k = Math.max(lista.length, 1);
+    if (k > n) await XT.insertarFilas(T, h, iN - 1, k - n, iN - 1); else if (k < n) await XT.borrarFilas(T, h, i0 + k, n - k);
+    lista.forEach((p, i) => fila(i0 + i, p, i)); };
+  const fila1 = tip => (r, p, i) => { const n = partirNombre(p), d = dirNum(p['Dirección postulación'] || p.Localidad); put1('A' + r, i + 1); put1('B' + r, C.rut(p)); put1('C' + r, n.nom); put1('D' + r, n.ap); put1('E' + r, n.am); put1('F' + r, d.calle); put1('H' + r, d.num); put1('I' + r, tip); };
+  await bloque(h1, 'Grupo 2', mei, fila1('MEI')); await bloque(h1, 'Grupo 1', ps, fila1('CSR'));
+  // ---- N°2 montos (con las columnas de ahorro como se entregó) ----
+  const h2 = await XT.hoja(T, T.hojas[1].nombre); const put2 = (ref, v) => XT.poner(T, h2, ref, v);
+  await XT.insertarCols(T, h2, 10, 2); put2('J8', 'Ahorro mínimo acreditado'); put2('K8', 'Ahorro exento / Aporte MINVU'); put2('E5', c.proyecto);
+  const filas2 = []; for (const p of ps) { const m = C.montos(p, P); if (!m) continue; filas2.push({ p, mod: m.rc ? 'VN+RC' : 'VN', tip: 'CSR', base: m.baseCF, comp: m.compl, ac: m.ahAcred, ex: m.ahExento, tot: m.csr }); }
+  for (const p of mei) { const m = C.montos(p, P); if (!m || !m.meiCF) continue; filas2.push({ p, mod: 'MEI', tip: 'MEEC', base: m.meiCF, comp: null, ac: 0, ex: m.meiAh, tot: m.mei }); }
+  let i0 = 9, iN = 9; while (/^\d+$/.test(tx(h2, 'A' + iN).trim())) iN++; const n2 = iN - i0; if (filas2.length > n2) await XT.insertarFilas(T, h2, iN - 1, filas2.length - n2, iN - 1); else if (filas2.length < n2) await XT.borrarFilas(T, h2, i0 + filas2.length, n2 - filas2.length);
+  let cont = 0, prevTip = ''; filas2.forEach((x, i) => { const r = i0 + i; if (x.tip !== prevTip) { cont = 0; prevTip = x.tip; } const n = partirNombre(x.p); put2('A' + r, ++cont); put2('B' + r, n.nom); put2('C' + r, n.ap); put2('D' + r, n.am); put2('E' + r, C.rut(x.p)); put2('F' + r, x.mod); put2('G' + r, x.tip);
+    put2('H' + r, x.base); put2('I' + r, x.comp == null ? '' : x.comp); put2('J' + r, x.ac); put2('K' + r, x.ex); put2('L' + r, x.tot); });
+  const rt = i0 + filas2.length; if (/Monto Total/i.test(tx(h2, 'A' + rt))) put2('L' + rt, C.r2(filas2.reduce((a, x) => a + (+x.tot || 0), 0)));
+  // ---- N°4 acta (nombres y RUT; la firma va a mano) ----
+  const h4n = T.hojas.find(h => /acta/i.test(h.nombre)); if (h4n) { const h4 = await XT.hoja(T, h4n.nombre); const put4 = (ref, v) => XT.poner(T, h4, ref, v); put4('B3', c.proyecto); put4('B4', c.grupo);
+    let a0 = 8, aN = 8; while (/^\d+$/.test(tx(h4, 'A' + aN).trim())) aN++; const na = aN - a0; if (ps.length > na) await XT.insertarFilas(T, h4, aN - 1, ps.length - na, aN - 1);
+    ps.forEach((p, i) => { const n = partirNombre(p); put4('A' + (a0 + i), i + 1); put4('B' + (a0 + i), n.nom); put4('C' + (a0 + i), `${n.ap} ${n.am}`.trim()); put4('D' + (a0 + i), C.rut(p)); }); }
+  for (const h of T.hojas) { if (!h.doc) await XT.hoja(T, h.nombre); XT.congelar(h); }
+  return { T, hojas: T.hojas };
+}
+const nomPHR = cod => `PHR 1-2 - EXP ${cod} - ${(expNombre(cod) || '').toUpperCase()}`;
+async function phrListo(cod) { const c = phrCfg(cod); if (!c.repPid || !c.repEgr) { if (!(await pedirPhrCfg(cod))) return false; } return true; }
+ACC.phrXL = async b => { const cod = b.dataset.exp || (ST.filtros.montos || {}).exp || ST.expMontos; const L = cod ? [cod] : P.expedientes.map(e => e.codigo);
+  for (const e of L) { if (!(await phrListo(e))) return; const x = await conEspera(`Llenando el PHR1-2 de ${e}…`, () => xlPHR12(e)); if (!x) return; descargar(await XT.blob(x.T), nomPHR(e) + '.xlsx'); } };
+ACC.phrPDF = async b => { const cod = b.dataset.exp || (ST.filtros.montos || {}).exp || ST.expMontos; const L = cod ? [cod] : P.expedientes.map(e => e.codigo); const H = [];
+  for (const e of L) { if (!(await phrListo(e))) return; const x = await conEspera(`Armando el PDF del PHR1-2 de ${e}…`, async () => { const r = await xlPHR12(e); if (!r) return null; const out = []; for (const h of r.hojas) out.push(await XT.html(r.T, h)); return out; }); if (!x) return; H.push(...x); }
+  imprimirHojas(H, L.length === 1 ? nomPHR(L[0]) : 'PHR 1-2 todos los expedientes'); };
+ACC.phrDatos = async b => { const cod = b.dataset.exp || (ST.filtros.montos || {}).exp || ST.expMontos || P.expedientes[0].codigo; await pedirPhrCfg(cod); };
+VISTAS.montos = (orig => async el => { await orig(el);
+  for (const btn of el.querySelectorAll('button[onclick="print()"]')) { btn.removeAttribute('onclick'); btn.dataset.accion = 'phrPDF'; btn.innerHTML = `${ic('pdf')}PHR1-2 PDF`; btn.title = 'PDF con el formulario PHR1-2 oficial (como se entregó), del expediente elegido o de todos'; }
+  const xb = el.querySelector('[data-accion="excelMontos"]'); if (xb) { xb.title = 'Listado de montos en Excel simple (para revisar)'; xb.insertAdjacentHTML('afterend', `<button class="btn chico" data-accion="phrXL" title="Excel con el formulario PHR1-2 oficial (N°1 nómina, N°2 montos, N°3 ubicación, N°4 acta)">${ic('excel')}PHR1-2 Excel</button><button class="btn chico" data-accion="phrDatos" title="Nombre del proyecto, representantes legales y RUT que van en el PHR1-2">${ic('ajustes')}Datos PHR</button>`); }
+})(VISTAS.montos);
+
+// ---------- FIRMAS: quedan guardadas en SharePoint (_apoyo/firmas_img.json) para todo el equipo; no hay que volver a cargarlas ----------
+const FIRMAS_NUBE = () => APOYO_RUTA() + '/firmas_img.json';
+guardarFirmas = (orig => async (lista, carpeta) => { const n = await orig(lista, carpeta); if (hayNube() && n) { try { await spSubir(FIRMAS_NUBE(), new Blob([JSON.stringify({ fecha: ahoraISO(), usuario: ST.usuario, firmas: FIRMAS })], { type: 'application/json' }), 'application/json'); toast(`${n} firmas guardadas para todo el equipo (quedan en SharePoint)`); } catch (e) { toast('Firmas guardadas en este PC; no se pudieron subir: ' + e.message); } } return n; })(guardarFirmas);
+cargarFirmasLocales = (orig => async () => { const L = await orig(); if (L && L.length) return L; if (!hayNube()) return L;
+  try { const j = JSON.parse(new TextDecoder().decode(await spBajar(FIRMAS_NUBE()))); if (j && Array.isArray(j.firmas) && j.firmas.length) { FIRMAS = j.firmas; await idb.set('firmasImg', FIRMAS); } } catch (e) { } return FIRMAS || []; })(cargarFirmasLocales);
+setTimeout(() => { if (!(FIRMAS || []).length) { FIRMAS = null; cargarFirmasLocales(); } }, 6000);
+
+// ---------- FOTOS: GPS también en fotos de iPhone (HEIC) y biblioteca permanente por departamento (Social / Técnico) en SharePoint ----------
+exifJPG = (orig => buf => { const u = new Uint8Array(buf); if (u[0] === 0xFF && u[1] === 0xD8) return orig(buf);
+  // HEIC/HEIF (iPhone) u otros: se busca el bloque "Exif" y se lee igual que en un JPG
+  for (let i = 0; i < u.length - 10; i++) if (u[i] === 0x45 && u[i + 1] === 0x78 && u[i + 2] === 0x69 && u[i + 3] === 0x66 && u[i + 4] === 0 && u[i + 5] === 0 && ((u[i + 6] === 0x49 && u[i + 7] === 0x49) || (u[i + 6] === 0x4D && u[i + 7] === 0x4D))) {
+    const tiff = u.subarray(i, Math.min(u.length, i + 65000)); const j = new Uint8Array(4 + tiff.length + 2); j.set([0xFF, 0xD8, 0xFF, 0xE1], 0); const out = new Uint8Array(6 + tiff.length); out.set([0xFF, 0xD8, 0xFF, 0xE1, ((tiff.length + 2) >> 8) & 255, (tiff.length + 2) & 255], 0); out.set(tiff, 6); return orig(out.buffer); }
+  return {}; })(exifJPG);
+const DEPTOS_FOTO = [['tecnico', 'Técnico'], ['social', 'Social']];
+function fotosLib() { DB.fotosLib = DB.fotosLib || []; return DB.fotosLib; }
+JUNTAR_EXTRA.push((out, rem) => { if (rem.fotosLib) out.fotosLib = juntarLista(out.fotosLib || [], rem.fotosLib); });
+const rutaFoto = (depto, p, nombre) => `${APOYO_RUTA()}/fotos/${depto.toUpperCase()}/${(p.Expediente || 'sin exp')} - ${C.nombre(p)}/${nombre}`;
+ACC.ftBiblio = async b => { const depto = b.dataset.depto || 'tecnico'; const L = (ST.fotos || []).filter(f => f.pid); if (!L.length) return toast('Asigna al menos una foto a un postulante');
+  if (!hayNube()) return toast('La biblioteca de fotos necesita la página en línea (entrar con la cuenta de la empresa)');
+  let ok = 0; await conEspera(`Guardando ${L.length} fotos en la biblioteca ${depto}…`, async () => { for (const f of L) { const p = porId(f.pid); const ext = (f.file.name.match(/\.[^.]+$/) || ['.jpg'])[0].toLowerCase(); const nombre = `${(f.fecha || hoy()).slice(0, 10)} ${f.tipo} ${Date.now() % 1e6}${ext}`;
+      const it = await spSubir(rutaFoto(depto, p, nombre), f.file, f.file.type || 'image/jpeg'); fotosLib().push({ id: 'ft' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), pid: p.id, depto, tipo: f.tipo, nombre, ruta: rutaFoto(depto, p, nombre), itemId: it.id, web: it.webUrl, lat: f.gps ? f.gps.lat : null, lon: f.gps ? f.gps.lon : null, fecha: f.fecha, usuario: ST.usuario, _mod: ahoraISO() }); ok++; } });
+  guardar(); toast(`${ok} fotos quedaron en la biblioteca ${depto === 'social' ? 'Social' : 'Técnica'}`); ir('terreno'); };
+const miniCache = {};
+async function miniFoto(f) { if (miniCache[f.id]) return miniCache[f.id]; const c = nubeCfg(); const r = await gfetch(`/drives/${c.driveId}/items/${f.itemId}/thumbnails/0/medium/content`); if (!r.ok) throw new Error(r.status); return (miniCache[f.id] = URL.createObjectURL(await r.blob())); }
+ACC.ftQuitarLib = b => { const f = fotosLib().find(x => x.id === b.dataset.id); if (!f) return;
+  modal(`<h3>¿Quitar esta foto de la biblioteca?</h3><p>Se borra de SharePoint (carpeta _apoyo/fotos). Las fotos que ya estén guardadas en la carpeta de la familia no se tocan.</p><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="ftSi">Quitar</button></div>`, (m, cerrar) => { $('#ftSi', m).onclick = async () => { cerrar(); try { await spBorrar(f.ruta); } catch (e) { toast(e.message); return; } DB.fotosLib = fotosLib().filter(x => x.id !== f.id); DB.fotosLibBorradas = (DB.fotosLibBorradas || []).concat(f.id); guardar(); toast('Foto quitada'); ir('terreno'); }; }); };
+VISTAS.terreno = (orig => async el => { orig(el); const L = ST.fotos || [];
+  const h = $$('.card h3', el).find(x => /fotos/.test(x.textContent) && x.querySelector('[data-accion="ftGuardar"]'));
+  if (h) h.insertAdjacentHTML('beforeend', DEPTOS_FOTO.map(([k, t]) => `<button class="btn" data-accion="ftBiblio" data-depto="${k}" title="Sube las fotos asignadas a la biblioteca ${t} (SharePoint): quedan guardadas para todo el equipo y se pueden usar en documentos">${ic('carpeta')}Biblioteca ${t}</button>`).join(''));
+  const F = ST.filtros.fotosLib || (ST.filtros.fotosLib = { depto: '', q: '' }); const borr = new Set(DB.fotosLibBorradas || []);
+  const lib = fotosLib().filter(f => !borr.has(f.id) && (!F.depto || f.depto === F.depto) && (!F.q || C.norm(C.nombre(porId(f.pid) || {})).includes(C.norm(F.q))));
+  el.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px"><h3>Biblioteca de fotos <span class="mini">(${lib.length})</span><span class="esp"></span>
+    <select class="btn chico" id="flDepto" title="Filtra por departamento"><option value="">Social y Técnico</option>${DEPTOS_FOTO.map(([k, t]) => `<option value="${k}" ${F.depto === k ? 'selected' : ''}>${t}</option>`).join('')}</select><input class="btn chico" id="flQ" placeholder="Buscar familia…" value="${esc(F.q)}"></h3>
+    <div class="hint">Fotos guardadas para siempre por departamento (las piden algunos documentos). Se suben con los botones “Biblioteca Social / Técnico” de arriba, quedan en SharePoint (_BASE_2026/_apoyo/fotos) con su GPS y se pueden quitar.</div>
+    ${lib.length ? `<div class="fotos-grid">${lib.slice(0, 120).map(f => { const p = porId(f.pid) || {}; return `<div class="foto-item"><img data-mini="${f.id}" alt="" style="background:#eef2ee;min-height:90px"><div class="foto-info"><b>${esc(C.nombre(p))}</b><div class="mini">${f.depto === 'social' ? 'Social' : 'Técnico'} · ${esc(f.tipo || '')}${f.fecha ? ' · ' + esc(C.fecha(String(f.fecha).slice(0, 10))) : ''}${f.lat != null ? ' · GPS' : ''}</div>
+      <div class="fila"><a class="btn chico" href="${esc(f.web || '#')}" target="_blank" rel="noopener" title="Abre la foto en SharePoint">Abrir</a><button class="btn chico" data-accion="ftQuitarLib" data-id="${f.id}" title="Borra la foto de la biblioteca">Quitar</button></div></div></div>`; }).join('')}</div>` : '<div class="vacio">Todavía no hay fotos en la biblioteca.</div>'}</div>`);
+  $('#flDepto', el).onchange = e => { F.depto = e.target.value; ir('terreno'); }; $('#flQ', el).onchange = e => { F.q = e.target.value; ir('terreno'); };
+  if (hayNube()) for (const img of el.querySelectorAll('img[data-mini]')) { const f = fotosLib().find(x => x.id === img.dataset.mini); if (f) miniFoto(f).then(u => img.src = u).catch(() => { }); }
+})(VISTAS.terreno);
+
+// ---------- LECTURA AUTOMÁTICA con confirmación: lo que se saca de los documentos se muestra antes de dejarlo en la ficha ----------
+ANT.TIPOS.factib = ANT.TIPOS.factib || 'Factibilidad eléctrica';
+ANT.porTexto = (orig => t => { if (/FACTIBILIDAD/i.test(t) && /(SAESA|EDELAYSEN|SUMINISTRO EL[EÉ]CTRICO|EMPALME|POSTE)/i.test(t) && !/Programa de Habitabilidad Rural D\.S/i.test(t)) return 'factib'; return orig(t); })(ANT.porTexto);
+ANT.extraer = (orig => (tipo, t) => { if (tipo !== 'factib') return orig(tipo, t); const T = String(t || '').replace(/\s+/g, ' '); const d = {}, i = {};
+  const po = T.match(/poste\s*(?:N[°º.]?|Nro\.?|n[uú]mero|placa)?\s*:?\s*([A-Z]{0,4}\s?-?\d{3,7})/i); if (po) { d['N° poste (placa)'] = po[1].replace(/\s|-/g, '').toUpperCase(); i.Poste = d['N° poste (placa)']; }
+  const fm = T.match(/(\d{1,2}[-/.]\d{1,2}[-/.]\d{4})/); const ft = ANT.fechaTxt(T.match(/(\d{1,2} de [A-Za-záéíóú]+ de \d{4})/i) ? T.match(/(\d{1,2} de [A-Za-záéíóú]+ de \d{4})/i)[1] : '');
+  let fecha = ft; if (!fecha && fm) { const [a, b, c] = fm[1].split(/[-/.]/); fecha = `${c}-${b.padStart(2, '0')}-${a.padStart(2, '0')}`; } if (fecha) { d['Fecha factibilidad eléctrica'] = fecha; i['Fecha emisión'] = fecha.split('-').reverse().join('-'); }
+  const rs = ANT.ruts(T); if (rs.length) i._ruts = rs; return { d, i, fecha }; })(ANT.extraer);
+const NOMBRE_CAMPO = k => k.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+analizarCarpeta = (orig => async lista => {
+  const F0 = ST.form; const antes = F0 ? JSON.parse(JSON.stringify(F0.datos || {})) : {}; await orig(lista); const F = ST.form; if (!F || F !== F0) return;
+  for (const d of (F.ant && F.ant.docs) || []) if (d.tipo === 'factib' && d.r && d.r.d) for (const [k, v] of Object.entries(d.r.d)) if (v && (F.datos[k] == null || F.datos[k] === '')) { F.datos[k] = v; F.origen = F.origen || {}; F.origen[k] = 'Factibilidad eléctrica'; }
+  const cambios = Object.keys(F.datos).filter(k => !k.startsWith('_') && JSON.stringify(F.datos[k] ?? '') !== JSON.stringify(antes[k] ?? '') && F.datos[k] !== '' && F.datos[k] != null);
+  if (!cambios.length) return;
+  modal(`<h3>Revisa lo que leí de los documentos</h3><p class="mini">Nada queda en la ficha hasta que lo confirmes. Desmarca lo que no corresponda.</p>
+    <div class="tabla-wrap" style="max-height:52vh"><table class="t"><thead><tr><th><input type="checkbox" id="lcTodos" checked></th><th>Dato</th><th>Antes</th><th>Leído</th><th>De</th></tr></thead><tbody>
+    ${cambios.map(k => `<tr><td><input type="checkbox" data-lc="${esc(k)}" checked></td><td>${esc(NOMBRE_CAMPO(k))}</td><td class="mini">${esc(antes[k] == null || antes[k] === '' ? '—' : String(antes[k]))}</td><td><b>${esc(String(F.datos[k]))}</b></td><td class="mini">${esc((F.origen || {})[k] || 'documentos')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="pie"><button class="btn" id="lcNada">No usar nada</button><button class="btn prim" id="lcSi">Usar lo marcado</button></div>`, (m, cerrar) => {
+    $('#lcTodos', m).onchange = e => m.querySelectorAll('[data-lc]').forEach(c => c.checked = e.target.checked);
+    const aplicar = todos => { m.querySelectorAll('[data-lc]').forEach(c => { if (todos === false || !c.checked) { const k = c.dataset.lc; if (antes[k] == null) delete F.datos[k]; else F.datos[k] = antes[k]; if (F.origen) delete F.origen[k]; } }); cerrar(); try { pintarCampos(); pintarMontosVivo(); pintarAnt(); } catch (e) { } toast('Listo: revisa y aprieta Guardar para dejarlo en la base'); };
+    $('#lcSi', m).onclick = () => aplicar(true); $('#lcNada', m).onclick = () => aplicar(false); });
+})(analizarCarpeta);
+
+// ---------- BIBLIOTECA de documentos tipo (1 - BASE DE DATOS en SharePoint) + CORRESPONDENCIA por departamento ----------
+const DEPTOS = [['tecnico', 'Técnico'], ['social', 'Social'], ['administrativo', 'Administrativo'], ['legal', 'Legal'], ['economico', 'Económico']];
+const deptoNom = k => (DEPTOS.find(d => d[0] === k) || [k, 'General'])[1];
+const deptoDeRuta = r => { const s = C.norm(r); return DEPTOS.map(d => d[0]).find(k => s.includes(k)) || ''; };
+ICON.biblio = '<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/>';
+(() => { const j = MENU.findIndex(m => m[0] === 'correo'); MENU.splice(j, 0, ['biblio', 'Biblioteca de documentos']); TITULOS.biblio = 'Biblioteca de documentos tipo'; })();
+const BIB_RAIZ = () => `${PROV_RUTA()}/1 - BASE DE DATOS`;
+VISTAS.biblio = async el => {
+  const B = ST.biblio || (ST.biblio = { ruta: '', q: '', res: null });
+  sub('Formatos y documentos tipo de la empresa (carpeta 1 - BASE DE DATOS). Busca, ábrelo o agrégalo a la Correspondencia de tu departamento.');
+  if (!hayNube()) { el.innerHTML = `<div class="card"><div class="vacio">La biblioteca se lee desde SharePoint: abre la base en línea (casasdelsur.github.io/base2026) y entra con la cuenta de la empresa.</div></div>`; return; }
+  const ruta = BIB_RAIZ() + (B.ruta ? '/' + B.ruta : ''); const migas = ['1 - BASE DE DATOS', ...(B.ruta ? B.ruta.split('/') : [])];
+  el.innerHTML = `<div class="card"><h3><span>${migas.map((m, i) => `<a href="#" data-accion="bibIr" data-r="${esc(migas.slice(1, i + 1).join('/'))}">${esc(m)}</a>`).join(' / ')}</span><span class="esp"></span>
+    <input class="btn" id="bibQ" placeholder="Buscar en toda la biblioteca… (Enter)" value="${esc(B.q)}" style="min-width:260px" title="Busca por nombre o contenido en toda la carpeta 1 - BASE DE DATOS"></h3><div id="bibLista"><div class="vacio">Leyendo SharePoint…</div></div></div>`;
+  $('#bibQ', el).onkeydown = e => { if (e.key === 'Enter') { B.q = e.target.value.trim(); B.res = null; ir('biblio'); } };
+  let L; try { if (B.q) { if (!B.res) { const c = nubeCfg(); const r = await gfetch(`/drives/${c.driveId}/root:/${encRuta(BIB_RAIZ())}:/search(q='${encodeURIComponent(B.q.replace(/'/g, "''"))}')?$top=100&$select=name,size,folder,file,webUrl,parentReference,id`); const j = await r.json(); B.res = (j.value || []).filter(x => !x.folder); } L = B.res; } else L = await spListar(ruta); }
+  catch (e) { $('#bibLista', el).innerHTML = `<div class="vacio">${esc(e.message)}</div>`; return; }
+  L.sort((a, b) => (!!b.folder - !!a.folder) || a.name.localeCompare(b.name));
+  const rel = x => x.parentReference && x.parentReference.path ? decodeURIComponent(x.parentReference.path.split('root:/')[1] || '') + '/' + x.name : ruta + '/' + x.name;
+  $('#bibLista', el).innerHTML = (B.q ? `<div class="mini" style="margin:6px 0">${L.length} resultados para “${esc(B.q)}” · <a href="#" data-accion="bibIr" data-r="${esc(B.ruta)}">volver a la carpeta</a></div>` : '') + (L.length ? `<table class="t"><tbody>${L.map(x => x.folder
+    ? `<tr><td>📁</td><td><a href="#" data-accion="bibIr" data-r="${esc((B.ruta ? B.ruta + '/' : '') + x.name)}">${esc(x.name)}</a></td><td class="mini">${x.folder.childCount} elementos</td><td></td></tr>`
+    : `<tr><td>${/\.docx?$/i.test(x.name) ? 'W' : /\.xlsx?$/i.test(x.name) ? 'X' : /\.pdf$/i.test(x.name) ? 'PDF' : '·'}</td><td>${esc(x.name)}${B.q ? `<div class="mini">${esc(rel(x).replace(BIB_RAIZ() + '/', ''))}</div>` : ''}</td><td class="mini">${Math.round((x.size || 0) / 1024)} KB</td>
+       <td style="white-space:nowrap"><a class="btn chico" href="${esc(x.webUrl)}" target="_blank" rel="noopener" title="Abre el archivo en SharePoint / Office en línea">Abrir</a>${/\.docx$/i.test(x.name) ? `<select class="btn chico" data-bibadd="${esc(rel(x))}" title="Lo agrega como plantilla a la Correspondencia de ese departamento (queda guardado para todos)"><option value="">Agregar a correspondencia…</option>${DEPTOS.map(([k, t]) => `<option value="${k}" ${deptoDeRuta(rel(x)) === k ? '' : ''}>${t}</option>`).join('')}</select>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="vacio">Carpeta vacía</div>');
+  el.querySelectorAll('[data-bibadd]').forEach(s => s.onchange = async () => { const depto = s.value; if (!depto) return; const r = s.dataset.bibadd; const nombre = r.split('/').pop();
+    await conEspera('Agregando a la correspondencia…', async () => { const buf = await spBajar(r); ST.deptoCorreo = depto; localStorage.setItem('deptoCorreo', depto); await guardarPlantilla(nombre, new Blob([buf]), true); const t = DB.plantillas.find(x => x.nombre === nombre); if (t) { t.depto = depto; t.ruta = r; } guardar(); });
+    toast(`“${nombre}” quedó en Correspondencia · ${deptoNom(depto)}`); s.value = ''; });
+};
+ACC.bibIr = b => { const B = ST.biblio || (ST.biblio = {}); B.ruta = b.dataset.r || ''; B.q = ''; B.res = null; ir('biblio'); };
+// plantillas compartidas: al subir una, queda en SharePoint con su departamento; otro PC la baja cuando la usa
+guardarPlantilla = (orig => async (nombre, blob, silencioso) => { await orig(nombre, blob, silencioso); const t = DB.plantillas.find(x => x.nombre === nombre); if (!t) return;
+  if (t.depto == null) t.depto = ST.deptoCorreo || localStorage.getItem('deptoCorreo') || '';
+  if (hayNube() && !silencioso) { try { const r = `${APOYO_RUTA()}/plantillas/${(deptoNom(t.depto) || 'General').toUpperCase()}/${nombre}`; await spSubir(r, blob); t.ruta = r; guardar(); } catch (e) { } } })(guardarPlantilla);
+async function asegurarPlantilla(t) { if (!t || !t.ruta) return; let b = null; try { b = await idb.get(t.key); } catch (e) { } if (b || !hayNube()) return; try { await idb.set(t.key, new Blob([await spBajar(t.ruta)])); } catch (e) { toast('No pude bajar la plantilla: ' + e.message); } }
+VISTAS.correo = (orig => async el => { for (const t of DB.plantillas || []) if (t.nombre === ST.plantillaSel) await asegurarPlantilla(t);
+  ST.deptoCorreo = ST.deptoCorreo ?? (localStorage.getItem('deptoCorreo') || ''); await orig(el);
+  const lista = el.querySelector('.plantilla'); if (!lista) return; const cont = lista.parentNode;
+  cont.insertAdjacentHTML('beforebegin', `<div class="fila" style="margin:8px 0;gap:6px;flex-wrap:wrap" title="Cada departamento ve sus plantillas; las generales salen en todos"><span class="mini">Departamento:</span>${[['', 'Todos'], ...DEPTOS].map(([k, t]) => `<button class="btn chico ${ST.deptoCorreo === k ? 'prim' : ''}" data-accion="corDepto" data-d="${k}">${t}</button>`).join('')}<button class="btn chico" data-ir="biblio" title="Busca formatos de la empresa en 1 - BASE DE DATOS y agrégalos aquí">${ic('buscar')}Biblioteca</button></div>`);
+  for (const d of cont.querySelectorAll('.plantilla')) { const t = (DB.plantillas || []).find(x => x.nombre === d.dataset.n); const dp = (t && t.depto) || ''; if (ST.deptoCorreo && dp && dp !== ST.deptoCorreo) d.style.display = 'none';
+    if (dp) d.insertAdjacentHTML('beforeend', `<span class="mini" style="margin-left:auto">${esc(deptoNom(dp))}</span>`); } })(VISTAS.correo);
+ACC.corDepto = b => { ST.deptoCorreo = b.dataset.d; localStorage.setItem('deptoCorreo', b.dataset.d); ir('correo'); };
+ACC.selTpl = (orig => async b => { const t = (DB.plantillas || []).find(x => x.nombre === b.dataset.n); await asegurarPlantilla(t); orig(b); })(ACC.selTpl);
+
+// ---------- INICIO: pizarra con guía de uso, resumen semanal y buzón de sugerencias ----------
+function sugerencias() { DB.sugerencias = DB.sugerencias || []; return DB.sugerencias; }
+JUNTAR_EXTRA.push((out, rem) => { if (rem.sugerencias) out.sugerencias = juntarLista(out.sugerencias || [], rem.sugerencias); });
+function resumenSemanal() { const hace7 = new Date(Date.now() - 7 * 864e5).toISOString(); const en14 = masDias(hoy(), 14);
+  let venc = []; try { venc = vencimientos().filter(x => x.vence && x.vence >= hoy() && x.vence <= en14).sort((a, b) => a.vence.localeCompare(b.vence)); } catch (e) { }
+  const cambios = (DB.historial || []).filter(h => (h.fecha || '') >= hace7); const porUs = {}; cambios.forEach(h => porUs[h.usuario || '—'] = (porUs[h.usuario || '—'] || 0) + 1);
+  const pend = {}; try { [...tareasLista().filter(t => t.estado !== 'Hecha'), ...tareasAuto()].forEach(t => pend[t.area || 'General'] = (pend[t.area || 'General'] || 0) + 1); } catch (e) { }
+  const hechas = tareasLista().filter(t => t.estado === 'Hecha' && (t._mod || t.fecha || '') >= hace7).length;
+  return { venc, cambios: cambios.length, porUs, pend, hechas, fams: new Set(cambios.map(h => h.id)).size }; }
+const GUIA = [['Buscar', 'Escribe 3 letras del nombre o RUT y elige: abre la ficha con todo (montos, carpetas, DOM, mapa).'], ['Cargar / Modificar', 'Arrastra la carpeta de antecedentes: lee cédula, CBR, avalúo, RSH y factibilidad, y te muestra lo leído para que lo confirmes antes de guardar.'],
+  ['Pizarra', 'Qué falta por área. Las tareas automáticas salen de lo que le falta a cada ficha; agrega las tuyas y márcalas hechas.'], ['Legal y vigencias', 'Fechas de emisión de CBR, avalúo y factibilidad: verde sirve al cierre (19-10), amarillo justo, rojo pedir de nuevo.'],
+  ['Económico', 'Toca un componente (VB, RC, MT…) para verlo y bajarlo en Excel o PDF con la planilla de la empresa.'], ['Montos y PHR1-2', 'Cuadre con RUKAN y el PHR1-2 en el formulario oficial (Excel y PDF).'],
+  ['Correspondencia', 'Elige tu departamento, la plantilla Word y las familias: combina sin tocar el formato (lo rosado es lo que cambia).'], ['Biblioteca', 'Formatos de la empresa en 1 - BASE DE DATOS: busca, abre o agrégalos a la correspondencia.'],
+  ['Fotos de terreno', 'Arrastra las fotos: el GPS dice de quién es cada una. Guárdalas en la carpeta de la familia o en la biblioteca Social / Técnica.'], ['Guardar', 'Todo se guarda solo en SharePoint cada pocos segundos. Si alguien publica cambios, recarga con F5.']];
+VISTAS.inicio = (orig => el => { orig(el); const R = resumenSemanal(); const S = sugerencias().filter(s => !s.borrada).slice(-6).reverse(); const abierta = localStorage.getItem('guiaAbierta') !== '0';
+  el.insertAdjacentHTML('afterbegin', `<div class="grid g2 pizarra-inicio" style="margin-bottom:16px">
+    <div class="card"><h3>Pizarra de la semana <span class="esp"></span><button class="btn chico" data-ir="pizarra" title="Abre la pizarra completa con todas las tareas por área">Ver pizarra</button></h3>
+      <div class="grid g3" style="gap:8px;margin-bottom:8px"><div class="kpi-mini"><b>${R.cambios}</b><span>cambios en 7 días (${R.fams} familias)</span></div><div class="kpi-mini"><b>${R.venc.length}</b><span>documentos vencen en 14 días</span></div><div class="kpi-mini"><b>${R.hechas}</b><span>tareas hechas esta semana</span></div></div>
+      <div class="mini"><b>Pendiente por área:</b> ${Object.entries(R.pend).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${esc(a)} ${n}`).join(' · ') || 'nada'}</div>
+      ${Object.keys(R.porUs).length ? `<div class="mini"><b>Quién trabajó:</b> ${Object.entries(R.porUs).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([u, n]) => `${esc(u)} (${n})`).join(' · ')}</div>` : ''}
+      ${R.venc.length ? `<div class="mini" style="margin-top:6px"><b>Por vencer:</b> ${R.venc.slice(0, 5).map(x => `${esc(x.d.corto)} de ${esc(C.nombre(x.p))} (${esc(C.fecha(x.vence))})`).join(' · ')}${R.venc.length > 5 ? ' …' : ''}</div>` : ''}</div>
+    <div class="card"><h3>Buzón de sugerencias <span class="mini">para mejorar la base</span></h3>
+      <div class="fila"><input class="btn" id="sgTxt" placeholder="Ej.: que el mapa muestre el camino a Lago Verde…" style="flex:1" title="Escribe una idea o un problema de la base; queda para todo el equipo"><button class="btn prim" data-accion="sgAgregar">Enviar</button></div>
+      ${S.length ? `<ul class="lista-sug">${S.map(s => `<li><span>${esc(s.texto)}</span> <span class="mini">· ${esc(s.usuario || '')} ${esc(C.fecha(String(s.fecha).slice(0, 10)))}</span>${s.estado ? ` <b class="mini">${esc(s.estado)}</b>` : ''}</li>`).join('')}</ul>` : '<div class="mini" style="margin-top:6px">Todavía no hay sugerencias. ¡Anímate!</div>'}</div></div>
+  <details class="card guia" ${abierta ? 'open' : ''} style="margin-bottom:16px"><summary><b>Guía rápida de uso</b> <span class="mini">(clic para ${abierta ? 'esconder' : 'ver'})</span></summary>
+    <div class="grid g2" style="margin-top:8px">${GUIA.map(([t, d]) => `<div class="guia-item"><b>${esc(t)}</b><div class="mini">${esc(d)}</div></div>`).join('')}</div>
+    <div class="mini" style="margin-top:8px">Consejo: pasa el mouse sobre cualquier botón para ver qué hace. Cada pantalla tiene arriba una nota de uso que puedes cerrar.</div></details>`);
+  const g = el.querySelector('details.guia'); if (g) g.ontoggle = () => localStorage.setItem('guiaAbierta', g.open ? '1' : '0');
+  const t = $('#sgTxt', el); if (t) t.onkeydown = e => { if (e.key === 'Enter') ACC.sgAgregar(); }; })(VISTAS.inicio);
+ACC.sgAgregar = () => { const t = $('#sgTxt'); const v = t && t.value.trim(); if (!v) return toast('Escribe la sugerencia'); sugerencias().push({ id: 'sg' + Date.now().toString(36), texto: v, usuario: ST.usuario, fecha: ahoraISO(), _mod: ahoraISO() }); guardar(); toast('Gracias: la sugerencia quedó en el buzón'); ir('inicio'); };
+// la pizarra también muestra el buzón completo
+VISTAS.pizarra = (orig => el => { orig(el); const S = sugerencias().filter(s => !s.borrada).slice().reverse(); el.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px"><h3>Buzón de sugerencias para la base (${S.length})</h3>
+  ${S.length ? `<table class="t"><tbody>${S.map(s => `<tr><td>${esc(s.texto)}</td><td class="mini">${esc(s.usuario || '')}</td><td class="mini">${esc(C.fecha(String(s.fecha).slice(0, 10)))}</td><td><select class="btn chico" data-sgest="${s.id}" title="Estado de la sugerencia"><option value="">Nueva</option>${['En revisión', 'Hecha', 'Descartada'].map(e => `<option ${s.estado === e ? 'selected' : ''}>${e}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<div class="vacio">Sin sugerencias todavía (se escriben desde Inicio).</div>'}</div>`);
+  el.querySelectorAll('[data-sgest]').forEach(s => s.onchange = () => { const x = sugerencias().find(y => y.id === s.dataset.sgest); if (x) { x.estado = s.value; x._mod = ahoraISO(); guardar(); } }); })(VISTAS.pizarra);
+
+// ---------- NOTAS DE USO por pantalla y descripción al pasar el mouse ----------
+const NOTAS = { inicio: 'Aquí ves la semana: cambios, vencimientos, pendientes y el buzón. Para empezar, busca una familia arriba o abre la pizarra.', buscar: 'Escribe 3 letras del nombre, apellido o RUT. Ej.: “pai” encuentra Paillán.', cargar: 'Arrastra la carpeta de antecedentes de la familia: se leen los documentos y te muestro lo encontrado para que lo confirmes. Puedes guardar aunque falten datos (quedan en amarillo).',
+  modificar: 'Cambia lo que necesites y aprieta Guardar. Arrastrar la carpeta solo completa lo que está vacío, y siempre te pregunta antes.', pizarra: 'Tareas por área. Las automáticas salen solas de lo que falta en cada ficha; agrega las tuyas con responsable. Abajo está el buzón de sugerencias.',
+  montos: 'Cuadre de montos con RUKAN y PHR1-2. “PHR1-2 Excel / PDF” arma el formulario oficial del expediente elegido (o de todos).', economico: 'Toca un componente (VB, RC, MT, AP, AL, DE, MEI) en la tabla para verlo y exportarlo con la planilla de la empresa.', econFam: 'Presupuestos de la familia. Cada componente tiene Ver, Excel y PDF en el formato de la empresa; las firmas cargadas en Firmas se ponen solas.',
+  correo: 'Elige tu departamento, la plantilla y las familias. Lo rosado en la vista es lo que cambia por familia; el formato del Word no se toca.', biblio: 'Formatos de la empresa en SharePoint. Busca con Enter, abre en línea o agrega un Word a la correspondencia de un departamento.', legal: 'Fecha de emisión de cada certificado. Se mide al cierre del llamado (19-10-2026): 90 días hacia atrás.',
+  seguimiento: 'Todo lo que vence, con la carpeta de antecedentes a un clic.', factib: 'Solicitud de factibilidad y N° de poste. Sin poste = fotovoltaico (FV). Semáforo: 90 días desde la emisión, al cierre del llamado.', terreno: 'Arrastra fotos del celular (como documento para que traigan GPS). Guárdalas en la carpeta de la familia o en la biblioteca Social / Técnica.',
+  firmas: 'Vincula la carpeta de firmas una vez: quedan guardadas en SharePoint para todo el equipo y se usan en presupuestos y correspondencia.', mapa: 'Clic en una vivienda: distancia desde Palena, Chaitén, Futaleufú y Lemuy, y cómo llegar.', obs: 'Observaciones del SERVIU por familia y área, con su estado.', banco: 'Familias caídas o posibles, con checklist para pasar a postulante.', directorio: 'Contactos del equipo y de las familias, con WhatsApp a un clic.', termico: 'Borrador de informes térmicos por orientación.', dom: 'Permisos DOM: estado por familia y gráficos.', formularios: 'Formularios oficiales en PDF, prellenados con los datos de la ficha.' };
+function notaVista(el, v) { const n = NOTAS[v]; if (!n || localStorage.getItem('notaOff_' + v)) return; el.insertAdjacentHTML('afterbegin', `<div class="nota-uso no-print"><span>💡 ${esc(n)}</span><button class="btn chico" data-accion="notaCerrar" data-v="${v}" title="Esconder esta nota (vuelve desde Ajustes)">Entendido</button></div>`); }
+ACC.notaCerrar = b => { localStorage.setItem('notaOff_' + b.dataset.v, '1'); const n = b.closest('.nota-uso'); if (n) n.parentNode.removeChild(n); };
+ACC.notasVolver = () => { Object.keys(localStorage).filter(k => k.startsWith('notaOff_')).forEach(k => localStorage.removeItem(k)); toast('Las notas de uso vuelven a salir'); };
+for (const v of Object.keys(NOTAS)) if (VISTAS[v]) VISTAS[v] = (orig => async el => { await orig(el); notaVista(el, v); })(VISTAS[v]);
+const TIPS = { guardar: 'Guarda la ficha en la base compartida (SharePoint). Se puede guardar aunque falten datos.', modificarSel: 'Abre la ficha para cambiar datos o arrastrar documentos', cartaSel: 'Arma la carta o ETT de esta familia con una plantilla Word', excelMontos: 'Listado de montos en Excel simple', ecAsistente: 'Elige componentes y carpeta: guarda los Excel ordenados sin reemplazar nada', ecZip: 'Baja todos los presupuestos del expediente en un ZIP', ecPDF: 'PDF de todos los componentes de la familia', ecExcel: 'Excel completo de la familia (presupuestos, APU, consolidado)', faPostes: 'Lee un Excel/CSV con RUT y N° de poste (y fecha) y lo deja en cada ficha', ftGuardar: 'Copia cada foto a la carpeta de su familia, con nombre ordenado', ftLimpiar: 'Saca las fotos de esta pantalla (no borra nada en las carpetas)', sgAgregar: 'Deja tu idea en el buzón para todo el equipo', phrXL: 'Formulario PHR1-2 oficial en Excel', phrPDF: 'Formulario PHR1-2 oficial en PDF', ecChip: 'Ver y exportar este componente con la planilla de la empresa' };
+function ponerTips(raiz) { for (const b of raiz.querySelectorAll('button, .btn, [data-accion], [data-ir], .nav a, select, input')) { if (b.title) continue; const a = b.dataset && (b.dataset.accion || ''); let t = TIPS[a];
+    if (!t && b.dataset && b.dataset.ir) t = 'Ir a ' + (TITULOS[b.dataset.ir] || b.dataset.ir); if (!t && b.tagName === 'SELECT') t = 'Elige una opción para filtrar o asignar'; if (!t && b.tagName === 'INPUT' && b.placeholder) t = b.placeholder;
+    if (!t) { const tx = (b.textContent || '').trim().replace(/\s+/g, ' '); if (tx && tx.length < 40 && b.tagName !== 'INPUT') t = tx + (/Excel|PDF|Guardar|Ver|Quitar|Abrir|Copiar/.test(tx) ? '' : ' · clic para usar'); }
+    if (t) b.title = t; } }
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) ponerTips(n); }).observe(document.body, { childList: true, subtree: true });
+setTimeout(() => ponerTips(document.body), 1500);
+// la plantilla de ejemplo solo se usa si de verdad es un Word (.docx = zip)
+try { if (window.TPL_EJEMPLO && !atob(window.TPL_EJEMPLO.slice(0, 8)).startsWith('PK')) window.TPL_EJEMPLO = ''; } catch (e) { window.TPL_EJEMPLO = ''; }
 
 </script>
 </body></html>
