@@ -3326,7 +3326,7 @@ const LEG = [
   { k: 'hip', campo: 'Fecha hipotecas y gravámenes (CBR)', corto: 'Hip. y gravámenes', ant: 'gravamenes', vig: 'gravamenes', oblig: true },
   { k: 'usu', campo: 'Fecha usufructo / prohibiciones (CBR)', corto: 'Usufructo / otro CBR', def: 90 },
   { k: 'av', campo: 'Fecha certificado avalúo (SII)', corto: 'Avalúo SII', ant: 'avaluo', vig: 'avaluo' },
-  { k: 'fe', campo: 'Fecha factibilidad eléctrica', corto: 'Fact. eléctrica', def: 180 },
+  { k: 'fe', campo: 'Fecha factibilidad eléctrica', corto: 'Fact. eléctrica', def: 90 },
   { k: 'fs', campo: 'Fecha factibilidad sanitaria / APR', corto: 'Fact. sanitaria / APR', def: 180 },
   { k: 'rsh', campo: 'Fecha cartola RSH', corto: 'Cartola RSH', ant: 'rsh', vig: 'rsh' },
 ];
@@ -4565,14 +4565,19 @@ iniciarCompartida = (orig => async () => {
 
 // ---------- FACTIBILIDAD: traer N° de poste desde un Excel (columnas RUT y poste) ----------
 VISTAS.factib = (orig => async el => { await orig(el); const h = $$('.card h3', el).find(x => /Familias/.test(x.textContent)); if (!h) return;
-  h.insertAdjacentHTML('beforeend', `<button class="btn chico" data-accion="faPostes" title="Excel con una columna RUT y otra de N° de poste">${ic('excel')}Traer postes desde Excel…</button><input type="file" id="faPostesIn" accept=".xlsx,.xlsm,.xls,.csv" class="oculto">`);
+  h.insertAdjacentHTML('beforeend', `<button class="btn chico" data-accion="faPostes" title="Excel o CSV con columnas RUT, N° poste y (opcional) fecha de factibilidad">${ic('excel')}Traer postes desde Excel…</button><input type="file" id="faPostesIn" accept=".xlsx,.xlsm,.xls,.csv" class="oculto">`);
   $('#faPostesIn', el).onchange = async ev => { const f = ev.target.files[0]; if (!f) return;
-    try { const wb = XLSX.read(await f.arrayBuffer()); let n = 0, vistos = 0;
+    try { const wb = XLSX.read(await f.arrayBuffer(), { raw: /\.(csv|txt)$/i.test(f.name) }); let n = 0, vistos = 0, iFglobal = false;
       for (const sn of wb.SheetNames) { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }); const hi = rows.findIndex(r => r.some(c => /rut/i.test(String(c))) && r.some(c => /poste/i.test(String(c)))); if (hi < 0) continue;
-        const H = rows[hi].map(c => String(c)); const ir_ = H.findIndex(c => /rut/i.test(c) && !/c[oó]nyuge/i.test(c)), ip = H.findIndex(c => /poste/i.test(c));
+        const H = rows[hi].map(c => String(c)); const ir_ = H.findIndex(c => /rut/i.test(c) && !/c[oó]nyuge/i.test(c)), ip = H.findIndex(c => /poste/i.test(c)); const iF = H.findIndex(c => /fecha/i.test(c) && /factib|emisi|solicit/i.test(c)); if (iF >= 0) iFglobal = true;
         for (const r of rows.slice(hi + 1)) { const rut = +String(r[ir_]).replace(/\./g, '').replace(/-.*$/, '').replace(/\D/g, ''); const v = String(r[ip] || '').trim().toUpperCase(); if (!rut || !v) continue; vistos++;
-          const p = DB.postulantes.find(x => +x['RUT (sin DV)'] === rut); if (p && p['N° poste (placa)'] !== v) { p['N° poste (placa)'] = v; p._mod = ahoraISO(); n++; } } }
-      if (!vistos) return toast('No encontré columnas “RUT” y “poste” en ese Excel'); guardar(); toast(`${n} postes cargados (${vistos} filas leídas)`); ir('factib');
+          const p = DB.postulantes.find(x => +x['RUT (sin DV)'] === rut); if (!p) continue; let cambio = false;
+          const v2 = /^FV|fotovolt/i.test(v) ? 'FV (fotovoltaico, sin poste)' : v; if (p['N° poste (placa)'] !== v2) { p['N° poste (placa)'] = v2; cambio = true; }
+          if (iF >= 0 && r[iF]) { const raw = r[iF]; let f = typeof raw === 'number' ? new Date(Math.round((raw - 25569) * 864e5)).toISOString().slice(0, 10) : String(raw).trim();
+            const m = f.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/); if (m) f = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(f) && p['Fecha factibilidad eléctrica'] !== f) { p['Fecha factibilidad eléctrica'] = f; cambio = true; } }
+          if (cambio) { p._mod = ahoraISO(); n++; } } }
+      if (!vistos) return toast('No encontré columnas “RUT” y “poste” en ese Excel'); guardar(); toast(`${n} familias actualizadas (poste${iFglobal ? ' y fecha de factibilidad' : ''}) de ${vistos} filas`); ir('factib');
     } catch (e) { toast('No se pudo leer: ' + e.message); } }; })(VISTAS.factib);
 ACC.faPostes = () => $('#faPostesIn').click();
 
