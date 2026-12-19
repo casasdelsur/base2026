@@ -663,7 +663,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 </style>
-<style>:root{
+<style id="estilo-original">:root{
   --verde:#0f3b2e; --verde2:#14513f; --verde3:#1d6b53; --lima:#b6d33c; --lima2:#e8f3c2;
   --fondo:#f3f5f2; --card:#ffffff; --texto:#17231e; --suave:#5f6f68; --borde:#e1e7e3;
   --ok:#1f9d62; --warn:#e0a106; --mal:#d64545; --azul:#2f6fdf;
@@ -1021,6 +1021,81 @@ tr.sel-prev td{background:#fdeef5!important}
 .lista-sug{margin:8px 0 0;padding-left:18px;font-size:13px}.lista-sug li{margin:3px 0}
 details.guia summary{cursor:pointer;list-style:none}.guia-item{background:#fafcf9;border-radius:8px;padding:8px}
 @media(max-width:900px){.pizarra-inicio{grid-template-columns:1fr!important}.modal.ancho{width:100vw}}
+
+/* firmas en la vista previa */
+.fd-barra{display:flex;gap:12px;flex-wrap:wrap;background:#F6F8F7;border:1px solid #E2E8E5;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.fd-lado{flex:1;min-width:280px;font-size:12.5px}.fd-lado select{max-width:230px;margin:4px 4px 0 0}.fd-lado .btn.chico{padding:2px 8px;margin-top:4px}
+.modal.ancho .prev-xt{max-height:calc(86vh - 330px);min-height:240px}
+</style>
+<script id="prev-visual-config" type="application/json">{"version": "visual original (antes del rediseño 2026)", "estiloOriginal": "#estilo-original (intacto)", "capaNueva": "#visual-2026", "restaurar": "escribir VOLVER VISUAL fuera de un campo, o restoreVisualConfig() en la consola", "volverAlNuevo": "escribir NUEVO VISUAL o applyVisual2026()"}</script>
+<style id="visual-2026">/* ===== Visual 2026 (capa encima del estilo original; se apaga con VOLVER VISUAL) ===== */
+:root{--fondo:#F3F5F4;--card:#FFFFFF;--borde:#E2E8E5;--verde:#1F5A43;--verde2:#246b50;--verde3:#2F7A5C;--r:12px;--sombra:0 1px 2px rgba(16,40,30,.04)}
+html,body{background:#F3F5F4}
+.card,.kpi{background:#fff;border:1px solid #E2E8E5!important;border-radius:12px;box-shadow:0 1px 2px rgba(16,40,30,.04)}
+.card h3{font-size:15px;font-weight:650;color:#17231e}
+/* una sola barra superior fija: título, buscador, UF, sincronización y Guardar */
+.top{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);border-bottom:1px solid #E2E8E5;padding:10px 24px;box-shadow:0 1px 0 rgba(16,40,30,.03)}
+.top h1{font-size:18px}
+.uf-top{font-size:15px;font-weight:700;color:#1F5A43;background:#EEF5F1;border:1px solid #D5E5DC;border-radius:999px;padding:3px 10px}
+.uf-top input{font-size:15px;font-weight:800;color:#1F5A43;font-variant-numeric:tabular-nums}
+.estado-guardado{background:#F3F5F4;border:1px solid #E2E8E5;border-radius:999px;padding:3px 10px}
+/* botones: acción principal verde bosque */
+.btn{border-radius:10px;border:1px solid #E2E8E5;background:#fff}
+.btn:hover{border-color:#C9D6CF;background:#F8FAF9}
+.btn.prim{background:#1F5A43;border-color:#1F5A43;color:#fff;font-weight:600}
+.btn.prim:hover{background:#174634;border-color:#174634}
+/* enlaces: subrayado solo al pasar el mouse */
+a{color:#1F5A43;text-decoration:none}
+a:hover{text-decoration:underline}
+/* números alineados */
+table.t td,table.t th,.kpi .val,.num,.n,.uf-top,.kpi-mini b{font-variant-numeric:tabular-nums}
+/* tablas: encabezado y primeras columnas fijas */
+table.t th{background:#F6F8F7;color:#3c4d45;border-bottom:1px solid #E2E8E5}
+table.t td{border-bottom:1px solid #EEF2F0}
+table.t tr:hover td{background:#F7FAF8}
+.tabla-wrap table.t td:first-child,.tabla-wrap table.t th:first-child{position:sticky;left:0;z-index:1;background:#fff}
+.tabla-wrap table.t th:first-child{z-index:3;background:#F6F8F7}
+.tabla-wrap table.t td.fija2,.tabla-wrap table.t th.fija2{position:sticky;z-index:1;background:#fff;box-shadow:1px 0 0 #E2E8E5}
+.tabla-wrap table.t th.fija2{z-index:3;background:#F6F8F7}
+.tabla-wrap table.t tr:hover td:first-child,.tabla-wrap table.t tr:hover td.fija2{background:#F7FAF8}
+/* estado de 90 días: borde izquierdo de 3 px */
+table.t tr.v90-mal td:first-child{box-shadow:inset 3px 0 0 #d64545}
+table.t tr.v90-warn td:first-child{box-shadow:inset 3px 0 0 #e0a106}
+table.t tr.v90-ok td:first-child{box-shadow:inset 3px 0 0 #1f9d62}
+/* "Sin dato", "Sin documento", "sin fecha": píldora suave */
+.pill-vacio{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;background:#F1F3F2;color:#7A8781;font-size:11.5px;font-weight:500;border:1px dashed #D9E0DC}
+.chip.pill-vacio{background:#F1F3F2;color:#7A8781}
+/* chips de componentes (VB, RC, MT, AP, AL, DE, MEI): más visibles */
+.chip-clic{font-weight:700;letter-spacing:.3px;border:1px solid #CFE0D6;background:#EEF5F1;color:#1F5A43}
+.chip-clic:hover{background:#1F5A43;color:#fff;outline:0}
+/* barras de avance con % */
+.kpi .barra{height:7px;background:#EEF2F0}
+.kpi .barra i{background:#2F7A5C}
+.pct-lbl{display:block;text-align:right;font-size:11px;color:#5f6f68;margin-top:3px;font-variant-numeric:tabular-nums}
+/* ---- v2: cambios más visibles ---- */
+.side{background:#fff!important;border-right:1px solid #E2E8E5}
+.nav{border-radius:10px;font-weight:500;color:#33463d}
+.nav:hover{background:#F0F5F2;color:#1F5A43}
+.nav.on{background:#1F5A43!important;color:#fff!important;font-weight:650;box-shadow:0 2px 6px rgba(31,90,67,.25)!important}
+.nav.on svg{color:#fff!important}
+.nav-sep{font-weight:700;color:#8FA39A;letter-spacing:1.2px}
+.top{background:#fff;box-shadow:0 2px 10px rgba(16,40,30,.06)}
+.top h1{font-size:20px;font-weight:750;color:#1F5A43;letter-spacing:-.2px}
+.vista{padding-top:26px}
+.card{padding:20px 22px;border-radius:16px!important;box-shadow:0 1px 2px rgba(16,40,30,.04),0 6px 18px rgba(16,40,30,.05)!important}
+.card h3{font-size:16px;padding-left:10px;border-left:3px solid #2F7A5C;line-height:1.2}
+.kpi{border-radius:16px!important;border-top:4px solid #2F7A5C!important;padding-top:16px}
+.kpi .val{color:#1F5A43;font-size:30px}
+.kpi .lbl{text-transform:uppercase;font-size:11.5px;letter-spacing:.6px;font-weight:650;color:#6B7D75}
+table.t th{text-transform:uppercase;font-size:11px;letter-spacing:.6px;color:#5d6f67;padding:10px 12px}
+table.t td{padding:10px 12px}
+table.t tbody tr:nth-child(even) td{background:#FAFBFA}
+.btn{font-weight:550}
+.btn:not(.prim):not(.peligro):hover{color:#1F5A43;border-color:#9DC2AF}
+.btn.prim{box-shadow:0 2px 6px rgba(31,90,67,.25)}
+.chip{border-radius:999px;font-weight:650}
+.nota-uso{border-left:4px solid #2F7A5C;border-radius:10px}
+.top::after{content:"Visual nuevo · escribe VOLVER VISUAL para el anterior";position:absolute;right:24px;bottom:-1px;transform:translateY(100%);font-size:10.5px;color:#8FA39A;background:#fff;border:1px solid #E2E8E5;border-top:0;border-radius:0 0 8px 8px;padding:1px 8px}
 </style>
 </head><body><div id="app"><div style="padding:40px;font:16px Segoe UI,Arial">Cargando la base…</div></div>
 <script type="application/json" id="seed">{"version": "V3", "creada": "2026-12-18", "fuente": "BASE EN BLANCO", "params": {"montos_vb": {"A": {"2A": 620, "2B": 710, "3D": 900}, "B-C": {"2A": 650, "2B": 740, "3D": 930}, "D-E": {"2A": 680, "2B": 770, "3D": 960}, "F-G": {"2A": 710, "2B": 810, "3D": 1000}, "H-I": {"2A": 740, "2B": 860, "3D": 1050}}, "expedientes": [], "superficies": {"2A": {"min": 40, "cds": 54}, "2B": {"min": 45, "cds": 54}, "3D": {"min": 55, "cds": 66}, "RC": {"min": null, "cds": 15}}, "complementarios": {"rc": 150, "mt": 100, "fv": 120}, "sanitaria": {"RS agua + RS alcantarillado + energía": 200, "APR + RS alcantarillado + energía": 190, "APR + alcantarillado conectado (energía)": 120, "Sin solución sanitaria": 0}, "ahorro": {"40%": {"vb": 10, "rc": 5, "3d": 5}, "50-60%": {"vb": 30, "rc": 5, "3d": 5}}, "arquitecto": {"nombre": "", "rut": ""}, "anio_llamado": 2026, "uf": null, "phr": {}, "sede": null, "provincia_txt": "Base en blanco"}, "postulantes": [], "calendario": [], "historial": [], "plantillas": [], "rev": 0, "parches": []}</script>
@@ -5044,29 +5119,32 @@ const GUIA = [['Buscar', 'Escribe 3 letras del nombre o RUT y elige: abre la fic
   ['Correspondencia', 'Elige tu departamento, la plantilla Word y las familias: combina sin tocar el formato (lo rosado es lo que cambia).'], ['Biblioteca', 'Formatos de la empresa en 1 - BASE DE DATOS: busca, abre o agrégalos a la correspondencia.'],
   ['Fotos de terreno', 'Arrastra las fotos: el GPS dice de quién es cada una. Guárdalas en la carpeta de la familia o en la biblioteca Social / Técnica.'], ['Guardar', 'Todo se guarda solo en SharePoint cada pocos segundos. Si alguien publica cambios, recarga con F5.']];
 VISTAS.inicio = (orig => el => { orig(el); const R = resumenSemanal(); const S = sugerencias().filter(s => !s.borrada).slice(-6).reverse(); const abierta = localStorage.getItem('guiaAbierta') !== '0';
-  el.insertAdjacentHTML('afterbegin', `<div class="grid g2 pizarra-inicio" style="margin-bottom:16px">
+  el.insertAdjacentHTML('afterbegin', `<div class="pizarra-inicio" style="margin-bottom:16px">
     <div class="card"><h3>Pizarra de la semana <span class="esp"></span><button class="btn chico" data-ir="pizarra" title="Abre la pizarra completa con todas las tareas por área">Ver pizarra</button></h3>
       <div class="grid g3" style="gap:8px;margin-bottom:8px"><div class="kpi-mini"><b>${R.cambios}</b><span>cambios en 7 días (${R.fams} familias)</span></div><div class="kpi-mini"><b>${R.venc.length}</b><span>documentos vencen en 14 días</span></div><div class="kpi-mini"><b>${R.hechas}</b><span>tareas hechas esta semana</span></div></div>
       <div class="mini"><b>Pendiente por área:</b> ${Object.entries(R.pend).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${esc(a)} ${n}`).join(' · ') || 'nada'}</div>
       ${Object.keys(R.porUs).length ? `<div class="mini"><b>Quién trabajó:</b> ${Object.entries(R.porUs).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([u, n]) => `${esc(u)} (${n})`).join(' · ')}</div>` : ''}
       ${R.venc.length ? `<div class="mini" style="margin-top:6px"><b>Por vencer:</b> ${R.venc.slice(0, 5).map(x => `${esc(x.d.corto)} de ${esc(C.nombre(x.p))} (${esc(C.fecha(x.vence))})`).join(' · ')}${R.venc.length > 5 ? ' …' : ''}</div>` : ''}</div>
-    <div class="card"><h3>Buzón de sugerencias <span class="mini">para mejorar la base</span></h3>
-      <div class="fila"><input class="btn" id="sgTxt" placeholder="Ej.: que el mapa muestre el camino a Lago Verde…" style="flex:1" title="Escribe una idea o un problema de la base; queda para todo el equipo"><button class="btn prim" data-accion="sgAgregar">Enviar</button></div>
-      ${S.length ? `<ul class="lista-sug">${S.map(s => `<li><span>${esc(s.texto)}</span> <span class="mini">· ${esc(s.usuario || '')} ${esc(C.fecha(String(s.fecha).slice(0, 10)))}</span>${s.estado ? ` <b class="mini">${esc(s.estado)}</b>` : ''}</li>`).join('')}</ul>` : '<div class="mini" style="margin-top:6px">Todavía no hay sugerencias. ¡Anímate!</div>'}</div></div>
+</div>
   <details class="card guia" ${abierta ? 'open' : ''} style="margin-bottom:16px"><summary><b>Guía rápida de uso</b> <span class="mini">(clic para ${abierta ? 'esconder' : 'ver'})</span></summary>
     <div class="grid g2" style="margin-top:8px">${GUIA.map(([t, d]) => `<div class="guia-item"><b>${esc(t)}</b><div class="mini">${esc(d)}</div></div>`).join('')}</div>
     <div class="mini" style="margin-top:8px">Consejo: pasa el mouse sobre cualquier botón para ver qué hace. Cada pantalla tiene arriba una nota de uso que puedes cerrar.</div></details>`);
   const g = el.querySelector('details.guia'); if (g) g.ontoggle = () => localStorage.setItem('guiaAbierta', g.open ? '1' : '0');
-  const t = $('#sgTxt', el); if (t) t.onkeydown = e => { if (e.key === 'Enter') ACC.sgAgregar(); }; })(VISTAS.inicio);
-ACC.sgAgregar = () => { const t = $('#sgTxt'); const v = t && t.value.trim(); if (!v) return toast('Escribe la sugerencia'); sugerencias().push({ id: 'sg' + Date.now().toString(36), texto: v, usuario: ST.usuario, fecha: ahoraISO(), _mod: ahoraISO() }); guardar(); toast('Gracias: la sugerencia quedó en el buzón'); ir('inicio'); };
-// la pizarra también muestra el buzón completo
-VISTAS.pizarra = (orig => el => { orig(el); const S = sugerencias().filter(s => !s.borrada).slice().reverse(); el.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px"><h3>Buzón de sugerencias para la base (${S.length})</h3>
-  ${S.length ? `<table class="t"><tbody>${S.map(s => `<tr><td>${esc(s.texto)}</td><td class="mini">${esc(s.usuario || '')}</td><td class="mini">${esc(C.fecha(String(s.fecha).slice(0, 10)))}</td><td><select class="btn chico" data-sgest="${s.id}" title="Estado de la sugerencia"><option value="">Nueva</option>${['En revisión', 'Hecha', 'Descartada'].map(e => `<option ${s.estado === e ? 'selected' : ''}>${e}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<div class="vacio">Sin sugerencias todavía (se escriben desde Inicio).</div>'}</div>`);
-  el.querySelectorAll('[data-sgest]').forEach(s => s.onchange = () => { const x = sugerencias().find(y => y.id === s.dataset.sgest); if (x) { x.estado = s.value; x._mod = ahoraISO(); guardar(); } }); })(VISTAS.pizarra);
+})(VISTAS.inicio);
+ACC.sgAgregar = () => { const t = $('#sgTxt'); const v = t && t.value.trim(); if (!v) return toast('Escribe la sugerencia'); sugerencias().push({ id: 'sg' + Date.now().toString(36), texto: v, usuario: ST.usuario, fecha: ahoraISO(), _mod: ahoraISO() }); guardar(); toast('Gracias: la sugerencia quedó en el buzón'); ir('pizarra'); };
+// buzón de sugerencias dentro de la pizarra (se revisa a diario), con estado nueva / en curso / lista
+const SG_EST = { '': 'Nueva', 'En revisión': 'En curso', 'Hecha': 'Lista', 'En curso': 'En curso', 'Lista': 'Lista', 'Descartada': 'Descartada' };
+VISTAS.pizarra = (orig => el => { orig(el); const S = sugerencias().filter(s => !s.borrada).slice().reverse(); const est = s => SG_EST[s.estado || ''] || 'Nueva';
+  const cnt = k => S.filter(s => est(s) === k).length; const cls = { Nueva: 'warn', 'En curso': 'info', Lista: 'ok', Descartada: '' };
+  el.insertAdjacentHTML('afterbegin', `<div class="card buzon" style="margin-bottom:16px"><h3>Buzón de sugerencias para la base <span class="esp"></span><span class="mini">${cnt('Nueva')} nuevas · ${cnt('En curso')} en curso · ${cnt('Lista')} listas</span></h3>
+  <div class="fila" style="margin-bottom:8px"><input class="btn" id="sgTxt" placeholder="Ej.: que el mapa muestre el camino a Lago Verde…" style="flex:1" title="Escribe una idea o un problema de la base; queda para todo el equipo"><button class="btn prim" data-accion="sgAgregar" title="Deja la sugerencia en el buzón para que el equipo la vea">Enviar</button></div>
+  ${S.length ? `<table class="t"><tbody>${S.map(s => `<tr><td>${esc(s.texto)}</td><td class="mini">${esc(s.usuario || '')}</td><td class="mini">${esc(C.fecha(String(s.fecha).slice(0, 10)))}</td><td><span class="chip ${cls[est(s)]}">${est(s)}</span></td><td><select class="btn chico" data-sgest="${s.id}" title="Cambia el estado: Nueva, En curso o Lista">${['Nueva', 'En curso', 'Lista', 'Descartada'].map(e => `<option ${est(s) === e ? 'selected' : ''}>${e}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<div class="vacio">Sin sugerencias todavía. Escribe la primera arriba.</div>'}</div>`);
+  el.querySelectorAll('[data-sgest]').forEach(s => s.onchange = () => { const x = sugerencias().find(y => y.id === s.dataset.sgest); if (x) { x.estado = s.value === 'Nueva' ? '' : s.value; x._mod = ahoraISO(); guardar(); ir('pizarra'); } });
+  const t = $('#sgTxt', el); if (t) t.onkeydown = e => { if (e.key === 'Enter') ACC.sgAgregar(); }; })(VISTAS.pizarra);
 
 // ---------- NOTAS DE USO por pantalla y descripción al pasar el mouse ----------
-const NOTAS = { inicio: 'Aquí ves la semana: cambios, vencimientos, pendientes y el buzón. Para empezar, busca una familia arriba o abre la pizarra.', buscar: 'Escribe 3 letras del nombre, apellido o RUT. Ej.: “pai” encuentra Paillán.', cargar: 'Arrastra la carpeta de antecedentes de la familia: se leen los documentos y te muestro lo encontrado para que lo confirmes. Puedes guardar aunque falten datos (quedan en amarillo).',
-  modificar: 'Cambia lo que necesites y aprieta Guardar. Arrastrar la carpeta solo completa lo que está vacío, y siempre te pregunta antes.', pizarra: 'Tareas por área. Las automáticas salen solas de lo que falta en cada ficha; agrega las tuyas con responsable. Abajo está el buzón de sugerencias.',
+const NOTAS = { inicio: 'Aquí ves la semana: cambios, vencimientos y pendientes. Para empezar, busca una familia arriba o abre la pizarra.', buscar: 'Escribe 3 letras del nombre, apellido o RUT. Ej.: “gon” encuentra González.', cargar: 'Arrastra la carpeta de antecedentes de la familia: se leen los documentos y te muestro lo encontrado para que lo confirmes. Puedes guardar aunque falten datos (quedan en amarillo).',
+  modificar: 'Cambia lo que necesites y aprieta Guardar. Arrastrar la carpeta solo completa lo que está vacío, y siempre te pregunta antes.', pizarra: 'Tareas por área. Las automáticas salen solas de lo que falta en cada ficha; agrega las tuyas con responsable. Arriba está el buzón de sugerencias: revísalo a diario y marca cada idea como En curso o Lista.',
   montos: 'Cuadre de montos con RUKAN y PHR1-2. “PHR1-2 Excel / PDF” arma el formulario oficial del expediente elegido (o de todos).', economico: 'Toca un componente (VB, RC, MT, AP, AL, DE, MEI) en la tabla para verlo y exportarlo con la planilla de la empresa.', econFam: 'Presupuestos de la familia. Cada componente tiene Ver, Excel y PDF en el formato de la empresa; las firmas cargadas en Firmas se ponen solas.',
   correo: 'Elige tu departamento, la plantilla y las familias. Lo rosado en la vista es lo que cambia por familia; el formato del Word no se toca.', biblio: 'Formatos de la empresa en SharePoint. Busca con Enter, abre en línea o agrega un Word a la correspondencia de un departamento.', legal: 'Fecha de emisión de cada certificado. Se mide al cierre del llamado (19-10-2026): 90 días hacia atrás.',
   seguimiento: 'Todo lo que vence, con la carpeta de antecedentes a un clic.', factib: 'Solicitud de factibilidad y N° de poste. Sin poste = fotovoltaico (FV). Semáforo: 90 días desde la emisión, al cierre del llamado.', terreno: 'Arrastra fotos del celular (como documento para que traigan GPS). Guárdalas en la carpeta de la familia o en la biblioteca Social / Técnica.',
@@ -5084,6 +5162,140 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) i
 setTimeout(() => ponerTips(document.body), 1500);
 // la plantilla de ejemplo solo se usa si de verdad es un Word (.docx = zip)
 try { if (window.TPL_EJEMPLO && !atob(window.TPL_EJEMPLO.slice(0, 8)).startsWith('PK')) window.TPL_EJEMPLO = ''; } catch (e) { window.TPL_EJEMPLO = ''; }
+
+// ===== app16: modificar presupuestos antes de exportar y firmas fijas (cambiables y movibles) =====
+
+// ---------- firmas de los presupuestos: izquierda = representante legal (Fernando), derecha = profesional técnico EP (Diego Oyarzo con timbre) ----------
+function cfgFirmasDoc() { DB.firmasDoc = DB.firmasDoc || {}; DB.firmasDoc.pos = DB.firmasDoc.pos || {}; return DB.firmasDoc; }
+JUNTAR_EXTRA.push((out, rem) => { if (rem.firmasDoc && (rem.firmasDoc._mod || '') > ((out.firmasDoc || {})._mod || '')) out.firmasDoc = rem.firmasDoc; });
+const FIRMA_DEF = { izq: { rx: /fernando/i, rol: 'representante', txt: 'Representante legal' }, der: { rx: /oyarzo/i, rol: 'tecnico', txt: 'Profesional técnico EP' } };
+function firmaDocDe(lado) {
+  const L = (typeof firmasLista === 'function' ? firmasLista() : []) || []; const c = cfgFirmasDoc(); const d = FIRMA_DEF[lado];
+  if (c[lado] === '-') return null; // el usuario eligió "sin firma"
+  if (c[lado]) { const f = L.find(x => x.nombre === c[lado]); if (f) return f; }
+  const deRol = firmaDe(d.rol); if (deRol && d.rx.test(deRol.nombre)) return deRol;
+  const cand = L.filter(x => d.rx.test(x.nombre) && !/(^|\/)(postulantes?)\//i.test(x.nombre));
+  return cand.find(x => /timbre/i.test(x.nombre)) || cand[0] || null;
+}
+const posFirma = (hn, lado) => Object.assign({ dx: 0, dy: 0, esc: 1 }, cfgFirmasDoc().pos[(hn || '') + '|' + lado] || {});
+
+// medidas de la hoja en px (igual que el dibujo HTML) para mover una imagen sin salirse de las celdas
+function geoHoja(h) { const D = h.doc.documentElement; const k1 = (e, t) => e && XT.kids(e, t)[0];
+  const anch = {}; const cols = k1(D, 'cols'); if (cols) for (const c of XT.kids(cols, 'col')) for (let i = +c.getAttribute('min'); i <= Math.min(+c.getAttribute('max'), 400); i++) anch[i] = c.getAttribute('hidden') === '1' ? 0 : +c.getAttribute('width');
+  const fp = k1(D, 'sheetFormatPr'); const wDef = fp && fp.getAttribute('defaultColWidth') ? +fp.getAttribute('defaultColWidth') : 9.14; const hDef = fp && fp.getAttribute('defaultRowHeight') ? +fp.getAttribute('defaultRowHeight') : 15;
+  const altos = {}; for (const row of XT.kids(h.sd, 'row')) altos[+row.getAttribute('r')] = row.getAttribute('hidden') === '1' ? 0 : (row.getAttribute('ht') ? +row.getAttribute('ht') : hDef);
+  const cw = c => { const w = anch[c] != null ? anch[c] : wDef; return w ? Math.round(w * 7 + 5) : 0; }, rh = r => (altos[r] != null ? altos[r] : hDef) * 4 / 3;
+  return { cw, rh }; }
+// mueve un punto (col/row base 0 + offset EMU) dx,dy px
+function moverPunto(e, g, dx, dy) { const ch = t => [...e.childNodes].find(n => n.localName === t); const C = ch('col'), CO = ch('colOff'), R = ch('row'), RO = ch('rowOff'); if (!C || !R) return;
+  let c = +C.textContent + 1, x = (+CO.textContent) / 9525 + dx; while (x < 0 && c > 1) { c--; x += g.cw(c); } while (x >= g.cw(c) && g.cw(c) > 0 && c < 400) { x -= g.cw(c); c++; } x = Math.max(0, x);
+  let r = +R.textContent + 1, y = (+RO.textContent) / 9525 + dy; while (y < 0 && r > 1) { r--; y += g.rh(r); } while (y >= g.rh(r) && g.rh(r) > 0 && r < 5000) { y -= g.rh(r); r++; } y = Math.max(0, y);
+  C.textContent = c - 1; CO.textContent = Math.round(x * 9525); R.textContent = r - 1; RO.textContent = Math.round(y * 9525); }
+function anchoAlto(an, g) { const fr = [...an.childNodes].find(n => n.localName === 'from'), to = [...an.childNodes].find(n => n.localName === 'to'); if (!fr || !to) return null;
+  const v = (e, t) => +[...e.childNodes].find(n => n.localName === t).textContent; let w = 0, hh = 0;
+  for (let c = v(fr, 'col') + 1; c < v(to, 'col') + 1; c++) w += g.cw(c); w += (v(to, 'colOff') - v(fr, 'colOff')) / 9525;
+  for (let r = v(fr, 'row') + 1; r < v(to, 'row') + 1; r++) hh += g.rh(r); hh += (v(to, 'rowOff') - v(fr, 'rowOff')) / 9525; return { w, h: hh, fr, to }; }
+
+ponerFirmasXL = async function (T, h) {
+  await cargarFirmasLocales(); const lados = ['izq', 'der']; const fs = lados.map(firmaDocDe);
+  const relsDe = p => p.split('/').slice(0, -1).join('/') + '/_rels/' + p.split('/').pop() + '.rels';
+  const sr = await T.doc(relsDe(h.path)); if (!sr) return 0; let n = 0; const ct = await T.doc('[Content_Types].xml'); const g = geoHoja(h); const hn = h.nombre || h.name || '';
+  for (const r of XT.kids(sr.documentElement, 'Relationship')) { if (!/drawing$/.test(r.getAttribute('Type'))) continue; const dp = 'xl/drawings/' + r.getAttribute('Target').split('/').pop(); const d = await T.doc(dp); const dr = await T.doc(relsDe(dp)); if (!d || !dr) continue;
+    const anc = [...d.documentElement.childNodes].filter(x => x.nodeType === 1 && /Anchor$/.test(x.localName)).map(an => { const bl = an.getElementsByTagNameNS('*', 'blip')[0]; const fr = [...an.childNodes].find(x => x.localName === 'from'); const gv = t => fr ? +[...fr.childNodes].find(x => x.localName === t).textContent : 0; return { an, bl, col: gv('col'), row: gv('row') }; }).filter(x => x.bl);
+    if (!anc.length) continue; const maxRow = Math.max(...anc.map(a => a.row)); const abajo = anc.filter(a => a.row >= maxRow - 12).sort((a, b) => a.col - b.col);
+    abajo.slice(0, 2).forEach((a, i) => { const f = fs[i]; const lado = lados[i];
+      if (!f) { if (lado === 'der' || cfgFirmasDoc()[lado] === '-') a.an.parentNode.removeChild(a.an); return; } // nunca dejar la firma de otra persona que traía la planilla
+      if (!/^data:image\/(png|jpe?g)/.test(f.url)) return; const ext = /png/.test(f.url.slice(0, 20)) ? 'png' : 'jpeg'; const nuevo = `firma_${i}_${Date.now() % 1e6}.${ext}`; const rid = 'rIdF' + i + Date.now() % 1e5;
+      T.zip.file('xl/media/' + nuevo, f.url.split(',')[1], { base64: true }); const rel = dr.createElementNS('http://schemas.openxmlformats.org/package/2006/relationships', 'Relationship'); rel.setAttribute('Id', rid); rel.setAttribute('Type', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image'); rel.setAttribute('Target', '../media/' + nuevo); dr.documentElement.appendChild(rel);
+      a.bl.setAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'r:embed', rid);
+      if (![...ct.documentElement.childNodes].some(x => x.localName === 'Default' && x.getAttribute('Extension') === ext)) { const df = ct.createElementNS('http://schemas.openxmlformats.org/package/2006/content-types', 'Default'); df.setAttribute('Extension', ext); df.setAttribute('ContentType', 'image/' + ext); ct.documentElement.insertBefore(df, ct.documentElement.firstChild); }
+      // proporción de la firma nueva dentro del espacio de la anterior + posición/tamaño elegidos por el usuario
+      const p = posFirma(hn, lado); const wh = anchoAlto(a.an, g);
+      if (wh) { let nw = wh.w, nh = wh.h; const dims = (typeof dimsImg === 'function' && typeof dataURLBytes === 'function') ? dimsImg(dataURLBytes(f.url)) : null;
+        if (dims && dims.w && dims.h) { const rz = dims.w / dims.h; if (nw / nh > rz) nw = nh * rz; else nh = nw / rz; }
+        nw *= p.esc; nh *= p.esc; const cx = (wh.w - nw) / 2, cy = (wh.h - nh) / 2;
+        moverPunto(wh.fr, g, cx + p.dx, cy + p.dy); const fr2 = wh.fr.cloneNode(true); for (const t of ['col', 'colOff', 'row', 'rowOff']) [...wh.to.childNodes].find(x => x.localName === t).textContent = [...fr2.childNodes].find(x => x.localName === t).textContent;
+        moverPunto(wh.to, g, nw, nh); a.an.setAttribute('editAs', 'oneCell'); }
+      n++; }); }
+  return n;
+};
+
+// ---------- modificar el presupuesto de un componente antes de exportar ----------
+function econMods() { DB.econMod = DB.econMod || {}; return DB.econMod; }
+JUNTAR_EXTRA.push((out, rem) => { if (rem.econMod) out.econMod = juntarMapa(out.econMod || {}, rem.econMod); });
+const modDe = (pid, cod) => { const m = econMods()[pid]; return m && m[cod] && !m[cod].borrado ? m[cod] : null; };
+function recalcR(R, items) { const its = items.map(it => Object.assign({}, it, { q: +it.q || 0, puCalc: +it.puCalc || 0, pt: (+it.q || 0) * (+it.puCalc || 0) }));
+  const cd = its.reduce((a, i) => a + i.pt, 0); const r = Object.assign({}, R, { items: its, cd, ggUF: cd * R.gg, utUF: cd * R.ut }); r.neto = cd + r.ggUF + r.utUF; r.ivaUF = r.neto * R.iva; r.total = r.neto + r.ivaUF; r.dif = r.total - (R.objetivo || 0); return r; }
+function conMod(r, c) { const m = r && c && modDe(r.p.id, c.cod); if (!m) return [r, c]; const R2 = recalcR(c.r, m.items); const c2 = Object.assign({}, c, { r: R2, total: R2.total, _mod: m });
+  return [Object.assign({}, r, { comps: r.comps.map(k => k.cod === c.cod ? c2 : k) }), c2]; }
+htmlComp = (orig => async (r, c) => { const [r2, c2] = conMod(r, c); return orig(r2, c2); })(htmlComp);
+xlCompBlob = (orig => async (r, c) => { const [r2, c2] = conMod(r, c); return orig(r2, c2); })(xlCompBlob);
+
+const numEd = v => { v = String(v).trim(); if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); return +v || 0; };
+function editorComp(r, cod) { const c0 = compDe(r, cod); if (!c0) return; const [, c] = conMod(r, c0); const items = c.r.items.map(i => ({ id: i.id, item: i.item, u: i.u, q: i.q, puCalc: i.puCalc }));
+  const fila = (it, k) => `<tr data-k="${k}"><td>${k + 1}</td><td><input class="btn" data-f="item" value="${esc(it.item || '')}" style="width:100%" title="Nombre de la partida"></td><td><input class="btn" data-f="u" value="${esc(it.u || '')}" style="width:60px" title="Unidad"></td><td><input class="btn num" data-f="q" value="${it.q}" style="width:80px" title="Cantidad"></td><td><input class="btn num" data-f="puCalc" value="${(+it.puCalc || 0).toFixed(4)}" style="width:90px" title="Precio unitario en UF"></td><td class="num" data-tot></td><td><button class="btn chico" data-quitar="${k}" title="Quita esta partida del presupuesto">Quitar</button></td></tr>`;
+  modal(`<h3>Modificar presupuesto ${esc(cod)} <span class="mini">· ${esc(C.nombre(r.p))}</span></h3>
+    <div class="nota-uso" style="margin-bottom:8px">Cambia partidas, cantidades o precios (en UF). Los gastos generales, utilidades e IVA se recalculan solos. El cambio queda guardado para esta familia y se usa al exportar Excel y PDF. No cambia los montos del subsidio.</div>
+    <div class="tabla-wrap" style="max-height:52vh"><table class="t" id="edTab"><thead><tr><th>N°</th><th>Partida</th><th>Unid.</th><th>Cantidad</th><th>P.U. UF</th><th>Total UF</th><th></th></tr></thead><tbody>${items.map(fila).join('')}</tbody></table></div>
+    <div class="fila" style="margin-top:8px"><button class="btn" id="edAdd" title="Agrega una partida nueva al final">+ Agregar partida</button><span class="esp"></span><span id="edRes" class="mini"></span></div>
+    <div class="pie"><button class="btn" data-cerrar>Cancelar</button>${modDe(r.p.id, cod) ? '<button class="btn" id="edOrig" title="Borra los cambios y vuelve al presupuesto calculado por la base">Volver al original</button>' : ''}<button class="btn prim" id="edOk" title="Guarda los cambios y vuelve a la vista previa">Guardar cambios</button></div>`, (m, cerrar) => {
+    const leer = () => [...m.querySelectorAll('#edTab tbody tr')].map((tr, k) => { const g = f => tr.querySelector(`[data-f="${f}"]`).value; return { id: String(k + 1), item: g('item').trim(), u: g('u').trim(), q: numEd(g('q')), puCalc: numEd(g('puCalc')) }; });
+    const pintar = () => { const its = leer(); m.querySelectorAll('#edTab tbody tr').forEach((tr, k) => tr.querySelector('[data-tot]').textContent = C.n(its[k].q * its[k].puCalc, 4)); const R2 = recalcR(c0.r, its); const d = R2.total - (c0.objetivo || 0);
+      $('#edRes', m).innerHTML = `Total ${C.n(R2.total, 2)} UF · monto del componente ${C.n(c0.objetivo, 2)} UF · <b style="color:${Math.abs(d) < 0.005 ? 'var(--ok,#2e7d32)' : 'var(--mal,#c62828)'}">${Math.abs(d) < 0.005 ? 'calza' : 'diferencia ' + C.n(d, 2) + ' UF'}</b>`; };
+    m.addEventListener('input', pintar); pintar();
+    m.addEventListener('click', e => { const q = e.target.closest('[data-quitar]'); if (q) { q.closest('tr').parentNode.removeChild(q.closest('tr')); m.querySelectorAll('#edTab tbody tr td:first-child').forEach((td, k) => td.textContent = k + 1); pintar(); } });
+    $('#edAdd', m).onclick = () => { const tb = m.querySelector('#edTab tbody'); tb.insertAdjacentHTML('beforeend', fila({ item: '', u: 'gl', q: 1, puCalc: 0 }, tb.children.length)); pintar(); };
+    const salir = () => { cerrar(); document.querySelectorAll('.velo').forEach(v => v.parentNode && v.parentNode.removeChild(v)); verComponente(famR(r.p.id), cod); };
+    $('#edOk', m).onclick = () => { const its = leer().filter(i => i.item); const M = econMods(); M[r.p.id] = M[r.p.id] || {}; M[r.p.id][cod] = { items: its, usuario: ST.usuario || '', fecha: ahoraISO(), _mod: ahoraISO() }; M[r.p.id]._mod = ahoraISO(); guardar(); toast('Presupuesto modificado y guardado'); salir(); };
+    const o = $('#edOrig', m); if (o) o.onclick = () => { const M = econMods(); M[r.p.id][cod] = { borrado: true, _mod: ahoraISO() }; M[r.p.id]._mod = ahoraISO(); guardar(); toast('Vuelve al presupuesto calculado'); salir(); };
+  }); }
+ACC.ecCompMod = b => editorComp(famDeBoton(b), b.dataset.c);
+
+// ---------- barra de firmas en la vista previa: elegir y mover ----------
+ACC.fdSel = b => { const c = cfgFirmasDoc(); c[b.dataset.lado] = b.value; c._mod = ahoraISO(); guardar(); refrescarPrev(b); };
+ACC.fdMover = b => { const c = cfgFirmasDoc(); const k = b.dataset.hn + '|' + b.dataset.lado; const p = posFirma(b.dataset.hn, b.dataset.lado); const st = 8;
+  ({ izq: () => p.dx -= st, der: () => p.dx += st, arr: () => p.dy -= st, aba: () => p.dy += st, mas: () => p.esc = Math.min(2.5, p.esc * 1.1), men: () => p.esc = Math.max(0.3, p.esc / 1.1), ini: () => { p.dx = 0; p.dy = 0; p.esc = 1; } })[b.dataset.m]();
+  c.pos[k] = p; c._mod = ahoraISO(); guardar(); refrescarPrev(b); };
+function refrescarPrev(b) { const pid = b.dataset.pid, cod = b.dataset.c; document.querySelectorAll('.velo').forEach(v => v.parentNode && v.parentNode.removeChild(v)); verComponente(famR(pid), cod); }
+function barraFirmas(r, cod, hn) { const L = (typeof firmasLista === 'function' ? firmasLista() : []) || []; const c = cfgFirmasDoc();
+  const lado = k => { const f = firmaDocDe(k); const sel = c[k] === '-' ? '-' : (f ? f.nombre : '');
+    const opts = `<option value="">— automática —</option><option value="-" ${sel === '-' ? 'selected' : ''}>— sin firma —</option>` + L.filter(x => !/(^|\/)postulantes?\//i.test(x.nombre)).map(x => `<option ${x.nombre === sel && c[k] ? 'selected' : ''} value="${esc(x.nombre)}">${esc(x.nombre.split('/').pop())}</option>`).join('');
+    const bt = (m, t, tip) => `<button class="btn chico" data-accion="fdMover" data-m="${m}" data-lado="${k}" data-hn="${esc(hn)}" data-pid="${r.p.id}" data-c="${cod}" title="${tip}">${t}</button>`;
+    return `<div class="fd-lado"><b>${FIRMA_DEF[k].txt}</b> <span class="mini">${f ? esc(f.nombre.split('/').pop()) : (k === 'der' ? '<span class="chip mal">falta firma de Diego Oyarzo</span>' : 'sin firma')}</span><br>
+      <select class="btn chico" data-accion-change="fdSel" data-lado="${k}" data-pid="${r.p.id}" data-c="${cod}" title="Elige otra firma para este lado">${opts}</select>
+      ${bt('izq', '←', 'Mueve la firma a la izquierda')}${bt('der', '→', 'Mueve la firma a la derecha')}${bt('arr', '↑', 'Sube la firma')}${bt('aba', '↓', 'Baja la firma (si se corta en el PDF, súbela)')}${bt('men', '−', 'Achica la firma')}${bt('mas', '+', 'Agranda la firma')}${bt('ini', 'Reiniciar', 'Vuelve a la posición original')}</div>`; };
+  return `<div class="fd-barra">${lado('izq')}${lado('der')}${L.length ? '' : '<div class="mini">No hay firmas en este PC: ve a <b>Firmas</b> y vincula la carpeta <b>6 - Firmas digitales</b> una vez.</div>'}</div>`; }
+
+verComponente = async function (r, cod) { const c0 = compDe(r, cod); if (!c0) return toast('Ese componente no tiene presupuesto calculado'); await cargarFirmasLocales();
+  const [, c] = conMod(r, c0); const x = await conEspera('Llenando la planilla de la empresa…', () => htmlComp(r, c0)); if (!x) return; const hn = ((c0.pl && c0.pl.hoja) || (c0.hojas || [''])[0] || '').split('+')[0];
+  const otros = r.comps.filter(k => k.r).map(k => `<button class="btn chico ${k.cod === cod ? 'prim' : ''}" data-accion="ecChip" data-pid="${r.p.id}" data-c="${k.cod}" title="Ver el presupuesto ${k.cod}">${k.cod}${modDe(r.p.id, k.cod) ? ' ✎' : ''}</button>`).join('');
+  const m = modDe(r.p.id, cod);
+  modal(`<h3>${esc((c0.pl || {}).titulo || c0.nombre)}${m ? ' <span class="chip warn" title="Este presupuesto tiene cambios hechos a mano">modificado</span>' : ''}</h3><div class="mini" style="margin-bottom:8px">${esc(C.nombre(r.p))} · monto ${C.n(c0.objetivo, 2)} UF · presupuesto ${C.n(c.total, 2)} UF · formato de la empresa: ${esc(tplEconDe(r).titulo)}, hoja ${esc(hn)}${m ? ` · modificado por ${esc(m.usuario || '¿?')} el ${esc(C.fecha(String(m.fecha).slice(0, 10)))}` : ''}</div>
+    <div class="fila" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">${otros}</div>
+    ${barraFirmas(r, cod, hn)}
+    <div class="prev-xt"><div style="zoom:${Math.min(1, 860 / x.ancho).toFixed(3)}">${x.html}</div></div>
+    <div class="pie"><button class="btn" data-cerrar>Cerrar</button><button class="btn" data-accion="ecCompMod" data-pid="${r.p.id}" data-c="${cod}" title="Cambia partidas, cantidades o precios de este presupuesto antes de exportar">✎ Modificar</button><button class="btn" data-accion="ecCompXL" data-pid="${r.p.id}" data-c="${cod}" title="Descarga la planilla Excel de la empresa ya llenada">${ic('excel')}Excel</button><button class="btn prim" data-accion="ecCompPDF" data-pid="${r.p.id}" data-c="${cod}" title="Abre el PDF con el formato de la empresa para guardar o imprimir">${ic('pdf')}PDF</button></div>`, mm => { mm.classList.add('ancho');
+      mm.querySelectorAll('[data-accion-change]').forEach(s => s.onchange = () => ACC[s.dataset.accionChange](s)); });
+};
+
+// ---------- visual 2026: se puede volver al visual anterior escribiendo VOLVER VISUAL ----------
+function restoreVisualConfig() { const s = document.getElementById('visual-2026'); if (s) s.disabled = true; document.body.classList.remove('v2026'); localStorage.setItem('visualOff', '1'); toast('Volviste al visual anterior. Para el nuevo escribe NUEVO VISUAL'); return true; }
+function applyVisual2026() { const s = document.getElementById('visual-2026'); if (s) s.disabled = false; document.body.classList.add('v2026'); localStorage.removeItem('visualOff'); toast('Visual nuevo activo. Para volver escribe VOLVER VISUAL'); return true; }
+window.restoreVisualConfig = restoreVisualConfig; window.applyVisual2026 = applyVisual2026;
+(() => { const s = document.getElementById('visual-2026'); if (s && localStorage.getItem('visualOff') === '1') s.disabled = true; else document.body && document.body.classList.add('v2026');
+  let buf = ''; document.addEventListener('keydown', e => { const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return; if (e.key.length !== 1) return;
+    buf = (buf + e.key.toUpperCase()).slice(-14); if (buf.endsWith('VOLVER VISUAL')) { buf = ''; restoreVisualConfig(); } else if (buf.endsWith('NUEVO VISUAL')) { buf = ''; applyVisual2026(); } }); })();
+// detalles que solo cambian el aspecto: píldoras de "sin dato", borde de 90 días, segunda columna fija y % en barras
+const RX_VACIO = /^\s*(sin dato|sin documento|sin fecha|sin info|no info|s\/d)\s*$/i;
+function pulirVisual(root) { if (!root || !root.querySelectorAll) return;
+  for (const e of root.querySelectorAll('.chip:not(.pill-vacio), td > span:not(.pill-vacio)')) if (!e.children.length && RX_VACIO.test(e.textContent)) e.classList.add('pill-vacio');
+  for (const tr of root.querySelectorAll('table.t tbody tr:not([data-v90])')) { tr.dataset.v90 = '1'; const t = tr.textContent; const ch = tr.querySelector('.chip.mal, .chip.warn, .chip.ok');
+    if (/vencid/i.test(t) && tr.querySelector('.chip.mal, [style*="d64545"]')) tr.classList.add('v90-mal'); else if (/vence en|por vencer|\bvence\b/i.test(t) && tr.querySelector('.chip.warn, [style*="c98a"]')) tr.classList.add('v90-warn'); else if (ch && ch.classList.contains('ok') && /vigente/i.test(t)) tr.classList.add('v90-ok'); }
+  for (const tb of root.querySelectorAll('.tabla-wrap table.t:not([data-fija])')) { const h = tb.tHead && tb.tHead.rows[0]; if (!h || h.cells.length < 7) continue; tb.dataset.fija = '1'; const w = h.cells[0].offsetWidth; if (!w || w > 120) continue;
+    for (const row of tb.rows) { const c = row.cells[1]; if (c) { c.classList.add('fija2'); c.style.left = w + 'px'; } } }
+  for (const b of root.querySelectorAll('.kpi .barra:not([data-pct])')) { const i = b.querySelector('i'); const m = i && /([\d.]+)%/.exec(i.style.width || ''); if (!m) continue; b.dataset.pct = '1'; b.insertAdjacentHTML('afterend', `<span class="pct-lbl">${Math.round(+m[1])}%</span>`); } }
+new MutationObserver(ms => { if (document.getElementById('visual-2026') && document.getElementById('visual-2026').disabled) return; for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) pulirVisual(n); }).observe(document.documentElement, { childList: true, subtree: true });
+setTimeout(() => pulirVisual(document.body), 1500);
 
 </script>
 </body></html>
