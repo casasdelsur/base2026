@@ -6063,4 +6063,129 @@ ACC.fmManPDF = async () => { const t = formsLista().find(x => x.nombre === ST.fo
     descargar(new Blob([await doc.save()], { type: 'application/pdf' }), nom); toast(`PDF listo: ${n} casillas llenas${vacias ? `, ${vacias} quedaron vacías` : ''}. Se puede seguir editando en el PDF.`); } catch (e) { console.warn(e); toast('No se pudo armar el PDF: ' + e.message); } };
 
 </script>
+<script>
+// ======================= SIN SEÑAL (terreno): todo queda en este equipo y se sube solo cuando vuelve la señal =======================
+// Lo NECESARIO (la base: fichas, montos, tareas) se sube solo, leyendo primero lo del equipo y juntando (igual que el arreglo del 409).
+// Lo OPCIONAL (fotos, firmas, plantillas que no alcanzaron a subir) queda en cola y se PREGUNTA: subir todo, solo lo necesario, o bajar un .zip para copiar.
+const RX_RED = /failed to fetch|networkerror|network|load failed|connectivity|sin señal|internet|timed? ?out|ERR_|abort/i;
+const esRed = m => !navigator.onLine || RX_RED.test(String(m || ''));
+const PEND_KEY = 'pendSubir' + (window.BASE_ID ? '_' + window.BASE_ID : '');
+const pend = {
+  get() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch (e) { return null; } },
+  add(n) { const p = pend.get() || { desde: new Date().toISOString(), n: 0 }; p.n += n; localStorage.setItem(PEND_KEY, JSON.stringify(p)); },
+  off() { localStorage.removeItem(PEND_KEY); } };
+ST.sinSenal = !navigator.onLine;
+const enNube = () => !!(ST.compartida && ST.compartida.nube);
+
+// cada cambio hecho sin señal se cuenta (para decir cuántos se subieron)
+guardar = (orig => motivo => { orig(motivo); if (enNube() && (ST.sinSenal || !navigator.onLine)) { pend.add(1); marcaGuardado(); } })(guardar);
+
+guardarCompartida = (orig => async () => {
+  if (!enNube()) return orig();
+  if (!navigator.onLine) { ST.sinSenal = true; ST.errCompartida = 'sin señal'; pend.add(0); marcaGuardado(); return; } // ni lo intenta: queda en este equipo
+  await orig();
+  if (ST.errCompartida && esRed(ST.errCompartida)) { ST.sinSenal = true; pend.add(0); }
+  else if (!ST.errCompartida) { const p = pend.get(); ST.sinSenal = false; if (p) { pend.off(); senalVolvio(p); } }
+  marcaGuardado();
+})(guardarCompartida);
+
+marcaGuardado = (orig => () => { orig(); const el = $('#estadoGuardado'); if (!el || !enNube() || !ST.sinSenal) return; const p = pend.get();
+  el.className = 'estado-guardado pend sin-senal'; el.innerHTML = `<i></i>Sin señal · ${p && p.n ? p.n + ' cambio' + (p.n > 1 ? 's' : '') + ' guardado' + (p.n > 1 ? 's' : '') + ' en este equipo' : 'trabajando en este equipo'} · se suben solos al volver la señal`; })(marcaGuardado);
+
+// al abrir sin señal: aviso tranquilo en vez de "no se pudo abrir"
+bannerNube = (orig => (txt, boton) => { if (!esRed(txt)) return orig(txt, boton); ST.sinSenal = true;
+  orig('<b>📵 Sin señal:</b> trabajas con la base guardada en este equipo. Todo lo que hagas queda guardado y <b>se sube solo a SharePoint cuando vuelva la señal</b>.', null); })(bannerNube);
+
+// ¿volvió la señal? se prueba al aviso del navegador y cada 15 s mientras haya algo pendiente
+let _probando = false;
+async function probarSenal() {
+  if (_probando || !enNube()) return; if (!navigator.onLine) { if (!ST.sinSenal) { ST.sinSenal = true; marcaGuardado(); } return; }
+  if (!ST.sinSenal && !pend.get()) return;
+  _probando = true;
+  try { await ST.compartida.getFile(); ST.errCompartida = null; await guardarCompartida(); } // lee lo del equipo, junta y sube (como el 409)
+  catch (e) { if (esRed(e.message)) ST.sinSenal = true; }
+  finally { _probando = false; marcaGuardado(); }
+}
+window.addEventListener('online', () => setTimeout(probarSenal, 1500));
+window.addEventListener('offline', () => { if (!enNube()) return; ST.sinSenal = true; marcaGuardado(); toast('Sin señal: sigue trabajando, todo queda guardado en este equipo'); });
+setInterval(probarSenal, 15000);
+
+function senalVolvio(p) {
+  const b = $('#bannerComp'); if (b && /Sin señal/.test(b.textContent)) b.remove();
+  toast(`📶 Volvió la señal: ${p.n ? p.n + ' cambio' + (p.n > 1 ? 's' : '') + ' subido' + (p.n > 1 ? 's' : '') : 'base al día'} en SharePoint (juntado con lo del equipo)`);
+  ST._subidoN = p.n || 0; setTimeout(() => colaPreguntar(true), 1200);
+}
+
+// ---------- cola de archivos opcionales (fotos, firmas, plantillas) ----------
+const cola = { lista: async () => (await idb.get('colaSubir')) || [], guardar: L => idb.set('colaSubir', L) };
+async function colaAgregar(ruta, blob, tipo) {
+  const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await idb.set('cola_' + id, blob);
+  const L = await cola.lista(); L.push({ id, ruta, tipo: tipo || blob.type || '', nombre: ruta.split('/').pop(), size: blob.size || 0, fecha: new Date().toISOString(), usuario: ST.usuario }); await cola.guardar(L); pintarCola();
+}
+const spSubirDirecto = spSubir;
+spSubir = (orig => async (ruta, blob, tipo) => {
+  if (navigator.onLine) { try { return await orig(ruta, blob, tipo); } catch (e) { if (!(e instanceof TypeError) && !esRed(e.message)) throw e; } }
+  await colaAgregar(ruta, blob, tipo); ST.sinSenal = true; marcaGuardado(); return { id: null, webUrl: '', enCola: true };
+})(spSubir);
+ACC.ftBiblio = (orig => async b => { const n0 = (await cola.lista()).length; await orig(b); const n = (await cola.lista()).length - n0;
+  if (n > 0) toast(`📵 Sin señal: ${n} foto${n > 1 ? 's quedaron' : ' quedó'} en este equipo. Al volver la señal te pregunto si subirlas.`); })(ACC.ftBiblio);
+
+const mb = n => (n / 1048576).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' MB';
+async function colaPreguntar(auto) {
+  const L = await cola.lista(); if (!L.length) { if (!auto) toast('No queda nada por subir'); return; }
+  if ($('#colaVelo')) return; const tot = L.reduce((s, x) => s + (x.size || 0), 0); const online = navigator.onLine && !ST.sinSenal;
+  const v = modal(`<h3>${auto ? '📶 Volvió la señal' : '📦 Archivos guardados en este equipo'}</h3>
+    ${auto ? `<div class="aviso verde">✔ Lo necesario ya se subió solo: la base${ST._subidoN ? ` (${ST._subidoN} cambio${ST._subidoN > 1 ? 's' : ''})` : ''} quedó en SharePoint, juntada con lo que hizo el equipo.</div>` : ''}
+    <p>Quedan <b>${L.length} archivo${L.length > 1 ? 's' : ''}</b> (${mb(tot)}) que se hicieron sin señal. ¿Qué hago con ellos?</p>
+    <div class="mini" style="max-height:150px;overflow:auto;margin-bottom:8px">${L.slice(0, 30).map(x => `• ${esc(x.nombre)} <span class="muted">(${mb(x.size || 0)})</span>`).join('<br>')}${L.length > 30 ? `<br>… y ${L.length - 30} más` : ''}</div>
+    ${online ? '' : '<div class="aviso amar">Todavía sin señal: puedes bajar el comprimido para copiarlo; subirlos se puede cuando vuelva.</div>'}
+    <div class="pie"><button class="btn" data-cerrar title="No sube nada más ahora; quedan guardados y vuelvo a preguntar">Solo lo necesario (después)</button><button class="btn" id="colaZip" title="Baja un .zip con los archivos ordenados por carpeta y una copia de la base, para copiarlo donde quieras">Bajar comprimido (.zip)</button>${online ? '<button class="btn prim" id="colaTodo">Subir todo ahora</button>' : ''}</div>`);
+  v.id = 'colaVelo';
+  $('#colaZip', v).onclick = () => { v.remove(); colaZip(); };
+  const t = $('#colaTodo', v); if (t) t.onclick = () => { v.remove(); colaSubirTodo(); };
+}
+ACC.colaVer = () => colaPreguntar(false);
+
+async function colaSubirTodo() {
+  const L = await cola.lista(); let ok = 0; const quedan = [];
+  await conEspera(`Subiendo ${L.length} archivos a SharePoint…`, async () => {
+    for (const x of L) { const blob = await idb.get('cola_' + x.id); if (!blob) { ok++; continue; }
+      try { const it = await spSubirDirecto(x.ruta, blob, x.tipo);
+        for (const f of (DB.fotosLib || []).filter(f => f.ruta === x.ruta && !f.itemId)) { f.itemId = it && it.id; f.web = it && it.webUrl; f._mod = ahoraISO(); }
+        await idb.del('cola_' + x.id); ok++; } catch (e) { console.warn(e); quedan.push(x); if (esRed(e.message)) { quedan.push(...L.slice(L.indexOf(x) + 1)); break; } } } });
+  await cola.guardar(quedan); pintarCola(); if (ok) guardar();
+  toast(quedan.length ? `Subí ${ok}; quedaron ${quedan.length} en este equipo (se vuelve a preguntar)` : `✔ ${ok} archivo${ok > 1 ? 's' : ''} subido${ok > 1 ? 's' : ''} a SharePoint`);
+}
+async function colaZip() {
+  if (!window.JSZip) return toast('No se pudo armar el comprimido en este navegador');
+  const L = await cola.lista(); const z = new JSZip(); const raiz = /PROVINCIA DE [^/]+\//;
+  for (const x of L) { const b = await idb.get('cola_' + x.id); if (b) z.file(x.ruta.replace(/^.*?(?=PROVINCIA DE )/, '').replace(raiz, ''), b); }
+  z.file('BASE_2026 datos (copia de este equipo).json', JSON.stringify(DB, null, 1));
+  z.file('LEEME.txt', `Comprimido armado sin señal el ${new Date().toLocaleString('es-CL')} por ${ST.usuario || ''}.\r\n\r\n` +
+    `- Cada archivo va en su carpeta tal como iría en SharePoint (dentro de la carpeta de la provincia).\r\n` +
+    `- "BASE_2026 datos (copia de este equipo).json" es solo respaldo: la base se sube sola al volver la señal. NO reemplaces el archivo de SharePoint con esta copia.\r\n` +
+    `- Los archivos siguen guardados en la página: al volver la señal puedes subirlos con "Subir todo ahora".\r\n\r\n` + L.map(x => `${x.ruta}  (${mb(x.size || 0)})`).join('\r\n'));
+  const f = new Date(); const p2 = n => String(n).padStart(2, '0');
+  descargar(await z.generateAsync({ type: 'blob' }), `BASE_2026 por subir ${f.getFullYear()}-${p2(f.getMonth() + 1)}-${p2(f.getDate())} ${p2(f.getHours())}${p2(f.getMinutes())}.zip`);
+  toast('Comprimido listo en Descargas');
+}
+async function pintarCola() { const g = $('#presencia'); if (!g) return; const n = (await cola.lista()).length; let c = $('#colaChip');
+  if (!n) { if (c) c.remove(); return; }
+  if (!c) { g.insertAdjacentHTML('beforebegin', '<button class="chip cola-chip" id="colaChip" data-accion="colaVer" title="Archivos hechos sin señal que faltan por subir"></button>'); c = $('#colaChip'); }
+  c.textContent = `📦 ${n} por subir`; }
+layout = (orig => () => { orig(); pintarCola(); })(layout);
+setTimeout(pintarCola, 2500);
+// al abrir con señal y con archivos en cola, se pregunta una vez
+setTimeout(async () => { if (enNube() && navigator.onLine && !ST.sinSenal && (await cola.lista()).length) colaPreguntar(true); }, 9000);
+
+// ---------- plantillas de presupuesto: copia en este equipo para abrir sin señal ----------
+nubeApoyo = (orig => async () => { await orig(); if (!window.BASE_WEB) return;
+  const ks = Object.keys(ECON_BASE).filter(k => /^(Palena|Chiloé) \(/.test(k));
+  if (ks.length) { const o = {}; ks.forEach(k => o[k] = ECON_BASE[k]); try { await idb.set('apoyoCache', { econ: o, carpetas: window.CARPETAS || null }); } catch (e) { } return; }
+  try { const c = await idb.get('apoyoCache'); if (c) { Object.assign(ECON_BASE, c.econ || {}); if (c.carpetas && !window.CARPETAS) window.CARPETAS = c.carpetas; } } catch (e) { } })(nubeApoyo);
+
+// ---------- la página se puede volver a abrir sin señal (copia en el navegador) ----------
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/\/blanco\//.test(location.pathname)) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sin copia offline', e));
+
+</script>
 </body></html>
