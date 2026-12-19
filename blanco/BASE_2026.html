@@ -1093,6 +1093,92 @@ tr.grp-cab:hover td{background:#e3eee7!important}
 @media (max-width:900px){.top{flex-wrap:wrap}.top h1{max-width:none}.estado-guardado{max-width:60vw}}
 #casita{width:108px;height:135px}
 @media (max-width:900px){#casita{width:76px;height:95px}}
+/* ===== app18: usuarios RGB, portada, legal desde carpetas, casilleros ===== */
+.pres{position:relative;background:color-mix(in srgb,var(--uc,#1f9d62) 16%,#fff);box-shadow:none}
+.pres::before{content:"";position:absolute;inset:-3px;border-radius:50%;padding:2.5px;background:conic-gradient(from var(--ang,0deg),var(--uc,#1f9d62),#ff4d6d,#ffd166,#06d6a0,#4cc9f0,#9b5de5,var(--uc,#1f9d62));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:presHue 6s linear infinite;pointer-events:none}
+.pres:hover::before{inset:-4px;padding:3px}
+@keyframes presHue{to{filter:hue-rotate(360deg)}}
+.lg-leer{display:flex;gap:12px;align-items:center;background:#f6f0fb;border:1px solid #e4d3f3;color:#3d2352}
+.lg-leer>svg{color:#9b59b6;flex:none}
+.portada{position:relative;overflow:hidden;border-radius:20px;min-height:170px;margin-bottom:16px;border:1px solid #d6ebe0;box-shadow:0 8px 24px rgba(16,24,20,.06)}
+.portada-svg{position:absolute;inset:0;width:100%;height:100%}
+.portada-txt{position:relative;padding:20px 24px 26px;max-width:620px}
+.pt-fecha{font-size:12.5px;font-weight:650;text-transform:uppercase;letter-spacing:.7px;color:#2f7a5c}
+.portada h2{margin:4px 0 12px;font-size:28px;font-weight:800;letter-spacing:-.6px;color:#10241a}
+.pt-mano{display:inline-block;transform-origin:70% 70%;animation:ptMano 2.4s ease-in-out 1}
+@keyframes ptMano{0%,60%,100%{transform:none}10%,30%{transform:rotate(16deg)}20%,40%{transform:rotate(-8deg)}}
+.pt-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pt-chip{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);box-shadow:0 1px 3px rgba(0,0,0,.08);color:#33463d}
+.pt-chip b{font-size:15px}.pt-chip.az b{color:#3b82c4}.pt-chip.ro b{color:#9b59b6}.pt-chip.ve b{color:#1f9d62}.pt-chip.am b{color:#c98a00}.pt-chip.cero{opacity:.7}
+.pt-chip:hover{transform:translateY(-1px);background:#fff}
+.portada-eq{position:absolute;right:18px;top:16px;display:flex;gap:6px}
+.mini-av{width:34px;height:34px;font-size:17px;font-weight:700;color:#10241a}
+.p-nube{animation:pNube 28s linear infinite}.p-nube2{animation-duration:40s}
+@keyframes pNube{from{transform:translateX(-40px)}to{transform:translateX(640px)}}
+.p-sol{animation:pSol 5s ease-in-out infinite alternate}@keyframes pSol{to{opacity:.6}}
+@media (max-width:700px){.portada h2{font-size:22px}.portada-eq{display:none}}
+.nav{position:relative}.nav-badge{margin-left:auto;background:#e5484d;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px;animation:badgePop .5s ease}
+@keyframes badgePop{0%{transform:scale(.4)}70%{transform:scale(1.2)}100%{transform:none}}
+.locker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.locker{position:relative;border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:18px;transition:transform .2s ease}
+.locker:hover{transform:translateY(-4px) rotate(-1deg)}
+.locker:hover .lk-svg{filter:drop-shadow(0 10px 16px rgba(31,90,67,.28))}
+.lk-svg{width:110px;height:156px;filter:drop-shadow(0 6px 10px rgba(31,90,67,.18));transition:filter .2s}
+.lk-puerta{transform-origin:10px 85px;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.lk-puerta.abierta{transform:perspective(400px) rotateY(-70deg)}
+.lk-ojo{animation:lkParpadeo 4.5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes lkParpadeo{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.locker.mio .lk-svg{animation:csBob 3s ease-in-out infinite}
+.lk-placa{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:4px 12px 4px 6px;font-weight:700;font-size:13px;color:#10241a;box-shadow:0 0 0 2px var(--uc),0 2px 6px rgba(0,0,0,.08)}
+.lk-emo{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--uc) 18%,#fff)}
+.lk-on{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px #fff}
+.lk-pie{color:#6b7c73}
+.lk-sobre{position:absolute;top:2px;right:14px;font-size:22px;animation:lkToc 1.6s ease-in-out infinite}
+.lk-sobre b{position:absolute;top:-6px;right:-10px;background:#e5484d;color:#fff;font-size:11px;border-radius:999px;padding:1px 6px}
+@keyframes lkToc{0%,70%,100%{transform:none}75%{transform:rotate(-14deg)}85%{transform:rotate(12deg)}}
+.locker::after{content:"";position:absolute;inset:auto 20% 34px;height:6px;border-radius:50%;background:conic-gradient(from var(--ang,0deg),var(--uc),#ff4d6d,#ffd166,#06d6a0,#4cc9f0,#9b5de5,var(--uc));filter:blur(6px);opacity:.55}
+.ios-modal{max-width:430px!important;padding:0!important;overflow:hidden;border-radius:28px!important}
+.ios-modal>.pie{padding:10px 16px 14px;margin:0}
+.ios{background:linear-gradient(160deg,#1f5a43,#2f9367 55%,#7fd6ad);padding:14px 18px 18px;color:#fff;animation:iosAbre .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes iosAbre{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.ios-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:16px;opacity:.95}
+.ios-top b{font-size:15px}
+.ios-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 10px}
+.ios-app{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:0}
+.ios-ico{position:relative;width:58px;height:58px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s}
+.ios-app:hover .ios-ico{transform:scale(1.08)}.ios-app:active .ios-ico{transform:scale(.94)}
+.ios-n{font-size:11.5px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.25);max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ios-badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:999px;background:#ff3b30;color:#fff;font-size:12px;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.ios-dock{margin-top:18px;background:rgba(255,255,255,.22);backdrop-filter:blur(10px);border-radius:20px;padding:12px 14px}
+.ios-racha{display:flex;flex-direction:column}.ios-racha .mini{color:#eafff4}
+.lk-lista{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto}
+.lk-item{display:flex;flex-direction:column;gap:2px;border-left:4px solid #1f9d62;background:#f7faf8;border-radius:10px;padding:8px 12px}
+.lk-item.click{cursor:pointer}.lk-item.click:hover{background:#eef5f1}
+.lk-item.nota-k{flex-direction:row;align-items:flex-start;gap:10px;border-left-color:var(--uc)}
+.lk-item.nueva{background:#fff8e6}
+#lkFlot{position:fixed;z-index:799;width:72px;height:115px;touch-action:none;user-select:none;cursor:pointer}
+#lkFlot .lk-svg{width:72px;height:115px;animation:csBob 3.4s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(31,90,67,.25))}
+#lkFlot.arrastra .lk-svg{animation:none;transform:scale(1.08) rotate(-4deg)}
+#lkFlot:hover .lk-svg{filter:drop-shadow(0 10px 16px rgba(31,90,67,.35))}
+#lkFlot .lkf-sobre{position:absolute;top:-4px;right:-8px;font-size:20px;animation:lkToc 1.6s ease-in-out infinite}
+#lkFlot .lkf-sobre b{position:absolute;top:-6px;right:-10px;background:#e5484d;color:#fff;font-size:11px;border-radius:999px;padding:1px 6px}
+#lkFlot.toc{animation:lkTocToc .3s ease-in-out 6}
+@keyframes lkTocToc{50%{transform:translateX(4px) rotate(3deg)}}
+@media (max-width:900px){#lkFlot,#lkFlot .lk-svg{width:54px;height:86px}}
+.lk-brillos{animation:pSol 1.4s ease-in-out infinite alternate}
+.lk-quien{display:flex;flex-wrap:wrap;gap:10px}
+.lk-q{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:5px 14px 5px 5px;background:#fff;box-shadow:0 0 0 2px var(--uc),0 2px 6px rgba(0,0,0,.08);font-weight:700;cursor:pointer}
+.lk-q:hover{transform:translateY(-2px)}
+.lk-otro{display:flex;align-items:center;gap:14px}.lk-otro .lk-svg{width:70px;height:112px}
+.lk-pers{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.lk-prev{background:linear-gradient(180deg,#f2f8f4,#e3efe8);border-radius:18px;padding:14px 20px}.lk-prev .lk-svg{width:120px;height:192px}
+.lbl-p{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#6b7c73;margin:10px 0 6px}
+.lk-sw{display:flex;gap:8px;flex-wrap:wrap}.sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #d4ddd7;cursor:pointer}.sw.on{box-shadow:0 0 0 3px #1f5a43}
+.lk-ops{display:flex;gap:6px;flex-wrap:wrap}.lk-ops .chip{cursor:pointer;border:1px solid #dfe6e1}.lk-ops .chip.on{background:#1f5a43;color:#fff;border-color:#1f5a43}
+.lk-acc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acc{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid #dfe6e1;border-radius:14px;background:#fff;padding:8px 4px;font-size:12px;font-weight:600;cursor:pointer}
+.acc span{font-size:22px}.acc i{font-style:normal;font-size:10.5px;color:#6b7c73}.acc.on{border-color:#1f5a43;box-shadow:0 0 0 2px #1f5a43 inset;background:#eef7f2}.acc.bloq{opacity:.55;cursor:not-allowed}
+#presencia .pres:not(.yo){cursor:pointer}
 </style>
 <script id="prev-visual-config" type="application/json">{"version": "visual original (antes del rediseño 2026)", "estiloOriginal": "#estilo-original (intacto)", "capaNueva": "#visual-2026", "restaurar": "escribir VOLVER VISUAL fuera de un campo, o restoreVisualConfig() en la consola", "volverAlNuevo": "escribir NUEVO VISUAL o applyVisual2026()"}</script>
 <style id="visual-2026">/* ===== Visual 2026 (capa encima del estilo original; se apaga con VOLVER VISUAL) ===== */
@@ -1163,6 +1249,37 @@ table.t tbody tr:nth-child(even) td{background:#FAFBFA}
 .chip{border-radius:999px;font-weight:650}
 .nota-uso{border-left:4px solid #2F7A5C;border-radius:10px}
 .kpi.verde{border-top-color:#9BC7B0!important}.kpi.verde .val,.kpi.verde .val small,.kpi.verde .lbl,.kpi.verde .det{color:#fff!important}
+/* ===== 19-12 tarde: tipografía clara tipo Apple, color por módulo, widgets y animaciones suaves ===== */
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",Inter,Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#14211b}
+.top h1{font-size:21px;font-weight:750;letter-spacing:-.4px;color:#10241a;display:flex;align-items:center;gap:10px}
+.top h1::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--mc,#1f9d62);box-shadow:0 0 0 4px color-mix(in srgb,var(--mc,#1f9d62) 18%,transparent);flex:none}
+.sub,.sub-vista{color:#5b6b63}
+.card,.kpi{border-radius:16px;border-color:#E6ECE9!important;box-shadow:0 1px 2px rgba(16,24,20,.04),0 8px 24px rgba(16,24,20,.05)}
+.card h3{font-size:15.5px;font-weight:700;letter-spacing:-.2px;color:#10241a}
+.card h3 svg{color:var(--mc,#1f9d62)}
+.kpi{border-top:3px solid var(--mc,#1f9d62)!important}
+.kpi .lbl{font-size:11.5px;font-weight:650;text-transform:uppercase;letter-spacing:.6px;color:#6b7c73}
+.kpi .val{font-size:32px;font-weight:780;letter-spacing:-1px;color:#10241a}
+.kpi .det{color:#6b7c73}
+table.t th{font-size:12px;font-weight:650;color:#5b6b63;background:#FAFBFA;border-bottom:1px solid #E6ECE9}
+table.t td{border-bottom:1px solid #F0F3F1}
+/* menú: cada módulo con su color (ícono en cuadrito tipo iPhone); el activo sigue verde */
+.side .nav svg{flex:none;width:26px;height:26px;padding:4px;border-radius:8px;color:#fff;background:var(--mc,#1f9d62);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.side .nav.on svg{background:rgba(255,255,255,.18)!important;box-shadow:none}
+.side .nav:hover svg{transform:scale(1.06)}
+.side .nav svg{transition:transform .15s ease}
+/* animaciones suaves al entrar a cada pantalla */
+@keyframes vEntra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.vista.anim>*{animation:vEntra .38s cubic-bezier(.2,.7,.2,1) both}
+.vista.anim>*:nth-child(2){animation-delay:.05s}.vista.anim>*:nth-child(3){animation-delay:.1s}.vista.anim>*:nth-child(4){animation-delay:.15s}.vista.anim>*:nth-child(n+5){animation-delay:.2s}
+.vista.anim .grid>.card,.vista.anim .grid>.kpi{animation:vEntra .4s cubic-bezier(.2,.7,.2,1) both}
+.vista.anim .grid>*:nth-child(2){animation-delay:.06s}.vista.anim .grid>*:nth-child(3){animation-delay:.12s}.vista.anim .grid>*:nth-child(4){animation-delay:.18s}
+.card,.kpi,.btn{transition:box-shadow .2s ease,transform .2s ease,background .15s ease,border-color .15s ease}
+.kpi[data-ir]:hover,.card.click:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(16,24,20,.05),0 14px 30px rgba(16,24,20,.08)}
+@media (prefers-reduced-motion:reduce){.vista.anim>*,.vista.anim .grid>*{animation:none!important}}
+/* cajas internas con gris más marcado (se distinguen del blanco) */
+.kpi-mini,.guia-item{background:#EBF0EC!important;border:1px solid #DCE4DE}
+.card .card,.card .aviso{border-color:#DCE4DE}
 </style>
 </head><body><div id="app"><div style="padding:40px;font:16px Segoe UI,Arial">Cargando la base…</div></div>
 <script type="application/json" id="seed">{"version": "V3", "creada": "2026-12-18", "fuente": "BASE EN BLANCO", "params": {"montos_vb": {"A": {"2A": 620, "2B": 710, "3D": 900}, "B-C": {"2A": 650, "2B": 740, "3D": 930}, "D-E": {"2A": 680, "2B": 770, "3D": 960}, "F-G": {"2A": 710, "2B": 810, "3D": 1000}, "H-I": {"2A": 740, "2B": 860, "3D": 1050}}, "expedientes": [], "superficies": {"2A": {"min": 40, "cds": 54}, "2B": {"min": 45, "cds": 54}, "3D": {"min": 55, "cds": 66}, "RC": {"min": null, "cds": 15}}, "complementarios": {"rc": 150, "mt": 100, "fv": 120}, "sanitaria": {"RS agua + RS alcantarillado + energía": 200, "APR + RS alcantarillado + energía": 190, "APR + alcantarillado conectado (energía)": 120, "Sin solución sanitaria": 0}, "ahorro": {"40%": {"vb": 10, "rc": 5, "3d": 5}, "50-60%": {"vb": 30, "rc": 5, "3d": 5}}, "arquitecto": {"nombre": "", "rut": ""}, "anio_llamado": 2026, "uf": null, "phr": {}, "sede": null, "provincia_txt": "Base en blanco"}, "postulantes": [], "calendario": [], "historial": [], "plantillas": [], "rev": 0, "parches": []}</script>
@@ -2941,8 +3058,9 @@ function exportarExcel(que) {
 // ---------- arranque ----------
 (async () => {
   if (window.pdfjsLib && window.PDF_WORKER) pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.PDF_WORKER), c => c.charCodeAt(0))], { type: 'text/javascript' }));
-  await cargarDatos(); layout(); await iniciarCompartida();
-  const [v, id] = (location.hash.slice(1) || 'inicio').split('/'); ir(VISTAS[v] ? v : 'inicio', id || undefined);
+  await cargarDatos(); layout(); try { ir('inicio'); } catch (e) { console.error(e); } // Inicio altiro, aunque SharePoint tarde en responder
+  await iniciarCompartida();
+  const [v, id] = (location.hash.slice(1) || 'inicio').split('/'); ir(v === 'ficha' && id ? 'ficha' : 'inicio', id || undefined);
   window.addEventListener('beforeunload', e => { if (ST.sucio && ST.archivo) { e.preventDefault(); e.returnValue = ''; } });
 })();
 
@@ -5550,6 +5668,284 @@ function casitaBurbuja(txt) { let b = $('#csBurbuja'); const m = $('#casita'); i
   b.onclick = e => { const q = e.target.closest('[data-csq]'), g = e.target.closest('[data-csir]'), f = e.target.closest('[data-csfam]'); if (q) { $('#csbIn', b).value = q.textContent; preguntar(q.dataset.csq); } if (g) { b.remove(); casitaIrA(g.dataset.csir); } if (f) { b.remove(); ir('ficha', f.dataset.csfam); } };
   setTimeout(() => { const i = $('#csbIn', b); if (i) i.focus(); }, 50); }
 setTimeout(casitaMontar, 1200);
+
+// ======================= VERSIÓN 19-12 (tarde): legales desde carpetas, portada, usuarios RGB, colores por módulo, casilleros =======================
+Object.assign(ICON, {
+  casillero: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8 6h8M8 8.5h8M8 11h8"/><circle cx="15.5" cy="15" r="1"/>',
+  leer: '<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6M8 14l2.5 2.5L16 11"/>',
+});
+TITULOS.casillero = 'Mi casillero';
+
+// ---------- color de cada módulo (como la Pizarra) ----------
+const MOD_COLOR = { inicio: '#1f9d62', pizarra: '#0ea5a4', casillero: '#22a06b', buscar: '#e45f8f', cargar: '#e45f8f', modificar: '#e45f8f', ficha: '#e45f8f', banco: '#e45f8f', directorio: '#e45f8f', correo: '#e45f8f',
+  montos: '#1f9d62', economico: '#1f9d62', carpetas: '#e0a106', seguimiento: '#e0a106', calendario: '#e0a106', control: '#e0a106', ajustes: '#64748b',
+  legal: '#9b59b6', obs: '#9b59b6', firmas: '#9b59b6', formularios: '#9b59b6', dom: '#3b82c4', graficos: '#3b82c4', mapa: '#3b82c4', terreno: '#3b82c4', factib: '#3b82c4', termico: '#3b82c4' };
+const colorMod = v => MOD_COLOR[v] || '#1f9d62';
+const PALETA_US = ['#3b82c4', '#e45f8f', '#9b59b6', '#e0a106', '#1f9d62', '#0ea5a4', '#f97316'];
+const colorUs = n => { const s = C.norm(String(n || '').split(' ')[0]); let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETA_US[h % PALETA_US.length]; };
+const animOk = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+layout = (orig => () => { orig();
+  $$('.side .nav').forEach(b => b.style.setProperty('--mc', colorMod(b.dataset.ir)));
+  pintarBadgeCasillero(); })(layout);
+ir = (orig => (v, sel) => { orig(v, sel);
+  const m = $('.main'); if (m) m.style.setProperty('--mc', colorMod(ST.vista || v));
+  const vi = $('#vista'); if (vi && animOk()) { vi.classList.remove('anim'); void vi.offsetWidth; vi.classList.add('anim'); subirNumeros(vi); }
+  pintarBadgeCasillero(); })(ir);
+// números que suben al entrar (solo KPIs con un número simple)
+function subirNumeros(el) { el.querySelectorAll('.kpi .val, .kpi-mini b').forEach(n => { if (n.children.length) return; const t = n.textContent.trim(); const m = t.match(/^(\d{1,3}(?:\.\d{3})*|\d+)$/); if (!m) return;
+  const fin = +m[1].replace(/\./g, ''); if (!(fin > 1)) return; const t0 = performance.now(), dur = 650;
+  const paso = ahora => { const k = Math.min(1, (ahora - t0) / dur), e = 1 - Math.pow(1 - k, 3); n.textContent = Math.round(fin * e).toLocaleString('es-CL'); if (k < 1) requestAnimationFrame(paso); else n.textContent = t; };
+  requestAnimationFrame(paso); }); }
+
+// ---------- usuarios conectados: color de la Pizarra + anillo RGB que sigue el mouse ----------
+pintarPresencia = (orig => () => { orig(); const el = $('#presencia'); if (!el) return;
+  el.querySelectorAll('.pres').forEach(s => { const n = s.classList.contains('yo') ? ST.usuario : (s.title || '').split(' · ')[0]; s.style.setProperty('--uc', colorUs(n)); }); })(pintarPresencia);
+(() => { let pend = false, mx = 0, my = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (pend) return; pend = true;
+    requestAnimationFrame(() => { pend = false; document.querySelectorAll('#presencia, .locker-grid, .portada-eq').forEach(el => { const r = el.getBoundingClientRect(); const a = Math.atan2(my - (r.top + r.height / 2), mx - (r.left + r.width / 2)) * 180 / Math.PI + 90; el.style.setProperty('--ang', a.toFixed(0) + 'deg'); }); }); }, { passive: true }); })();
+
+// ======================= LEGAL: leer fechas desde las carpetas de SharePoint =======================
+const RX_AUT = /autoriz|usufruct|cesi[oó]n|comodato|derecho\s*real|posesi[oó]n\s*efectiva|propietari/i;
+const RX_LEGDOC = /dominio|vigen|grav|h\s*y\s*g|hipotec|prohib|aval[uú]o|cbr|inscrip|t[ií]tulo/i;
+const propAjeno = p => p['Propietario terreno'] && p.Nombres && ANT.mismoNombre(p['Propietario terreno'], [p.Nombres, p['Apellido paterno'], p['Apellido materno']].join(' ')) === false;
+validar = (orig => (d, id, F) => { const r = orig(d, id, F); if (d['Autorización propietario']) r.W = r.W.filter(w => !/falta autorización o documento de ese propietario/.test(w)); return r; })(validar);
+async function spListarRec(ruta, prof, out) { let L; try { L = await spListar(ruta); } catch (e) { return out; }
+  for (const x of L) { const r = ruta + '/' + x.name;
+    if (x.folder) { if (prof < 3 && (prof > 0 || /legal|antecedent|t[ií]tulo|cbr/i.test(x.name))) await spListarRec(r, prof + 1, out); }
+    else if (/\.pdf$/i.test(x.name) && !/vencid/i.test(r)) out.push({ ruta: r, nombre: x.name, size: x.size || 0, mod: (x.lastModifiedDateTime || '').slice(0, 10), web: x.webUrl }); }
+  return out; }
+async function textoPDFLeg(buf, tipoNom, av) { const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise; const partes = [];
+  for (let i = 1; i <= Math.min(doc.numPages, 6); i++) { const tc = await (await doc.getPage(i)).getTextContent(); partes.push(tc.items.filter(it => 'str' in it).map(it => it.str).join(' ')); }
+  let t = partes.join('\n');
+  if (t.replace(/\s/g, '').length < 150 && typeof ocrDoc === 'function') { const pags = [1, 2].filter(i => i <= doc.numPages).map(i => () => paginaCanvas(doc, i, 2.5)); try { t += '\n' + await ocrDoc(pags, tipoNom || 'dominio', av); } catch (e) { console.warn(e); } }
+  return t; }
+const LEG_LEER = ['dv', 'hip', 'av'];
+async function leerLegalFamilia(p, av) {
+  const carp = carpetaDe(p); if (!carp) return { p, err: 'sin carpeta' };
+  const arch = await spListarRec(PROV_RUTA() + '/' + carp, 0, []); const hall = {}; const dar = (k, v) => { if (!v.valor) return; if (!hall[k] || String(v.valor) > String(hall[k].valor)) hall[k] = v; };
+  const quiereAut = propAjeno(p) && !p['Autorización propietario'];
+  for (const a of arch) {
+    const esAut = quiereAut && RX_AUT.test(a.nombre); if (!RX_LEGDOC.test(a.nombre) && !esAut) continue; if (a.size > 25e6) continue;
+    try { av(`${C.nombre(p)} · ${a.nombre}`); const t = await textoPDFLeg(await spBajar(a.ruta), ANT.porNombre(a.ruta), s => av(`${C.nombre(p)} · ${a.nombre} · ${s}`));
+      let tipo = ANT.porNombre(a.ruta); const pt = ANT.porTexto(t); if (!['dominio', 'gravamenes', 'avaluo'].includes(tipo)) tipo = pt || tipo;
+      const base = { archivo: a.nombre, web: a.web, ruta: a.ruta };
+      if (tipo === 'dominio' || tipo === 'gravamenes') { const r = ANT.extraer(tipo, t); const f = r.fecha;
+        if (tipo === 'dominio' || /DOMINIO VIGENTE|SE ENCUENTRA VIGENTE/i.test(t)) dar('dv', { ...base, valor: f });
+        if (tipo === 'gravamenes' || /HIPOTECA|GRAV[AÁ]MEN/i.test(t)) dar('hip', { ...base, valor: f });
+        if (esAut && /USUFRUCTO|DERECHO REAL DE USO/i.test(t)) dar('aut', { ...base, valor: (f || a.mod) + ' · ' + a.nombre, f }); }
+      else if (tipo === 'avaluo') { const r = ANT.extraer('avaluo', t); dar('av', { ...base, valor: r.fecha }); }
+      else if (esAut) { const f = ANT.fechaTxt(t) || a.mod; dar('aut', { ...base, valor: f + ' · ' + a.nombre, f }); }
+    } catch (e) { console.warn(a.ruta, e); }
+  }
+  const prop = [];
+  for (const k of LEG_LEER) { const d = LEG.find(x => x.k === k); const h = hall[k]; if (!d || !h || !h.valor) continue; const act = p[d.campo] || '';
+    if (!act || h.valor > act) prop.push({ p, campo: d.campo, corto: d.corto, antes: act, valor: h.valor, archivo: h.archivo, web: h.web }); }
+  if (hall.aut) prop.push({ p, campo: 'Autorización propietario', corto: 'Autorización del propietario', antes: '', valor: hall.aut.valor, archivo: hall.aut.archivo, web: hall.aut.web });
+  return { p, prop, n: arch.length };
+}
+function faltaLegal(p) { return LEG.filter(d => LEG_LEER.includes(d.k)).some(d => { const s = estadoLeg(d, p[d.campo], p); return !p[d.campo] || s.e === 'mal' || s.e === 'warn'; }) || (propAjeno(p) && !p['Autorización propietario']); }
+ACC.lgLeerCarpetas = async () => {
+  if (!hayNube()) return toast('Esto lee las carpetas de SharePoint: entra con tu cuenta en la página web');
+  const todos = postulados(); const ps = todos.filter(faltaLegal);
+  if (!ps.length) return toast('Todas las familias tienen sus fechas legales y autorizaciones');
+  let parar = false; const v = modal(`<h3>${ic('leer')} Leyendo carpetas legales</h3><p class="hint">Busco en <b>0_LEGAL</b> y <b>Antecedentes</b> de ${ps.length} familias a las que les falta algo: dominio vigente, hipotecas y gravámenes, avalúo y la autorización cuando el terreno es de otra persona. Nada se guarda sin tu aprobación.</p>
+    <div class="avance-form"><div class="af-barra"><i id="lcBar" style="width:0%"></i></div><span id="lcTxt" class="mini">Empezando…</span></div><div class="pie"><button class="btn" id="lcParar">Detener</button></div>`, m => { $('#lcParar', m).onclick = () => { parar = true; }; });
+  const res = []; let i = 0;
+  for (const p of ps) { if (parar) break; i++; const bar = $('#lcBar'), tx = $('#lcTxt'); if (bar) bar.style.width = Math.round(100 * (i - 1) / ps.length) + '%';
+    try { res.push(await leerLegalFamilia(p, s => { if (tx) tx.textContent = `${i}/${ps.length} · ${s}`; })); } catch (e) { res.push({ p, err: e.message }); } }
+  v.remove(); mostrarPropLegal(res);
+};
+function mostrarPropLegal(res) {
+  const P2 = res.flatMap(r => r.prop || []); const sinC = res.filter(r => r.err); const nada = res.filter(r => !r.err && !(r.prop || []).length);
+  ST._propLeg = P2;
+  modal(`<h3>Datos legales encontrados en las carpetas <span class="chip ok">${P2.length}</span></h3>
+    <p class="hint">Revisa y desmarca lo que no corresponda. Solo se cambia lo que dejes marcado; las fechas son de emisión del certificado (la vigencia se calcula sola contra el cierre del llamado).</p>
+    ${P2.length ? `<div class="tabla-wrap" style="max-height:50vh"><table class="t"><thead><tr><th><input type="checkbox" id="plTodos" checked></th><th>Familia</th><th>Dato</th><th>Ahora</th><th>Encontrado</th><th>Archivo</th></tr></thead><tbody>
+      ${P2.map((x, j) => `<tr><td><input type="checkbox" data-pl="${j}" checked></td><td>${esc(C.nombre(x.p))}</td><td>${esc(x.corto)}</td><td class="mini">${x.antes ? esc(ddmm(x.antes)) : '<span class="muted">vacío</span>'}</td><td><b>${esc(/^\d{4}-\d\d-\d\d$/.test(x.valor) ? ddmm(x.valor) : x.valor)}</b></td><td class="mini">${x.web ? `<a href="${esc(x.web)}" target="_blank" rel="noopener">${esc(x.archivo)}</a>` : esc(x.archivo)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="aviso amar">No encontré certificados nuevos en esas carpetas.</div>'}
+    ${nada.length ? `<p class="mini" style="margin-top:10px"><b>Sin documentos legales legibles (${nada.length}):</b> ${nada.map(r => esc(C.nombre(r.p))).join(', ')}. Puede que estén escaneados sin texto o con otro nombre: arrástralos en Modificar.</p>` : ''}
+    ${sinC.length ? `<p class="mini"><b>Sin carpeta enlazada (${sinC.length}):</b> ${sinC.map(r => esc(C.nombre(r.p))).join(', ')}. Elige su carpeta en Vencimientos y seguimiento.</p>` : ''}
+    <div class="pie"><button class="btn" data-cerrar>Cancelar</button>${P2.length ? `<button class="btn prim" id="plOk">${ic('check')}Guardar lo marcado</button>` : ''}</div>`, (m, cerrar) => {
+    const t = $('#plTodos', m); if (t) t.onchange = () => $$('[data-pl]', m).forEach(c => c.checked = t.checked);
+    const ok = $('#plOk', m); if (ok) ok.onclick = () => { let n = 0;
+      for (const c of $$('[data-pl]', m)) { if (!c.checked) continue; const x = P2[+c.dataset.pl]; const p = x.p; const antes = p[x.campo];
+        p[x.campo] = x.valor; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: ST.usuario, accion: 'Legal (leído de la carpeta)', cambios: [{ campo: x.campo, antes: antes ?? null, despues: x.valor }] }); n++; }
+      cerrar(); if (n) { guardar(); toast(`Listo: ${n} datos legales guardados`); } ir('legal'); };
+  });
+}
+VISTAS.legal = (orig => el => { orig(el);
+  const bar = document.createElement('div'); bar.className = 'aviso lg-leer'; bar.style.marginBottom = '14px';
+  const n = postulados().filter(faltaLegal).length;
+  bar.innerHTML = `${ic('leer')}<div style="flex:1"><b>${n} familias con datos legales por completar.</b> <span class="mini">Leo los certificados de dominio vigente, hipotecas y gravámenes, avalúo y autorizaciones desde la carpeta 0_LEGAL de cada una y te muestro lo encontrado antes de guardar.</span></div><button class="btn prim chico" data-accion="lgLeerCarpetas">Leer desde las carpetas</button>`;
+  el.insertBefore(bar, el.firstChild);
+  $$('table.legal tbody tr', el).forEach(tr => { const a = $('a[data-id]', tr); const p = a && porId(a.dataset.id); if (!p || !propAjeno(p)) return;
+    a.insertAdjacentHTML('afterend', `<div class="mini" title="${esc(p['Autorización propietario'] || '')}">Terreno de ${esc(p['Propietario terreno'])} · ${p['Autorización propietario'] ? '<span class="chip ok">autorización ✓</span>' : '<span class="chip mal">falta autorización</span>'}</div>`); });
+})(VISTAS.legal);
+
+// ======================= INICIO: portada con el sur y lo pendiente de hoy =======================
+const casaP = (x, y, k, techo, ventana) => `<g transform="translate(${x} ${y}) scale(${k})"><rect x="0" y="12" width="34" height="22" rx="2" fill="#fff"/><path d="M-4 14 L17 -2 L38 14Z" fill="${techo}"/><rect x="13" y="20" width="8" height="14" fill="#7a5a3a"/>${ventana ? '<rect x="25" y="17" width="6" height="6" fill="#9fd3f0"/>' : ''}</g>`;
+const PORTADA_SVG = `<svg class="portada-svg" viewBox="0 0 1200 200" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+  <defs><linearGradient id="pCielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f5ec"/><stop offset="1" stop-color="#f7fcf9"/></linearGradient></defs>
+  <rect width="1200" height="200" fill="url(#pCielo)"/><circle class="p-sol" cx="1080" cy="52" r="22" fill="#ffd36b" opacity=".9"/>
+  <g class="p-nube"><ellipse cx="160" cy="44" rx="34" ry="10" fill="#fff"/><ellipse cx="184" cy="37" rx="20" ry="10" fill="#fff"/></g>
+  <g class="p-nube p-nube2"><ellipse cx="560" cy="32" rx="28" ry="9" fill="#fff"/><ellipse cx="578" cy="26" rx="15" ry="8" fill="#fff"/></g>
+  <path d="M0 150 L90 104 L160 132 L250 88 L330 128 L420 96 L520 138 L620 92 L700 126 L780 70 L860 120 L940 58 L1020 112 L1100 76 L1200 118 V200 H0Z" fill="#b5dfcb"/>
+  <path d="M780 70 L800 86 L788 84 L780 90 L770 82Z M940 58 L962 76 L948 72 L940 80 L928 72Z M1100 76 L1118 92 L1106 89 L1100 95 L1090 88Z" fill="#fff"/>
+  <path d="M0 168 Q150 146 320 160 T660 156 T980 146 T1200 152 V200 H0Z" fill="#7cc6a1"/>
+  <path d="M0 184 Q200 170 420 182 T820 176 T1200 172 V200 H0Z" fill="#3f9c72"/>
+  <g fill="#2d7a57"><path d="M760 170 l9 -26 l9 26z"/><path d="M780 172 l7 -18 l7 18z"/><path d="M1150 166 l9 -26 l9 26z"/><path d="M1170 170 l7 -18 l7 18z"/></g>
+  <g class="p-casas">${casaP(990, 138, 1, '#e45f8f', 1)}${casaP(1045, 146, .8, '#3b82c4', 0)}${casaP(940, 150, .7, '#e0a106', 0)}${casaP(1095, 152, .65, '#9b59b6', 0)}</g>
+</svg>`;
+function pendientesHoy() { const yo = C.norm((ST.usuario || '').split(' ')[0]);
+  const tar = yo ? tareasLista().filter(t => t.estado !== 'Hecha' && C.norm(String(t.quien || '').split(' ')[0]) === yo).length : 0;
+  let ven = 0; try { ven = vencimientos().filter(x => x.dias != null && x.dias >= 0 && x.dias <= 7).length; } catch (e) { }
+  return { tar, men: (typeof paraMi === 'function' ? paraMi().length : 0), ven, msj: misMensajes().filter(m => !m.leido).length }; }
+VISTAS.inicio = (orig => el => { orig(el);
+  const h = new Date().getHours(); const sal = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'; const N = pendientesHoy(); const nom = (ST.usuario || '').split(' ')[0];
+  const fecha = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const chip = (n, txt, ir, cls) => `<button class="pt-chip ${n ? cls : 'cero'}" ${ir === 'casillero' ? 'data-accion="lkAbrir"' : `data-ir="${ir}"`}><b>${n}</b>${txt}</button>`;
+  el.insertAdjacentHTML('afterbegin', `<section class="portada">${PORTADA_SVG}<div class="portada-txt"><div class="pt-fecha">${esc(fecha)}</div><h2>${sal}${nom ? ', ' + esc(nom) : ''} <span class="pt-mano">👋</span></h2>
+    <div class="pt-chips">${chip(N.tar, 'tareas tuyas', 'pizarra', 'az')}${chip(N.men, 'menciones', 'casillero', 'ro')}${chip(N.msj, 'notitas', 'casillero', 've')}${chip(N.ven, 'vencen en 7 días', 'seguimiento', 'am')}</div></div>
+    <div class="portada-eq">${equipoNombres().slice(0, 6).map(n => `<span class="pres mini-av" style="--uc:${colorUs(n)}" title="${esc(n)}">${esc((Object.values(presencia()).find(x => x.nombre === n) || {}).emoji || n.slice(0, 1).toUpperCase())}</span>`).join('')}</div></section>`);
+  setTimeout(() => { const s = el.querySelector('.portada'); if (s && el.firstElementChild !== s) el.prepend(s); }, 0);
+})(VISTAS.inicio);
+
+// ======================= CASILLERO PERSONAL (flota como la Casita; solo lo ve su dueño) =======================
+const casilleros = () => (DB.casilleros = DB.casilleros || {});
+const mensajesEq = () => (DB.mensajes = DB.mensajes || []);
+JUNTAR_EXTRA.push((out, rem) => { out.casilleros = juntarMapa(out.casilleros, rem.casilleros); out.mensajes = juntarLista(out.mensajes, rem.mensajes, out.borrados, 'msj|'); });
+const claveDe = n => C.norm(n || '').replace(/\W+/g, '_');
+const misMensajes = () => { const k = claveUs(); return k ? mensajesEq().filter(m => m.para === k) : []; };
+const miCasillero = () => { const k = claveUs(); if (!k) return null; const c = casilleros(); if (!c[k]) c[k] = { nombre: ST.usuario, apps: [], racha: { ult: '', n: 0, mejor: 0 }, dias: 0, estilo: {} }; const x = c[k]; x.racha = x.racha || { ult: '', n: 0, mejor: 0 }; x.estilo = x.estilo || {}; return x; };
+const LK_COLORES = { verde: ['#2f9367', '#8fe0b8', '#2b7a57'], menta: ['#2bb5a0', '#a6f0e2', '#1d8a7a'], celeste: ['#3b8fd6', '#b4dcff', '#2a6fae'], rosado: ['#e2669a', '#ffc4dc', '#b84a78'], lila: ['#8e6bd6', '#d7c6ff', '#6c4fb0'], dorado: ['#d6a21e', '#ffe7a1', '#a87b0f'], grafito: ['#4b5563', '#c7ccd4', '#374151'] };
+const LK_CARAS = { feliz: 'Feliz', guino: 'Guiño', gatito: 'Gatito', estrellas: 'Estrellas', sorpresa: 'Sorpresa', dormido: 'Dormilón' };
+const LK_ACC = [{ id: 'lazo', n: 'Lazo', pts: 3, e: '🎀' }, { id: 'lentes', n: 'Lentes', pts: 6, e: '🤓' }, { id: 'gorro', n: 'Gorro de lana', pts: 10, e: '🧶' }, { id: 'audifonos', n: 'Audífonos', pts: 15, e: '🎧' }, { id: 'brillos', n: 'Brillitos', pts: 20, e: '✨' }, { id: 'corona', n: 'Corona', pts: 30, e: '👑' }];
+const esHabil = iso => { const d = new Date(iso + 'T12:00:00').getDay(); return d >= 1 && d <= 5; };
+const habilAnterior = iso => { let d = masDias(iso, -1); while (!esHabil(d)) d = masDias(d, -1); return d; };
+const tareasHechasPor = n => { const yo = C.norm(String(n || '').split(' ')[0]); return yo ? tareasLista().filter(t => t.estado === 'Hecha' && C.norm(String(t.hechaPor || '').split(' ')[0]) === yo).length : 0; };
+const puntosDe = c => (c.dias || 0) + tareasHechasPor(c.nombre);
+// asistencia: cada día hábil (lunes a viernes) que entras suma; el fin de semana no corta la racha
+function registrarAsistencia() { const c = miCasillero(); if (!c) return; const h = hoy(); if (!esHabil(h) || c.racha.ult === h) return;
+  c.racha.n = c.racha.ult === habilAnterior(h) ? (c.racha.n || 0) + 1 : 1; c.racha.ult = h; c.racha.mejor = Math.max(c.racha.mejor || 0, c.racha.n); c.dias = (c.dias || 0) + 1; c.nombre = ST.usuario; c._mod = ahoraISO(); guardar(); }
+function lockerSVG(est, abierto, conCara) { est = est || {}; const [c1, c2, c3] = LK_COLORES[est.color] || LK_COLORES.verde; const id = 'lk' + Math.random().toString(36).slice(2, 7); const acc = new Set(est.acc || []); const cara = est.cara || 'feliz';
+  const ojo = (x) => cara === 'guino' && x > 60 ? `<path d="M${x - 6} 84 Q${x} 80 ${x + 6} 84" stroke="#1d3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : cara === 'estrellas' ? `<path d="M${x} 77 l2.2 4.6 5 .6 -3.7 3.4 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.4 5 -.6z" fill="#ffcc33" stroke="#1d3b2e" stroke-width="1"/>`
+    : cara === 'dormido' ? `<path d="M${x - 6} 84 Q${x} 89 ${x + 6} 84" stroke="#1d3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : `<circle class="lk-ojo" cx="${x}" cy="84" r="${cara === 'sorpresa' ? 6.5 : 5.5}" fill="#1d3b2e"/><circle cx="${x + 2}" cy="82" r="1.8" fill="#fff"/>`;
+  const boca = cara === 'gatito' ? 'M50 97 Q55 103 60 97 Q65 103 70 97' : cara === 'sorpresa' ? null : cara === 'dormido' ? 'M54 99 Q60 101 66 99' : 'M50 96 Q60 108 70 96';
+  return `<svg class="lk-svg" viewBox="0 -22 120 192" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".45" stop-color="${c2}"/><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${c3}"/></linearGradient></defs>
+  <rect x="6" y="6" width="108" height="158" rx="18" fill="${c3}"/>
+  <g class="lk-puerta${abierto ? ' abierta' : ''}"><rect x="10" y="10" width="100" height="150" rx="15" fill="url(#${id})" stroke="${c3}" stroke-width="2"/>
+    <g fill="${c3}" opacity=".5"><rect x="30" y="22" width="60" height="4" rx="2"/><rect x="30" y="30" width="60" height="4" rx="2"/><rect x="30" y="38" width="60" height="4" rx="2"/></g>
+    ${conCara === false ? '' : `<g class="lk-cara">${ojo(44)}${ojo(76)}<ellipse cx="35" cy="96" rx="7" ry="4" fill="#ff8fb1" opacity=".7"/><ellipse cx="85" cy="96" rx="7" ry="4" fill="#ff8fb1" opacity=".7"/>
+      ${boca ? `<path d="${boca}" stroke="#1d3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>` : '<ellipse cx="60" cy="100" rx="4.5" ry="5.5" fill="#1d3b2e"/>'}
+      ${cara === 'dormido' ? '<text x="88" y="66" font-size="13" font-weight="700" fill="#1d3b2e">z</text><text x="96" y="56" font-size="10" font-weight="700" fill="#1d3b2e">z</text>' : ''}</g>`}
+    ${acc.has('lentes') ? '<g fill="rgba(255,255,255,.25)" stroke="#1d3b2e" stroke-width="2.5"><circle cx="44" cy="84" r="11"/><circle cx="76" cy="84" r="11"/><path d="M55 84h10" fill="none"/></g>' : ''}
+    <rect x="92" y="78" width="8" height="22" rx="4" fill="#fff" opacity=".8" stroke="${c3}" stroke-width="1.5"/></g>
+  ${acc.has('audifonos') ? `<g><path d="M14 70 Q14 4 60 4 Q106 4 106 70" stroke="#33363d" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="2" y="64" width="16" height="30" rx="7" fill="#ff5c8a"/><rect x="102" y="64" width="16" height="30" rx="7" fill="#ff5c8a"/></g>` : ''}
+  ${acc.has('gorro') ? '<g><path d="M18 14 Q18 -14 60 -14 Q102 -14 102 14Z" fill="#e5484d"/><rect x="14" y="8" width="92" height="12" rx="6" fill="#f8f1e7"/><circle cx="60" cy="-16" r="7" fill="#f8f1e7"/></g>' : ''}
+  ${acc.has('corona') && !acc.has('gorro') ? '<path d="M32 10 L36 -12 L48 2 L60 -18 L72 2 L84 -12 L88 10Z" fill="#ffcc33" stroke="#c99400" stroke-width="2"/>' : ''}
+  ${acc.has('lazo') ? '<g transform="translate(96 12)"><path d="M0 0 L-14 -9 L-14 9Z M0 0 L14 -9 L14 9Z" fill="#ff6fa5"/><circle r="4.5" fill="#e0457f"/></g>' : ''}
+  ${acc.has('brillos') ? '<g class="lk-brillos" fill="#ffd166"><path d="M2 40 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M116 120 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M110 30 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5z"/></g>' : ''}
+</svg>`; }
+// ---------- el casillero flotante ----------
+function casilleroMontar() { if ($('#lkFlot') || !ST.usuario || !DB || !DB.postulantes) return; const c = miCasillero(); if (!c) return;
+  const m = document.createElement('div'); m.id = 'lkFlot'; m.title = 'Tu casillero: tócalo para abrirlo, arrástralo para moverlo'; m.innerHTML = `<div class="lkf-fig">${lockerSVG(c.estilo)}</div><span class="lkf-sobre" hidden>✉️<b></b></span>`; document.body.appendChild(m);
+  const pos = JSON.parse(localStorage.getItem('lkPos') || 'null'); const W = window.innerWidth, H = window.innerHeight; m.style.left = (pos ? Math.min(Math.max(0, pos.x), W - 80) : W - 230) + 'px'; m.style.top = (pos ? Math.min(Math.max(60, pos.y), H - 110) : H - 150) + 'px';
+  let dn = null, movio = false;
+  m.addEventListener('pointerdown', e => { dn = { x: e.clientX, y: e.clientY, l: m.offsetLeft, t: m.offsetTop }; movio = false; m.setPointerCapture(e.pointerId); m.classList.add('arrastra'); });
+  m.addEventListener('pointermove', e => { if (!dn) return; const dx = e.clientX - dn.x, dy = e.clientY - dn.y; if (Math.abs(dx) + Math.abs(dy) > 5) movio = true; if (movio) { m.style.left = Math.min(Math.max(0, dn.l + dx), window.innerWidth - 70) + 'px'; m.style.top = Math.min(Math.max(50, dn.t + dy), window.innerHeight - 100) + 'px'; } });
+  m.addEventListener('pointerup', () => { if (!dn) return; dn = null; m.classList.remove('arrastra'); if (movio) localStorage.setItem('lkPos', JSON.stringify({ x: m.offsetLeft, y: m.offsetTop })); else ACC.lkAbrir(); });
+  pintarBadgeCasillero(); }
+function repintarFlot() { const f = $('#lkFlot .lkf-fig'); const c = miCasillero(); if (f && c) f.innerHTML = lockerSVG(c.estilo); }
+function pintarBadgeCasillero() { const n = misMensajes().filter(m => !m.leido).length; const s = $('#lkFlot .lkf-sobre'); if (!s) return; s.hidden = !n; s.querySelector('b').textContent = n; $('#lkFlot').classList.toggle('con-msj', !!n); }
+const APPS_BASE = [
+  { id: 'outlook', n: 'Outlook', url: 'https://outlook.office.com', bg: 'linear-gradient(135deg,#0a64d6,#28a8ea)', e: '✉️' },
+  { id: 'sharepoint', n: 'SharePoint', url: () => nubeCfg().web || 'https://www.office.com', bg: 'linear-gradient(135deg,#036c70,#1a9ba1)', e: '📁' },
+  { id: 'whatsapp', n: 'WhatsApp', url: 'https://web.whatsapp.com', bg: 'linear-gradient(135deg,#25d366,#128c7e)', e: '💬' },
+  { id: 'rukan', n: 'RUKAN', url: null, bg: 'linear-gradient(135deg,#d62f3c,#f26b5b)', e: '🏛️' },
+  { id: 'musica', n: 'Música', url: null, bg: 'linear-gradient(135deg,#ff2d55,#ff7a59)', e: '🎵' },
+];
+function appsDe(c) { const extra = (c.apps || []).filter(a => a && a.n && a.url); return [...APPS_BASE.map(a => ({ ...a, url: (c.urls || {})[a.id] || (typeof a.url === 'function' ? a.url() : a.url) })), ...extra.map((a, i) => ({ ...a, id: 'x' + i, bg: 'linear-gradient(135deg,#64748b,#94a3b8)', e: a.e || '🔗' }))]; }
+const cerrarVelo = () => document.querySelectorAll('.velo').forEach(v => v.remove());
+ACC.lkAbrir = () => { const c = miCasillero(); if (!c) return pedirPerfil(true); cerrarVelo(); const f = $('#lkFlot .lk-puerta');
+  if (f && animOk()) { f.classList.add('abierta'); setTimeout(() => { f.classList.remove('abierta'); abrirCasilleroModal(); }, 380); } else abrirCasilleroModal(); };
+function abrirCasilleroModal() { const c = miCasillero(); if (!c) return; const N = pendientesHoy(); const pts = puntosDe(c); const sig = LK_ACC.find(a => a.pts > pts);
+  const ico = (accion, e, n, bg, badge, extra) => `<button class="ios-app" data-accion="${accion}" ${extra || ''}><span class="ios-ico" style="background:${bg}">${e}${badge ? `<i class="ios-badge">${badge}</i>` : ''}</span><span class="ios-n">${esc(n)}</span></button>`;
+  const [c1, , c3] = LK_COLORES[c.estilo.color] || LK_COLORES.verde;
+  modal(`<div class="ios" style="background:linear-gradient(160deg,${c3},${c1} 55%,#9fe3c3)"><div class="ios-top"><span>${esc(new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }))}</span><b>Casillero de ${esc((ST.usuario || '').split(' ')[0])}</b><span>🔥 ${c.racha.n || 0} · ⭐ ${pts}</span></div>
+    <div class="ios-grid">
+      ${ico('lkTareas', '✅', 'Tareas', 'linear-gradient(135deg,#3b82c4,#60a5fa)', N.tar)}
+      ${ico('lkMenciones', '@', 'Menciones', 'linear-gradient(135deg,#9b59b6,#c084fc)', N.men)}
+      ${ico('lkMensajes', '✉️', 'Notitas', 'linear-gradient(135deg,#22a06b,#4ade80)', N.msj)}
+      ${ico('lkEscribir', '✏️', 'Escribir', 'linear-gradient(135deg,#f97316,#fdba74)', 0)}
+      ${ico('lkVencen', '⏰', 'Vencen', 'linear-gradient(135deg,#e0a106,#fbbf24)', N.ven)}
+      ${ico('irPizarra', '📌', 'Pizarra', 'linear-gradient(135deg,#0ea5a4,#2dd4bf)', 0)}
+      ${ico('lkPersonalizar', '🎨', 'Personalizar', 'linear-gradient(135deg,#ec4899,#8b5cf6)', 0)}
+      ${appsDe(c).map(a => ico('lkApp', a.e, a.n, a.bg, 0, `data-id="${esc(a.id)}"`)).join('')}
+      ${ico('lkAgregarApp', '＋', 'Agregar', 'linear-gradient(135deg,#cbd5e1,#e2e8f0)', 0)}
+    </div>
+    <div class="ios-dock"><div class="ios-racha"><b>🔥 Racha: ${c.racha.n || 0} ${c.racha.n === 1 ? 'día hábil' : 'días hábiles'} · ⭐ ${pts} puntos</b><span class="mini">Cada día de lunes a viernes que entras suma 1 y cada tarea que marcas hecha en la Pizarra suma 1.${sig ? ` Te faltan ${sig.pts - pts} para ganar: ${sig.e} ${esc(sig.n)}.` : ' ¡Tienes todos los accesorios!'}</span></div></div></div>
+    <div class="pie"><button class="btn" data-cerrar>Cerrar casillero</button></div>`, m => m.classList.add('ios-modal'));
+}
+ACC.irPizarra = () => { cerrarVelo(); ir('pizarra'); };
+ACC.lkVolver = () => { cerrarVelo(); abrirCasilleroModal(); };
+const VOLVER = '<button class="btn" data-accion="lkVolver">← Casillero</button>';
+const lkLista = (titulo, filas, vacio, pie) => modal(`<h3>${titulo}</h3>${filas.length ? `<div class="lk-lista">${filas.join('')}</div>` : `<div class="muted">${vacio}</div>`}<div class="pie">${VOLVER}${pie || ''}<button class="btn" data-cerrar>Cerrar</button></div>`);
+ACC.lkTareas = () => { cerrarVelo(); const yo = C.norm((ST.usuario || '').split(' ')[0]); const L = tareasLista().filter(t => t.estado !== 'Hecha' && C.norm(String(t.quien || '').split(' ')[0]) === yo);
+  lkLista('✅ Mis tareas', L.map(t => { const p = t.pid && porId(t.pid); return `<div class="lk-item" style="border-left-color:${COLOR_AREA[t.area] || '#999'}"><b>${esc(t.texto)}</b><span class="mini">${esc(t.area || '')}${p ? ' · ' + esc(C.nombre(p)) : ''}</span></div>`; }),
+    'No tienes tareas asignadas. En la Pizarra, al crear una tarea, pon tu nombre en “quién”.', '<button class="btn prim" data-accion="irPizarra">Ir a la Pizarra</button>'); };
+ACC.lkMenciones = () => { cerrarVelo(); const L = typeof paraMi === 'function' ? paraMi() : [];
+  lkLista('@ Menciones', L.map(n => `<div class="lk-item click" data-ir="ficha" data-id="${n.pid}"><b>${esc(n.usuario || '')}</b> en ${esc(C.nombre(porId(n.pid) || {}))}<span class="mini">${esc(n.texto)}</span></div>`), 'Nadie te ha mencionado con @ en las notas.'); };
+ACC.lkVencen = () => { cerrarVelo(); let L = []; try { L = vencimientos().filter(x => x.dias != null && x.dias >= 0 && x.dias <= 14).sort((a, b) => a.dias - b.dias); } catch (e) { }
+  lkLista('⏰ Vencen en 14 días', L.slice(0, 40).map(x => `<div class="lk-item click" data-ir="ficha" data-id="${x.p.id}"><b>${esc(C.nombre(x.p))}</b><span class="mini">${esc(x.d.corto)} · vence ${esc(ddmm(x.vence))} (${x.dias} días)</span></div>`), 'Nada vence en los próximos 14 días.', '<button class="btn" data-ir="seguimiento">Ver seguimiento</button>'); };
+ACC.lkMensajes = () => { cerrarVelo(); const L = misMensajes().slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+  lkLista('✉️ Mis notitas', L.map(x => `<div class="lk-item nota-k ${x.leido ? '' : 'nueva'}" style="--uc:${colorUs(x.de)}"><span class="emo-s">${esc(x.emoji || '🙂')}</span><div style="flex:1"><b>${esc(x.de || '')}</b> <span class="mini">${new Date(x.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</span><div>${esc(x.texto)}</div></div><button class="btn chico" data-accion="lkNotita" data-k="${esc(claveDe(x.de))}" data-n="${esc(x.de)}">Responder</button></div>`), 'Tu casillero está vacío. Cuando alguien te deje una notita, aparece aquí.', '<button class="btn prim" data-accion="lkEscribir">✏️ Escribir</button>');
+  let n = 0; for (const x of L) if (!x.leido) { x.leido = true; x._mod = ahoraISO(); n++; } if (n) { guardar(); pintarBadgeCasillero(); } };
+ACC.lkEscribir = () => { cerrarVelo(); const yo = claveUs(); const eq = equipoNombres().filter(n => claveDe(n) !== yo); const pr = presencia();
+  modal(`<h3>✏️ ¿A quién le dejas una notita?</h3>${eq.length ? `<div class="lk-quien">${eq.map(n => `<button class="lk-q" style="--uc:${colorUs(n)}" data-accion="lkNotita" data-k="${esc(claveDe(n))}" data-n="${esc(n)}"><span class="pres mini-av">${esc((pr[claveDe(n)] || {}).emoji || n.slice(0, 1).toUpperCase())}</span>${esc(n)}</button>`).join('')}</div>` : '<div class="muted">Todavía no hay más personas identificadas en la base. Aparecen cuando entran y ponen su nombre.</div>'}
+    <div class="pie">${VOLVER}<button class="btn" data-cerrar>Cerrar</button></div>`); };
+const STICKERS = ['💚', '🙌', '☕', '🏠', '⭐', '🔥', '🌲', '🐧'];
+// el casillero de otra persona solo se ve aquí, al dejarle una notita
+ACC.lkNotita = b => { const k = b.dataset.k, n = b.dataset.n; if (!ST.usuario) return pedirPerfil(true); cerrarVelo(); const su = casilleros()[k] || {};
+  modal(`<div class="lk-otro">${lockerSVG(su.estilo || {}, false)}<div><h3 style="margin:0">Casillero de ${esc(n)}</h3><div class="mini">🔥 ${(su.racha || {}).n || 0} días · ⭐ ${puntosDe({ ...su, nombre: n })} puntos</div></div></div>
+    <textarea id="lkTxt" class="btn" rows="3" style="width:100%;text-align:left;margin-top:10px" maxlength="400" placeholder="Ej. dejé la carpeta de Futaleufú lista, revísala cuando puedas"></textarea>
+    <div class="emojis" style="margin-top:8px">${STICKERS.map((e, i) => `<button class="emo ${i ? '' : 'on'}" data-st="${e}">${e}</button>`).join('')}</div>
+    <div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="lkEnv">Dejar en su casillero</button></div>`, (m, cerrar) => {
+    let st = STICKERS[0]; $$('[data-st]', m).forEach(x => x.onclick = () => { st = x.dataset.st; $$('[data-st]', m).forEach(y => y.classList.toggle('on', y === x)); });
+    setTimeout(() => $('#lkTxt', m)?.focus(), 50);
+    $('#lkEnv', m).onclick = () => { const t = $('#lkTxt', m).value.trim(); if (!t) return toast('Escribe algo'); mensajesEq().push({ id: nuevoId('m'), de: ST.usuario, para: k, texto: t, emoji: st, fecha: ahoraISO(), leido: false, _mod: ahoraISO() }); guardar(); cerrar(); toast(`Notita dejada en el casillero de ${n} ${st}`); };
+  }); };
+ACC.lkPersonalizar = () => { cerrarVelo(); const c = miCasillero(); const pts = puntosDe(c); const e = { color: 'verde', cara: 'feliz', acc: [], ...c.estilo }; e.acc = (e.acc || []).filter(a => (LK_ACC.find(x => x.id === a) || {}).pts <= pts);
+  modal(`<h3>🎨 Personaliza tu casillero <span class="chip ok">⭐ ${pts} puntos</span></h3><div class="lk-pers"><div class="lk-prev" id="lkPrev">${lockerSVG(e)}</div><div style="flex:1;min-width:220px">
+    <div class="lbl-p">Color</div><div class="lk-sw">${Object.entries(LK_COLORES).map(([k, v]) => `<button class="sw ${e.color === k ? 'on' : ''}" data-col="${k}" title="${k}" style="background:linear-gradient(135deg,${v[0]},${v[1]})"></button>`).join('')}</div>
+    <div class="lbl-p">Cara</div><div class="lk-ops">${Object.entries(LK_CARAS).map(([k, v]) => `<button class="chip ${e.cara === k ? 'on' : ''}" data-cara="${k}">${v}</button>`).join('')}</div>
+    <div class="lbl-p">Accesorios (se ganan con puntos)</div><div class="lk-acc">${LK_ACC.map(a => { const ok = pts >= a.pts; return `<button class="acc ${e.acc.includes(a.id) ? 'on' : ''} ${ok ? '' : 'bloq'}" data-acc="${a.id}" ${ok ? '' : 'disabled'} title="${ok ? 'Ponerlo o sacarlo' : 'Se gana con ' + a.pts + ' puntos'}"><span>${ok ? a.e : '🔒'}</span>${esc(a.n)}<i>${ok ? 'ganado' : a.pts + ' pts'}</i></button>`; }).join('')}</div>
+  </div></div><div class="pie">${VOLVER}<button class="btn prim" id="lkGuardarEst">Guardar</button></div>`, (m, cerrar) => {
+    const pinta = () => { $('#lkPrev', m).innerHTML = lockerSVG(e); };
+    $$('[data-col]', m).forEach(b => b.onclick = () => { e.color = b.dataset.col; $$('[data-col]', m).forEach(x => x.classList.toggle('on', x === b)); pinta(); });
+    $$('[data-cara]', m).forEach(b => b.onclick = () => { e.cara = b.dataset.cara; $$('[data-cara]', m).forEach(x => x.classList.toggle('on', x === b)); pinta(); });
+    $$('[data-acc]', m).forEach(b => b.onclick = () => { const a = b.dataset.acc; e.acc = e.acc.includes(a) ? e.acc.filter(x => x !== a) : [...e.acc, a]; b.classList.toggle('on'); pinta(); });
+    $('#lkGuardarEst', m).onclick = () => { c.estilo = e; c._mod = ahoraISO(); guardar(); repintarFlot(); cerrar(); toast('Casillero guardado ✨'); abrirCasilleroModal(); };
+  }); };
+ACC.lkApp = b => { const c = miCasillero(); const a = appsDe(c).find(x => x.id === b.dataset.id); if (!a) return;
+  if (a.url) return window.open(a.url, '_blank', 'noopener');
+  const v = prompt(a.id === 'musica' ? 'Pega el link de tu playlist (Spotify, YouTube Music…)' : `Pega el link de ${a.n} (queda guardado en tu casillero)`); if (!v || !/^https:\/\//i.test(v.trim())) return v && toast('El link tiene que empezar con https://');
+  c.urls = c.urls || {}; c.urls[a.id] = v.trim(); c._mod = ahoraISO(); guardar(); window.open(v.trim(), '_blank', 'noopener'); };
+ACC.lkAgregarApp = () => { const c = miCasillero(); cerrarVelo();
+  modal(`<h3>＋ Agregar app a tu casillero</h3><input id="laN" class="btn" style="width:100%;text-align:left" placeholder="Nombre (ej. Calendario SERVIU)" maxlength="20"><input id="laU" class="btn" style="width:100%;text-align:left;margin-top:8px" placeholder="https://…"><input id="laE" class="btn" style="width:100%;text-align:left;margin-top:8px" placeholder="Emoji (opcional) 🔗" maxlength="4">
+    <div class="pie">${VOLVER}<button class="btn prim" id="laOk">Agregar</button></div>`, (m, cerrar) => { $('#laOk', m).onclick = () => { const n = $('#laN', m).value.trim(), u = $('#laU', m).value.trim(); if (!n || !/^https:\/\//i.test(u)) return toast('Pon nombre y un link https://');
+      c.apps = (c.apps || []).concat({ n, url: u, e: $('#laE', m).value.trim() || '🔗' }); c._mod = ahoraISO(); guardar(); cerrar(); abrirCasilleroModal(); }; }); };
+// clic en un compañero conectado (arriba) = dejarle una notita
+document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('#presencia .pres:not(.yo)'); if (!s) return; const n = (s.title || '').split(' · ')[0]; if (n) ACC.lkNotita({ dataset: { k: claveDe(n), n } }); });
+// montar, asistencia y "toc toc"
+(() => { let avisado = false; const tick = () => { if (!ST.usuario || !DB || !DB.postulantes) return; registrarAsistencia(); casilleroMontar(); pintarBadgeCasillero();
+  const n = misMensajes().filter(m => !m.leido).length; if (n && !avisado) { avisado = true; toast(`🚪 Toc toc: tienes ${n} ${n === 1 ? 'notita' : 'notitas'} en tu casillero`); const f = $('#lkFlot'); if (f) { f.classList.add('toc'); setTimeout(() => f.classList.remove('toc'), 2400); } } };
+  setTimeout(tick, 2500); setInterval(tick, 8000); })();
+VISTAS.casillero = () => setTimeout(() => { ir('inicio'); ACC.lkAbrir(); }, 0);
+
+// un link dentro de una ventana (data-ir) cierra la ventana al navegar
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.velo [data-ir]'); if (t) setTimeout(() => { const v = t.closest('.velo'); if (v) v.remove(); }, 0); });
 
 </script>
 </body></html>
