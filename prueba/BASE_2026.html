@@ -3073,6 +3073,7 @@ function exportarExcel(que) {
 
 // ---------- arranque ----------
 (async () => {
+  window.HASH_MSAL = /(^#|&)(code|error)=/.test(location.hash) ? location.hash : ''; // vuelta del inicio de sesión: se guarda antes de que la página cambie el #
   if (window.pdfjsLib && window.PDF_WORKER) pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.PDF_WORKER), c => c.charCodeAt(0))], { type: 'text/javascript' }));
   await cargarDatos(); layout(); try { ir('inicio'); } catch (e) { console.error(e); } // Inicio altiro, aunque SharePoint tarde en responder
   await iniciarCompartida();
@@ -4527,8 +4528,8 @@ function nubeLista() { const c = nubeCfg(); return nubeDisponible() && window.ms
 let PCA = null, CUENTA = null;
 async function nubeMsal() {
   if (PCA) return PCA; const c = nubeCfg();
-  PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: /^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? location.origin : location.origin + location.pathname.replace(/blanco\/[^/]*$/, 'BASE_2026.html').replace(/\/$/, '/BASE_2026.html'), navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage' } });
-  await PCA.initialize(); const r = await PCA.handleRedirectPromise().catch(e => { console.warn(e); return null; });
+  PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: /^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? location.origin : location.origin + location.pathname.replace(/blanco\/[^/]*$/, 'BASE_2026.html').replace(/\/$/, '/BASE_2026.html'), navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage', temporaryCacheLocation: 'localStorage', storeAuthStateInCookie: true } }); // iPhone: el estado del inicio de sesión no se pierde si Safari cambia de pestaña
+  await PCA.initialize(); const h = window.HASH_MSAL || undefined; window.HASH_MSAL = ''; const r = await PCA.handleRedirectPromise(h).catch(e => { console.warn(e); window.ERR_MSAL = (e && (e.errorMessage || e.message)) || String(e); return null; });
   CUENTA = (r && r.account) || PCA.getActiveAccount() || PCA.getAllAccounts()[0] || null; if (CUENTA) PCA.setActiveAccount(CUENTA); return PCA;
 }
 async function nubeToken() {
@@ -4617,7 +4618,7 @@ async function nubeApoyo() {
 function puerta(tipo, msg) {
   let d = $('#puerta'); if (!d) { d = document.createElement('div'); d.id = 'puerta'; document.body.appendChild(d); }
   const cab = `<div class="pt-logo">CdS</div><h2>BASE_2026 · Casas del Sur</h2>`;
-  d.innerHTML = `<div class="pt-caja">${cab}${tipo === 'login' ? `<p>Esta base es solo para el equipo de Casas del Sur. Entra con tu cuenta de la empresa (Microsoft 365).</p><button class="btn prim" id="ptIr">Entrar con Microsoft</button><p class="mini">Sin una cuenta de Casas del Sur no se puede ver ni usar nada.</p>`
+  d.innerHTML = `<div class="pt-caja">${cab}${tipo === 'login' ? `<p>Esta base es solo para el equipo de Casas del Sur. Entra con tu cuenta de la empresa (Microsoft 365).</p><button class="btn prim" id="ptIr">Entrar con Microsoft</button><p class="mini">Sin una cuenta de Casas del Sur no se puede ver ni usar nada.</p>${window.ERR_MSAL ? `<p class="mini" style="color:#b03a2e">El último intento no resultó: ${esc(String(window.ERR_MSAL).slice(0, 160))}</p>` : ''}`
     : tipo === 'elegir' ? `<p>Hola ${esc((CUENTA && CUENTA.name) || '')}. ¿Qué base quieres abrir?</p><div class="pt-ops"><button class="pt-op" data-op="palena"><b>Provincia de Palena</b><span>62 familias postuladas · 5 expedientes</span></button><button class="pt-op" data-op="blanco"><b>Base en blanco</b><span>Para empezar otra provincia (no toca Palena)</span></button></div>`
     : tipo === 'carpeta' ? `<p>Hola ${esc((CUENTA && CUENTA.name) || '')}. Esta es la <b>base en blanco</b>: elige la carpeta de SharePoint de tu provincia donde se guardará la base.</p><input class="btn" id="ptLink" placeholder="Pega el link de la carpeta (https://casasdelsur.sharepoint.com/…)" style="width:100%;text-align:left"><button class="btn prim" id="ptCarp" style="margin-top:10px">Usar esta carpeta</button><p class="mini">Abre la carpeta en SharePoint, copia la dirección de la barra del navegador y pégala aquí. Se creará "BASE_2026 datos.json" en esa carpeta.</p><p class="mini"><a href="../BASE_2026.html">← Volver y abrir la base de Palena</a></p>`
     : `<p>No se pudo preparar el inicio de sesión: ${esc(msg || '')}</p><button class="btn prim" id="ptIr">Intentar de nuevo</button>`}</div>`;
