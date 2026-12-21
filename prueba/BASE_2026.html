@@ -2400,7 +2400,7 @@ VISTAS.inicio = el => {
     <div class="card"><h3>Expedientes</h3><table class="t"><thead><tr><th>Expediente</th><th class="n">Familias</th><th class="n">UF</th><th class="n">PHR enviado</th><th>Cuadre</th></tr></thead><tbody>
       ${P.expedientes.map(e => { const ps = R.ps.filter(p => p.Expediente === e.codigo); const t = ps.reduce((a, p) => a + (C.montos(p, P) || {}).total, 0); const d = C.r2(t - (P.phr[e.codigo] || 0));
         return `<tr class="click" data-ir="montos" data-id="${e.codigo}"><td>${chipExp(e.codigo)}</td><td class="n">${ps.length}</td><td class="n">${C.uf(t)}</td><td class="n">${C.uf(P.phr[e.codigo])}</td><td>${Math.abs(d) < .01 ? '<span class="chip ok">OK</span>' : `<span class="chip mal">${C.uf(d)}</span>`}</td></tr>`; }).join('')}
-    </tbody></table><div class="mini" style="margin-top:8px">La sede social de Palena (${C.uf(totalSede())} UF) va aparte del PHR de familias.</div></div>
+    </tbody></table><div class="mini" style="margin-top:8px">${P.sede ? `La sede social (${C.uf(totalSede())} UF) va aparte del PHR de familias.` : ''}</div></div>
   </div>`;
   montarBuscador($('#busInicio'), p => ir('ficha', p.id), { grande: true });
   const ex = P.expedientes;
@@ -2458,7 +2458,7 @@ VISTAS.ficha = el => {
   const dl = pares => `<dl class="datos">${pares.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v == null || v === '' ? '<span class="muted">s/n</span>' : esc(v)}</dd></div>`).join('')}</dl>`;
   const T = $('#tabFicha');
   if (tab === 'resumen') T.innerHTML = `<div class="grid g2"><div>${dl([['Nombres', p.Nombres], ['Apellido paterno', p['Apellido paterno']], ['Apellido materno', p['Apellido materno']], ['RUT', C.rut(p)], ['Sexo', p.Sexo], ['Estado civil', p['Estado civil']], ['Fecha de nacimiento', C.fecha(p['Fecha nacimiento'])], ['Teléfono', p['Teléfono']], ['Integrantes del grupo familiar', p['Integrantes grupo familiar']], ['Déficit habitacional', p['Déficit habitacional']], ['Tramo RSH', p['Tramo RSH']], ['Domicilio RSH', p['Domicilio RSH']]])}</div>
-    <div>${dl([['Expediente', p.Expediente ? p.Expediente + ' ' + expNombre(p.Expediente) : ''], ['N° orden RUKAN', p['N° orden RUKAN']], ['Tipología', p['Tipología'] ? p['Tipología'] + (m && m.rc ? ' + recinto complementario' : '') : ''], ['m² (vivienda + recinto)', m ? `${m.m2viv} + ${m.m2rc} = ${m.m2} m²` : ''], ['Solución sanitaria', p['Solución sanitaria']], ['Mejoramiento de terreno', p['Mejoramiento terreno']], ['Fotovoltaico', p['Fotovoltaico']], ['Discapacidad (UF)', p['Discapacidad (UF)']], ['Ahorro exento', p['Ahorro exento']], ['Total carátula RUKAN', m && m.rukan != null ? C.uf(m.rukan) + ' UF' : ''], ['Fecha postulación', C.fecha(p['Fecha postulación'])], ['Enviado al SERVIU', p['Enviado al SERVIU']]])}</div></div>
+    <div>${dl([['Expediente', p.Expediente ? p.Expediente + ' ' + expNombre(p.Expediente) : ''], ['N° orden RUKAN', p['N° orden RUKAN']], ['Tipología', p['Tipología'] ? p['Tipología'] + (m && m.rc ? ' + recinto complementario' : '') : ''], ['m² (vivienda + recinto)', m ? `${m.m2viv} + ${m.m2rc} = ${m.m2} m²` : ''], ['Solución sanitaria', p['Solución sanitaria']], ['Mejoramiento de terreno', p['Mejoramiento terreno']], ['Fotovoltaico', p['Fotovoltaico']], ['Discapacidad (UF)', p['Discapacidad (UF)']], ['Ahorro exento', p['Ahorro exento']], ['Total carátula RUKAN', m && m.rukan != null ? C.uf(m.rukan) + ' UF' : (p['Total carátula RUKAN (UF)'] != null && p['Total carátula RUKAN (UF)'] !== '' ? C.uf(+p['Total carátula RUKAN (UF)']) + ' UF' : '')], ['Fecha postulación', C.fecha(p['Fecha postulación'])], ['Enviado al SERVIU', p['Enviado al SERVIU']]])}</div></div>
     ${p['Observaciones'] ? `<div class="aviso" style="margin-top:14px">${esc(p['Observaciones'])}</div>` : ''}`;
   if (tab === 'montos') T.innerHTML = m ? desgloseHTML(p, m) : '<div class="vacio-grande">Falta expediente o tipología para calcular montos.</div>';
   if (tab === 'terreno') { T.innerHTML = `<div class="grid g2"><div>${dl([['Dirección postulación', p['Dirección postulación']], ['Localidad', p.Localidad], ['Comuna', p.Comuna], ['Rol SII', p['Rol SII']], ['Fojas / N°', p['Fojas / N°']], ['Año CBR', p['Año CBR']], ['CBR', p.CBR], ['Propietario', p['Propietario terreno']], ['Documento terreno', p['Documento terreno']], ['m² terreno', p['m² terreno'] != null ? C.n(p['m² terreno']) : ''], ['Pendiente (%)', p['Pendiente terreno (%)']], ['Coordenadas', p.Latitud ? `${p.Latitud}, ${p.Longitud}` : ''], ['Factibilidad eléctrica', p['Factibilidad eléctrica']]])}</div><div id="rutasFicha"></div></div>`;
@@ -2685,7 +2685,7 @@ ACC.guardarForm = async () => {
   delete p._idx; p['Última modificación'] = ahora.slice(0, 10); p['Modificado por'] = usuario; p._mod = ahora;
   p._docs = p._docs || [];
   for (const doc of F.docs) { if (doc.file) { try { await idb.set(doc.key, doc.file); doc.guardado = true; } catch (e) { } } p._docs.push({ nombre: doc.nombre, ext: doc.ext, tipoTxt: doc.tipoTxt, fecha: doc.fecha, campos: doc.campos, key: doc.key, guardado: !!doc.guardado }); }
-  if (cambios.length || F.docs.length) DB.historial.push({ id: p.id, fecha: ahora, usuario, accion, cambios: cambios.map(c => ({ campo: c.campo, antes: c.antes ?? null, despues: c.despues ?? null })) });
+  if (accion === 'Cargado' || cambios.length || F.docs.length) DB.historial.push({ id: p.id, fecha: ahora, usuario, accion, cambios: cambios.map(c => ({ campo: c.campo, antes: c.antes ?? null, despues: c.despues ?? null })) });
   guardar(); ST.form = null; toast(accion === 'Cargado' ? `${C.nombre(p)} cargado a la base` : `Cambios guardados (${cambios.length})`); ST.tabFicha = 'resumen'; ir('ficha', p.id);
 };
 
@@ -2700,7 +2700,7 @@ VISTAS.montos = el => {
   const S = k => filas.reduce((a, p) => a + ((M(p) || {})[k] || 0), 0);
   el.innerHTML = `
   <div class="grid g4" style="margin-bottom:16px">
-    <div class="card kpi verde"><div class="lbl">Total general solicitado</div><div class="val">${C.uf(tot('total') + totalSede())}<small>UF</small></div><div class="det">${ps.length} familias + sede social Palena</div></div>
+    <div class="card kpi verde"><div class="lbl">Total general solicitado</div><div class="val">${C.uf(tot('total') + totalSede())}<small>UF</small></div><div class="det">${ps.length} familias${P.sede ? ' + sede social' : ''}</div></div>
     <div class="card kpi"><div class="lbl">Total CSR familias</div><div class="val">${C.uf(tot('csr'))}<small>UF</small></div><div class="det">Construcción en sitio residente</div></div>
     <div class="card kpi"><div class="lbl">Total MEI familias</div><div class="val">${C.uf(tot('mei'))}<small>UF</small></div><div class="det">Entorno inmediato (incluye 3 UF MINVU c/u)</div></div>
     <div class="card kpi"><div class="lbl">Sede social Palena</div><div class="val">${C.uf(totalSede())}<small>UF</small></div><div class="det">Palena ${C.uf(P.phr['41824'])} + sede = ${C.uf((P.phr['41824'] || 0) + totalSede())}</div></div>
@@ -3078,7 +3078,7 @@ function exportarExcel(que) {
   await cargarDatos(); layout(); try { ir('inicio'); } catch (e) { console.error(e); } // Inicio altiro, aunque SharePoint tarde en responder
   await iniciarCompartida();
   const [v, id] = (location.hash.slice(1) || 'inicio').split('/'); ir(v === 'ficha' && id ? 'ficha' : 'inicio', id || undefined);
-  window.addEventListener('beforeunload', e => { if (ST.sucio && ST.archivo) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (!window.SALIDA_OK && ST.sucio && ST.archivo) { e.preventDefault(); e.returnValue = ''; } });
 })();
 
 // ---------- BASE COMPARTIDA (archivo .json en una carpeta de OneDrive/SharePoint de Casas del Sur) ----------
@@ -3199,7 +3199,7 @@ function bannerComp(h) {
   $('.main').insertBefore(d, $('#vista')); $('#btnComp').onclick = () => conectarCompartida(h, false);
 }
 // avisar al cerrar si algo no llegó a la base compartida
-window.addEventListener('beforeunload', e => { if ((ST.compartida && (ST.errCompartida || ST.sucio)) || formPendiente()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (window.SALIDA_OK) return; if ((ST.compartida && (ST.errCompartida || ST.sucio)) || formPendiente()) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- CARPETA DE ANTECEDENTES: arrastrar la carpeta completa, leer (con OCR local), cruzar y llenar ----------
 const VIG_DEF = { dominio: 90, gravamenes: 90, ahorro: 90, rsh: 365, avaluo: 200 };
@@ -4571,7 +4571,7 @@ function bannerNube(txt, boton) {
 }
 async function nubeEntrar() { try { await nubeMsal(); await PCA.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }); } catch (e) { toast('No se pudo abrir el inicio de sesión: ' + e.message); } }
 ACC.nubeEntrar = nubeEntrar;
-ACC.cambiarBase = () => { sessionStorage.removeItem('baseElegida'); location.href = location.pathname.replace(/blanco\/[^/]*$/, 'BASE_2026.html'); };
+ACC.cambiarBase = () => { window.SALIDA_OK = true; sessionStorage.removeItem('baseElegida'); location.href = location.pathname.replace(/blanco\/[^/]*$/, 'BASE_2026.html'); };
 ACC.nubeSalir = async () => { sessionStorage.removeItem('baseElegida'); await nubeMsal(); await PCA.logoutRedirect({ account: CUENTA, postLogoutRedirectUri: location.origin + location.pathname }); };
 iniciarCompartida = (orig => async () => {
   if (!nubeDisponible()) return orig();
@@ -4596,7 +4596,7 @@ if (typeof urlCarpeta === 'function') urlCarpeta = (orig => rel => { const c = n
 VISTAS.ajustes = (orig => el => { orig(el); const c = nubeCfg();
   el.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px"><h3>☁ Conexión en vivo (SharePoint)</h3>
     <div class="hint">${nubeDisponible() ? (CUENTA ? `Conectado como <b>${esc(CUENTA.username || '')}</b>. La base se guarda y se trae de SharePoint cada 8 segundos.` : 'Abierta desde el link web: entra con tu cuenta para trabajar en vivo.') : 'Esta copia está abierta desde el PC (doble clic): guarda por OneDrive. Para trabajar en vivo ábrela desde el link web.'}</div>
-    <label class="mini">Link de la carpeta de SharePoint donde va "BASE_2026 datos.json" (cópialo de la barra del navegador al abrir la carpeta)<input class="btn" id="nbLink" style="width:100%;text-align:left" value="${esc(c.web || '')}"></label>
+    <label class="mini">Link de la carpeta de SharePoint donde va "BASE_2026 datos.json" (cópialo de la barra del navegador al abrir la carpeta)<input class="btn" id="nbLink" style="width:100%;text-align:left" value="${esc(c.carpetaWeb || (c.web && c.ruta && c.ruta.split('/').length > 1 ? c.web + '/' + (/%/.test(c.web) ? encodeURIComponent(c.ruta.split('/').slice(-2, -1)[0]) : c.ruta.split('/').slice(-2, -1)[0]) : c.web) || '')}"></label>
     <div class="mini" style="margin:6px 0">Archivo: <b>${esc(c.ruta || 'sin configurar')}</b></div>
     <div class="fila" style="gap:8px">${nubeDisponible() ? `<button class="btn chico prim" id="nbFijar">Usar esta carpeta</button>${CUENTA ? '<button class="btn chico" data-accion="cambiarBase">Cambiar de base</button><button class="btn chico" data-accion="nubeSalir">Cerrar sesión</button>' : '<button class="btn chico prim" data-accion="nubeEntrar">Entrar con Microsoft</button>'}` : ''}</div></div>`);
   const b = $('#nbFijar', el); if (b) b.onclick = () => fijarCarpetaNube($('#nbLink', el).value.trim());
@@ -4634,8 +4634,8 @@ async function fijarCarpetaNube(url) { try {
     const pr = it.parentReference || {}; const base = decodeURIComponent((pr.path || '').replace(/^\/drives?\/[^/]*\/root:?\/?/, '').replace(/^\/drive\/root:?\/?/, ''));
     const ruta = (base ? base + '/' : '') + it.name + '/BASE_2026 datos.json';
     if (NUBE_PALENA === false && /PROVINCIA DE PALENA\/_BASE_2026\//i.test(ruta)) throw new Error('esa es la carpeta de la base de Palena: elige la carpeta de tu provincia');
-    localStorage.setItem(NUBE_KEY, JSON.stringify({ driveId: pr.driveId, ruta, web: url.replace(/\/$/, '').replace(/\/[^/]*$/, '') }));
-    toast('Listo: la base queda en ' + ruta); setTimeout(() => location.reload(), 900);
+    localStorage.setItem(NUBE_KEY, JSON.stringify({ driveId: pr.driveId, ruta, web: url.replace(/\/$/, '').replace(/\/[^/]*$/, ''), carpetaWeb: url.replace(/\/$/, '') }));
+    toast('Listo: la base queda en ' + ruta); window.SALIDA_OK = true; setTimeout(() => location.reload(), 900);
   } catch (e) { toast('No se pudo: ' + e.message); } }
 // en la versión web la ventana de nombre solo aparece después de entrar
 pedirPerfil = (orig => async forzar => { if (nubeDisponible()) { try { await nubeMsal(); } catch (e) { } if (!CUENTA) return; if (!ST.usuario) ST.usuario = (CUENTA.name || CUENTA.username || '').split(' ').slice(0, 2).join(' '); } return orig(forzar); })(pedirPerfil);
@@ -5537,7 +5537,7 @@ async function respaldoBase() {
 // ---------- antes de cerrar: aviso si hay algo sin guardar + botón "Salir" con resumen de cambios e inconsistencias ----------
 ST._inicioSesion = new Date().toISOString();
 const hayPendiente = () => !!(ST.sucio || ST.errCompartida || (['cargar', 'modificar'].includes(ST.vista) && typeof formPendiente === 'function' && formPendiente()));
-window.addEventListener('beforeunload', e => { if (hayPendiente()) { e.preventDefault(); e.returnValue = 'Hay cambios sin guardar'; return e.returnValue; } });
+window.addEventListener('beforeunload', e => { if (window.SALIDA_OK) return; if (hayPendiente()) { e.preventDefault(); e.returnValue = 'Hay cambios sin guardar'; return e.returnValue; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && ST.sucio && ST.compartida) guardarCompartida(); });
 function cambiosSesion() { const L = (DB.historial || []).filter(h => (h.fecha || '') >= ST._inicioSesion && (!ST.usuario || h.usuario === ST.usuario)); const porFam = {};
   for (const h of L) { const k = h.id || '—'; (porFam[k] = porFam[k] || []).push(h); } return { n: L.length, porFam }; }
