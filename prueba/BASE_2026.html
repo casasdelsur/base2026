@@ -1868,7 +1868,7 @@ class En{constructor(e,t,r,n,o,i,a,s){this.canonicalAuthority=e,this._canonicalA
       'Modelo Vivienda': t ? `Patagonia ${t}${m.rc ? ' + RC' : ''}` : '', 'M2 Vivienda Base': C.sn(m.m2viv), 'm2 RC': m.m2rc ?? '', 'm2 total': C.sn(m.m2),
       'Descripción': C.descripcion(p, m.total != null ? m : null), 'Descripcion 2': C.descripcion2(p, m.total != null ? m : null), 'Factor ': f2(m.factor),
       'Subsidio Base (VB) UF': f2(m.baseSF), 'Vivienda Base (CSR)': f2(m.baseCF), 'Mejoramiento Entorno Inmediato  (MEI)': f2(m.meiCF),
-      'Total Subsidio Base': f2(m.baseCF != null ? m.baseCF + m.meiCF : null), 'Mejoramiento Terreno (MT)': f2(m.mt), 'SUB TOTAL (SS/EE)': f2(m.san),
+      'Total Subsidio Base': f2(m.baseCF != null ? m.baseCF + m.meiCF : null), 'Mejoramiento Terreno (MT)': f2(m.mt), 'SUB TOTAL (SS/EE)': f2(m.san), 'total Solución Sanitaria y/o Eficiencia': f2(m.san),
       'REQ. FOTOVOLTAICO': f2(m.fv), 'Discapacidad (20-80)': f2(m.disc), 'Ahorro Acreditado': f2(m.ahAcred), 'Subsidio Ahorro': f2(m.ahExento),
       'Total Ahorro': f2(m.ahMin), 'Total CSR': f2(m.csr), 'Total MEI': f2(m.mei), 'Total UF': f2(m.total),
       'N° Resolución Selección': C.sn(p['N° res. selección']), 'Fecha Resolución Selección': C.fecha(p['Fecha res. selección']),
