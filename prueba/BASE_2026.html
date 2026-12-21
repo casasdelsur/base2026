@@ -4847,7 +4847,7 @@ async function pintarBasesExtra(d) { const ops = $('.pt-ops', d); if (!ops) retu
 iniciarCompartida = (orig => async () => {
   if (window.BASE_ID && nubeDisponible()) { try { await nubeMsal(); if (CUENTA) { const b = (await leerBases()).find(x => x.id === window.BASE_ID);
         if (b) { localStorage.setItem(NUBE_KEY, JSON.stringify({ driveId: b.driveId, ruta: b.ruta, web: b.web })); P.provincia_txt = b.nombre; document.title = b.nombre + ' · BASE_2026'; const pie = $('.side .pie'); if (pie) pie.innerHTML = pie.innerHTML.replace(/Base en blanco/, esc(b.nombre)); }
-        else toast('Esa base ya no está en la lista'); } } catch (e) { console.warn(e); } }
+        else { puerta('error', 'esa base ya no está en la lista (no se abrió ninguna otra)'); return; } } } catch (e) { console.warn(e); puerta('error', 'no se pudo leer la lista de bases: ' + e.message); return; } }
   return orig(); })(iniciarCompartida);
 
 // ---------- FACTIBILIDAD: traer N° de poste desde un Excel (columnas RUT y poste) ----------
