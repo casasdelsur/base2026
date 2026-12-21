@@ -4603,7 +4603,7 @@ VISTAS.ajustes = (orig => el => { orig(el); const c = nubeCfg();
 })(VISTAS.ajustes);
 sincronizar = (orig => async () => { await orig(); try { pintarUF(); } catch (e) { } })(sincronizar);
 // versión web (sin datos dentro): la primera vez toma la configuración de la provincia desde SharePoint
-juntar = (orig => (loc, rem) => { const vacia = window.BASE_WEB && !(loc.postulantes || []).length; const o = orig(loc, rem); if (vacia && rem && rem.params) { o.params = rem.params; o._modParams = rem._modParams; } return o; })(juntar);
+juntar = (orig => (loc, rem) => { const vacia = window.BASE_WEB && !(loc.postulantes || []).length && !((loc._modParams || '') > ((rem && rem._modParams) || '')); /* si aquí se guardaron provincia y expedientes después que lo de SharePoint, mandan los de aquí */ const o = orig(loc, rem); if (vacia && rem && rem.params) { o.params = rem.params; o._modParams = rem._modParams; } return o; })(juntar);
 // versión web: las plantillas de presupuesto y la lista de carpetas se traen de SharePoint (_apoyo), no van dentro de la página
 async function nubeApoyo() {
   if (!window.BASE_WEB) return; const c = { driveId: 'b!olLMW1Y_tEyq2_3PeJ8GFrG1EoV87mRDmWpU4c5_wfLb8vvTo4OsSo8KPEw1hvll' }; const dir = '1_CSR/2026/PROVINCIA DE PALENA/_BASE_2026/_apoyo/'; // plantillas de la empresa (las mismas para todas las provincias)
