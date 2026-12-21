@@ -3142,7 +3142,7 @@ function guardarCompartida() {
   return _lockComp = _lockComp.then(async () => {
     try {
       const rem = await leerCompartida(); if (rem) { DB = juntar(DB, rem); P = DB.params; tomarSnap(); if (DB._cambiosRemotos) refrescarSiSePuede(); delete DB._cambiosRemotos; delete DB._adelante; }
-      const bins = {}; for (const t of DB.plantillas) { const b = await idb.get(t.key); if (b) bins[t.nombre] = await b64(b); }
+      const bins = {}; for (const t of DB.plantillas) { if (t.ruta) continue; const b = await idb.get(t.key); if (b) bins[t.nombre] = await b64(b); }
       const binsF = {}; for (const t of DB.formularios || []) { if (t.embebido) continue; const b = await idb.get(t.key); if (b) binsF[t.nombre] = await b64(b); }
       const txt = JSON.stringify(Object.assign({}, DB, { plantillasBin: bins, formulariosBin: binsF }), null, 1); const w = await ST.compartida.createWritable(); await w.write(txt); await w.close();
       const f2 = await ST.compartida.getFile(); ST.ultMod = (await f2.text()) === txt ? f2.lastModified : -1; /* si otro escribió justo encima, la próxima sincronización lo junta */ await idb.set('base', DB); ST.errCompartida = null; ST.sucio = false; ST.horaComp = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
@@ -5056,7 +5056,7 @@ async function spBorrar(ruta) { const c = nubeCfg(); const r = await gfetch(`/dr
 async function spListar(ruta) { const c = nubeCfg(); const out = []; let url = `/drives/${c.driveId}/root:/${encRuta(ruta)}:/children?$top=200&$select=name,size,folder,file,lastModifiedDateTime,webUrl,id`;
   while (url) { const r = await gfetch(url); if (!r.ok) throw new Error('no se pudo abrir la carpeta (' + r.status + ')'); const j = await r.json(); out.push(...j.value); url = j['@odata.nextLink'] || null; } return out; }
 const hayNube = () => { try { const c = nubeCfg(); return !!(c && c.driveId && c.ruta && typeof gfetch === 'function' && (location.protocol === 'https:' || location.hostname === 'localhost')); } catch (e) { return false; } };
-const TPL_ECON = n => `${PROV_RUTA()}/1 - BASE DE DATOS/ECONOMICO/${n || 'Presupuestos Subsidios Palena.xlsx'}`;
+const TPL_ECON = n => `1_CSR/2026/PROVINCIA DE PALENA/1 - BASE DE DATOS/ECONOMICO/${n || 'Presupuestos Subsidios Palena.xlsx'}`;
 const TPL_PHR12 = () => `${PROV_RUTA()}/Biblioteca Minvu 2026/Llamado Asociacion Territorial/Formulario Postulación Asociación Territorial DS10/Formulario PHR N°1_2 Ficha Resumen.xlsx`;
 function elegirArchivo(accept) { return new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept || '.xlsx'; i.onchange = () => ok(i.files[0] || null); i.click(); }); }
 async function plantillaXL(clave, ruta, titulo) { // clave: nombre corto; devuelve ArrayBuffer
@@ -5271,7 +5271,7 @@ const deptoNom = k => (DEPTOS.find(d => d[0] === k) || [k, 'General'])[1];
 const deptoDeRuta = r => { const s = C.norm(r); return DEPTOS.map(d => d[0]).find(k => s.includes(k)) || ''; };
 ICON.biblio = '<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15-3.5 1z"/>';
 (() => { const j = MENU.findIndex(m => m[0] === 'correo'); MENU.splice(j, 0, ['biblio', 'Biblioteca de documentos']); TITULOS.biblio = 'Biblioteca de documentos tipo'; })();
-const BIB_RAIZ = () => `${PROV_RUTA()}/1 - BASE DE DATOS`;
+const BIB_EMPRESA = '1_CSR/2026/PROVINCIA DE PALENA/1 - BASE DE DATOS'; const BIB_RAIZ = () => BIB_EMPRESA;
 VISTAS.biblio = async el => {
   const B = ST.biblio || (ST.biblio = { ruta: '', q: '', res: null });
   sub('Formatos y documentos tipo de la empresa (carpeta 1 - BASE DE DATOS). Busca, ábrelo o agrégalo a la Correspondencia de tu departamento.');
@@ -6063,5 +6063,62 @@ ACC.fmManPDF = async () => { const t = formsLista().find(x => x.nombre === ST.fo
     const nom = `${p.Expediente} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()} - ${t.nombre.replace(/\.pdf$/i, '')}.pdf`;
     descargar(new Blob([await doc.save()], { type: 'application/pdf' }), nom); toast(`PDF listo: ${n} casillas llenas${vacias ? `, ${vacias} quedaron vacías` : ''}. Se puede seguir editando en el PDF.`); } catch (e) { console.warn(e); toast('No se pudo armar el PDF: ' + e.message); } };
 
+</script>
+<script>
+// ======================= BIBLIOTECA 21-12: formatos de la empresa por departamento, carga de todos los formatos y exportar el departamento completo =======================
+// Los formatos viven en la carpeta de la empresa (1_CSR/2026/PROVINCIA DE PALENA/1 - BASE DE DATOS), la misma para todas las bases.
+// Las plantillas que vienen de la biblioteca NO se copian dentro del archivo de datos: cada PC las baja de SharePoint cuando las usa.
+const BIB_DEPTO = { tecnico: 'TECNICO', social: 'SOCIAL', administrativo: 'ADMINISTRATIVO', legal: 'LEGAL', economico: 'ECONOMICO' };
+const BIB_NO = /contratos a modificar|\/social\/social\/|\/base\/|respaldo|antigu/i; // contratos ya combinados por persona, versiones viejas y planillas de apoyo
+// Checklist de cada departamento según la entrega modelo (EXP 41824, CSR + MEI) y BDT.md: de dónde sale cada documento
+const BIB_CHECK = {
+  tecnico: [['0.0 Check List Técnico', 'A mano (planilla .xlsx)'], ['1 PHR 6.1', 'Página: 1.4 Diagnóstico Técnico Social 6.1'], ['2 PHR N°1', 'Página: PHR N°1 (Administrativo)'], ['3 Carta Gantt', 'Página: 1.5 Carta Gantt (Económico)'],
+    ['4 CIP', 'Externo: DOM'], ['8 Factibilidad eléctrica', 'Externo: distribuidora (la solicitud sale de la página)'], ['9 PHR N°7', 'Biblioteca: formulario .rtf, a mano'],
+    ['10 Plano emplazamiento RS · 10.1 Plano AP · 10.4 Plano ALC', 'Equipo técnico (planos)'], ['10.2 EETT AP · 10.3 Memoria AP · 10.5 EETT ALC · 10.6 Memoria ALC', 'Página: 3.12.2, 3.12.3, 3.13.2 y 3.13.3 (rural o urbano)'],
+    ['10.7 EETT y 10.8 Memoria proyecto sanitario', 'Equipo técnico (no hay plantilla)'], ['11 RS AP · 12 RS ALC', 'Externo: resolución sanitaria'], ['15 CNE MOP', 'Externo: MOP'], ['18 DJ formulario', 'Externo: DOM (carpeta DJ)'],
+    ['26 Plano emplazamiento, ubicación y pendientes · 26.1 Plano MT', 'Equipo técnico (planos)'], ['26.2 EETT MT', 'Página: 3.20.1 EETT MT (según el caso)'], ['27.A y 27.B Planos de arquitectura VB y RC', 'Equipo técnico (planos)'],
+    ['27.A EETT VB · 27.B EETT RC', 'Página: 3.3 EETT Vivienda Base y 4.3 EETT RC'], ['28.A y 28.B Estructura y memorias', 'Biblioteca: PDF fijos firmados'], ['29 Plano AP · 30 Plano ALC · 31 Plano eléctrico', 'Equipo técnico (planos)'],
+    ['29.1 EETT AP · 30.1 EETT ALC · 31.1 EETT eléctrico', 'Página: 3.12.2, 3.13.2 y 31.1'], ['49 Informe mecánica de suelo', 'Página: 49 Informe Mecánica de Suelo'], ['50 Levantamiento topográfico · Cuadro normativo', 'Equipo técnico'],
+    ['MEI: 27.A Plano poste FV · 27.B EETT poste FV · 50 Plano emplazamiento MEI', 'Equipo técnico (no hay plantilla)']],
+  economico: [['0,0 Check List Económico', 'Página: 0 - Check List Económico'], ['1 PHR N°2', 'Página: PHR N°2 (Administrativo)'], ['1.1 Presupuesto financiado', 'Página: 1.1 Presupuesto Financiado'],
+    ['Certificado capacidad técnica económica', 'Biblioteca: modelo'], ['MEI: PHR N°2, presupuesto financiado MEI y luminarias', 'Página (Económico) · sin plantilla Word para MEI']],
+  social: [['0 Check List Social', 'Página: 0 - Check List Social'], ['1 PHR 6.1', 'Página: 1.4 Diagnóstico Técnico Social 6.1'], ['1 Cronograma · 2.1, 2.2 y 3.3 Asambleas · AT1, AT2, AT3, AT4 y AT6', 'Biblioteca: .doc antiguos sin campos, a mano'],
+    ['4 PHR N°1', 'Página: PHR N°1'], ['7 Carátula de postulación', 'Externo: RUKAN'], ['14 AT5', 'Página: 14. AT5 Genérico'], ['Certificado de título y DJ social', 'Biblioteca: a mano']],
+  administrativo: [['0 Check List Administrativo', 'Página: 0 - Check List Administrativo'], ['1 Cédula de identidad', 'Antecedente del postulante'], ['5 RSH · 5.1 Información de la persona', 'Antecedente del postulante (Registro Social de Hogares)'],
+    ['7 Certificado cuenta de ahorro', 'Antecedente del postulante (banco)'], ['8 Mandato de ahorro', 'Página: PHR N°4'], ['12 Declaración núcleo familiar', 'Página: PHR N°5 (revisar integrantes)'], ['13 DJ de postulación', 'Página: PHR N°3'],
+    ['16 Nómina de postulantes', 'Página: 1.8 Nómina (Técnico)'], ['17.1 Declaración EGR sin vivienda', 'Página: 2.2 Declaración EGR sin Vivienda']],
+  legal: [['0 Check List Legal', 'Página: 0 - Check List Legal'], ['1 Convenio', 'Empresa'], ['5 Estudio de títulos', 'Abogado(a)'], ['6 Certificado vigencia contratista', 'Empresa (constructora)'],
+    ['10 Dominio vigente · 10 Hipotecas y gravámenes', 'Antecedente del postulante (CBR)'], ['19 Certificado no proceso concursal', 'Empresa'], ['20 AT2', 'Biblioteca (Social)'], ['21.1 CI postulante · 21.2 CI representantes legales', 'Antecedente del postulante · empresa'],
+    ['22 Declaración EGR sin vivienda', 'Página: 1.18 Declaración EGR sin vivienda'], ['23 CAF · 24 TGR', 'Externo: SII y TGR'], ['25 DJ de postulación', 'Página: PHR N°3'], ['Contrato CSR', 'Página: CONTRATO TIPO -60 o +60 según la edad']]
+};
+async function bibDocxDepto(k) { const out = []; const raiz = BIB_RAIZ() + '/' + BIB_DEPTO[k];
+  const rec = async (ruta, prof) => { let L; try { L = await spListar(ruta); } catch (e) { return; }
+    for (const x of L) { const r = ruta + '/' + x.name; if (x.folder) { if (prof < 2 && !BIB_NO.test(r + '/')) await rec(r, prof + 1); } else if (/\.docx$/i.test(x.name) && !/^~\$/.test(x.name) && !BIB_NO.test(r)) out.push(r); } };
+  await rec(raiz, 0); return out; }
+ACC.bibCargarDepto = async b => { const k = b.dataset.d; if (!hayNube()) return toast('Entra con la cuenta de la empresa para leer la biblioteca');
+  const res = await conEspera(`Leyendo los formatos de ${deptoNom(k)}…`, async () => { const L = await bibDocxDepto(k); let n = 0; const sin = [];
+    for (const r of L) { const nombre = r.split('/').pop(); try { const buf = await spBajar(r); const info = await infoPlantilla(buf); if (!info.campos.length) { sin.push(nombre); continue; }
+      await guardarPlantilla(nombre, new Blob([buf]), true); const t = DB.plantillas.find(x => x.nombre === nombre); if (t) { t.depto = k; t.ruta = r; t.biblioteca = true; } n++; } catch (e) { sin.push(nombre + ' (no se pudo leer)'); } }
+    guardar(); return { n, sin }; });
+  if (!res) return; ST.deptoCorreo = k; localStorage.setItem('deptoCorreo', k);
+  modal(`<h3>${res.n} formatos de ${esc(deptoNom(k))} cargados en Correspondencia</h3><p>Quedan para todo el equipo. Los archivos originales no se tocan.</p>${res.sin.length ? `<p class="mini">${res.sin.length} formatos no tienen campos para combinar y se llenan a mano: ${res.sin.map(esc).join(' · ')}</p>` : ''}<div class="pie"><button class="btn" data-cerrar>Seguir en la biblioteca</button><button class="btn prim" data-ir="correo" data-cerrar>Ir a Correspondencia</button></div>`); };
+VISTAS.biblio = (orig => async el => { await orig(el); if (!hayNube()) return;
+  const n = k => (DB.plantillas || []).filter(t => t.depto === k).length;
+  el.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-bottom:14px"><h3>Formatos por departamento</h3><div class="mini" style="margin-bottom:8px">Carga de una vez todos los formatos Word con campos de un departamento a la Correspondencia. Después, en Correspondencia, “Exportar todo el departamento” arma los documentos de las familias marcadas en un .zip. Los planos los hace el equipo técnico.</div>
+    <div class="fila" style="gap:8px;flex-wrap:wrap">${DEPTOS.map(([k, t]) => `<button class="btn chico" data-accion="bibCargarDepto" data-d="${k}" title="Lee la carpeta ${BIB_DEPTO[k]} de la biblioteca">${ic('cargar')}${t}<span class="mini" style="margin-left:6px">${n(k) ? n(k) + ' cargados' : 'cargar'}</span></button>`).join('')}</div></div>`); })(VISTAS.biblio);
+function bibLeeme(k, ts, ps, fallas) { const L = [`Documentos de ${deptoNom(k)} · ${ps.length} familias · ${new Date().toLocaleString('es-CL')}`, '', 'Armados por la página (revisar firmas y formato antes de enviar):', ...ts.map(t => '  - ' + t.nombre), ''];
+  if (fallas.length) L.push('No se pudieron armar:', ...fallas.map(f => '  - ' + f), '');
+  L.push('Checklist del departamento y de dónde sale cada documento:', ...(BIB_CHECK[k] || []).map(([d, o]) => `  - ${d}: ${o}`), '', 'Los antecedentes del postulante, los externos y los planos del equipo técnico se agregan a la carpeta de cada postulante. Con todo listo se copian a las carpetas del SERVIU.');
+  return L.join('\r\n'); }
+ACC.genDepto = async () => { const k = ST.deptoCorreo; if (!k) return toast('Elige primero un departamento'); const ps = selCorreo(); if (!ps.length) return toast('Marca al menos una persona');
+  const ts = (DB.plantillas || []).filter(t => t.depto === k); if (!ts.length) return toast(`${deptoNom(k)} no tiene plantillas: cárgalas desde la Biblioteca`);
+  const blob = await conEspera(`Armando ${ts.length} documentos para ${ps.length} familia${ps.length > 1 ? 's' : ''}…`, async () => { const z = new JSZip(); const fallas = [];
+    for (const t of ts) { await asegurarPlantilla(t); let b = null; try { b = await idb.get(t.key); } catch (e) { } if (!b) { fallas.push(t.nombre + ' (no se pudo bajar)'); continue; } const buf = await b.arrayBuffer();
+      for (const p of ps) { const dir = `${p.Expediente || 'Sin expediente'} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()}/${deptoNom(k).toUpperCase()}`;
+        try { z.file(`${dir}/${t.nombre}`, await docxCombinado(buf, [C.combinar(p, P)])); } catch (e) { fallas.push(`${t.nombre} · ${C.nombre(p)} (${e.message})`); } } }
+    z.file('0 - LEEME ' + deptoNom(k) + '.txt', bibLeeme(k, ts, ps, fallas)); return z.generateAsync({ type: 'blob', compression: 'DEFLATE' }); });
+  if (blob) { descargar(blob, `${deptoNom(k)} - ${ps.length} familia${ps.length > 1 ? 's' : ''}.zip`); toast('Listo: revisa el LEEME del .zip con lo que falta por departamento'); } };
+VISTAS.correo = (orig => async el => { await orig(el); const z = el.querySelector('[data-accion="genZip"]'); if (!z || el.querySelector('[data-accion="genDepto"]')) return;
+  z.insertAdjacentHTML('afterend', `<button class="btn" data-accion="genDepto" title="Todas las plantillas del departamento elegido, para las familias marcadas, en un .zip">${ic('carpeta')}Exportar todo el departamento (.zip)</button>`); })(VISTAS.correo);
 </script>
 </body></html>
