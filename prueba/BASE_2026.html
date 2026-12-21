@@ -3038,7 +3038,7 @@ ACC.verControl = b => { const [t, l] = ST._control[+b.dataset.i]; listaModal(t, 
 // ---------- DATOS Y AJUSTES ----------
 VISTAS.ajustes = el => {
   sub('Guardar, abrir y exportar la base; valor UF y tu nombre');
-  el.innerHTML = `<div class="grid g2"><div class="card"><h3>Tu nombre</h3><div class="hint">Queda registrado en cada cambio (“Modificado por”).</div><div class="fila"><input id="aUs" class="btn" style="flex:1" value="${esc(ST.usuario)}" placeholder="Tu nombre o apodo (ej. Tata, Titín)"><button class="btn prim" data-accion="guardarUs">Guardar</button></div>
+  el.innerHTML = `<div class="grid g2"><div class="card"><h3>Tu nombre</h3><div class="hint">Queda registrado en cada cambio (“Modificado por”).</div><div class="fila"><input id="aUs" class="btn" style="flex:1" value="${esc(ST.usuario)}" placeholder="Tu nombre o apodo (ej. Diego, Josefina)"><button class="btn prim" data-accion="guardarUs">Guardar</button></div>
     <h3 style="margin-top:22px">Valor UF del día</h3><div class="hint">Para ver montos en pesos (sii.cl o bancentral.cl).</div><div class="fila"><input id="aUF" class="btn" style="flex:1" value="${P.uf ?? ''}" placeholder="Ej. 39.500,12"><button class="btn prim" data-accion="guardarUF">Guardar</button></div></div>
   <div class="card"><h3>Plazos de referencia de documentos</h3><div class="hint">Días desde la emisión para avisar que un antecedente hay que renovarlo. Ajústalos a lo que pida el SERVIU.</div>
     <div style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));display:grid;gap:8px;margin-top:8px">${Object.entries(vigencia()).map(([k, v]) => `<label class="mini">${esc(ANT.TIPOS[k])}<input class="btn" style="width:100%" type="number" data-vig="${k}" value="${v}"></label>`).join('')}</div>
@@ -3865,9 +3865,9 @@ VISTAS.formularios = async el => {
   el.innerHTML = `<div class="layout-form" style="grid-template-columns:300px minmax(0,1fr)"><div>
     <div class="card" style="margin-bottom:16px"><h3>Formularios PDF</h3><div class="drop" id="dropPdf" style="padding:16px"><input type="file" accept=".pdf" class="oculto" id="pdfIn">${ic('cargar')}<b style="font-size:14px">Arrastra un formulario PDF</b><span>Ej. 1 - Solicitud Permiso Edificación.pdf</span></div>
       <div style="margin-top:12px">${T.map(x => `<div class="plantilla ${x.nombre === ST.formSel ? 'on' : ''}" data-accion="fmSel" data-n="${esc(x.nombre)}"><div class="ic" style="background:#c0392b">PDF</div><div style="min-width:0;flex:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.nombre)}</b><span class="mini">${(x.campos || []).filter(c => c.fuente || c.tipo === 'firma').length} datos marcados</span></div></div>`).join('') || '<div class="muted">Aún no hay formularios.</div>'}</div></div>
-    ${t ? `<div class="card"><h3>Cómo se marca</h3><ol class="mini" style="padding-left:18px;line-height:1.7"><li>Si el PDF tiene casillas propias (recuadros azules), haz clic en una y elige el dato.</li><li>Si no, usa <b>+ Texto</b> y haz clic donde va el dato.</li><li><b>+ Firma</b>: clic donde va la firma (postulante, arquitecto…).</li><li>Elige una familia arriba para ver cómo queda.</li><li><b>Revisar y exportar</b>: te muestro los datos vacíos antes de sacar los PDF.</li></ol></div>` : ''}</div>
+    ${t ? `<div class="card"><h3>Cómo se marca</h3><ol class="mini" style="padding-left:18px;line-height:1.7"><li>Si el PDF tiene casillas propias (recuadros azules), haz clic en una y elige el dato.</li><li>Si no, usa <b>+ Texto</b> y haz clic donde va el dato.</li><li><b>+ Firma</b>: clic donde va la firma; sale la del profesional técnico (DO) y se puede cambiar.</li><li><b>+ Imagen</b>: clic donde va el croquis; sale el mapa satelital del terreno o la imagen que subas por familia.</li><li>Elige una familia arriba para ver cómo queda.</li><li><b>Revisar y exportar</b>: te muestro los datos vacíos antes de sacar los PDF.</li></ol></div>` : ''}</div>
   <div>${t ? `<div class="card" style="margin-bottom:12px"><h3>${esc(t.nombre)}<span class="esp"></span><button class="btn chico peligro" data-accion="fmBorrar">Quitar</button></h3>
-      <div class="fila"><div class="seg"><button class="btn chico ${ST.fmModo === 'sel' || !ST.fmModo ? 'prim' : ''}" data-accion="fmModo" data-m="sel">Seleccionar</button><button class="btn chico ${ST.fmModo === 'texto' ? 'prim' : ''}" data-accion="fmModo" data-m="texto">+ Texto</button><button class="btn chico ${ST.fmModo === 'firma' ? 'prim' : ''}" data-accion="fmModo" data-m="firma">+ Firma</button><button class="btn chico ${ST.fmModo === 'x' ? 'prim' : ''}" data-accion="fmModo" data-m="x">+ Marca X</button></div>
+      <div class="fila"><div class="seg"><button class="btn chico ${ST.fmModo === 'sel' || !ST.fmModo ? 'prim' : ''}" data-accion="fmModo" data-m="sel">Seleccionar</button><button class="btn chico ${ST.fmModo === 'texto' ? 'prim' : ''}" data-accion="fmModo" data-m="texto">+ Texto</button><button class="btn chico ${ST.fmModo === 'firma' ? 'prim' : ''}" data-accion="fmModo" data-m="firma">+ Firma</button><button class="btn chico ${ST.fmModo === 'x' ? 'prim' : ''}" data-accion="fmModo" data-m="x">+ Marca X</button><button class="btn chico ${ST.fmModo === 'imagen' ? 'prim' : ''}" data-accion="fmModo" data-m="imagen" title="Mapa satelital del terreno o una imagen por familia (croquis del KMZ)">+ Imagen</button></div>
         <div id="fmBus" style="flex:1 1 200px;min-width:0"></div><button class="btn prim" style="flex-shrink:0" data-accion="fmRevisar">${ic('check')}Revisar y exportar…</button></div>
       <div class="mini" id="fmFam" style="margin-top:6px">${ST.fmP && porId(ST.fmP) ? 'Vista previa: ' + esc(C.nombre(porId(ST.fmP))) : 'Elige una familia para ver la vista previa con sus datos.'}</div></div>
     <div id="fmPaginas" class="fm-paginas"><div class="muted" style="padding:20px">Cargando PDF…</div></div>` : '<div class="card vacio-grande">Arrastra un formulario PDF para empezar.</div>'}</div></div>`;
@@ -3903,10 +3903,10 @@ async function pintarPaginasForm(t) {
     const capa = document.createElement('div'); capa.className = 'fm-capa'; w.appendChild(capa);
     t.campos.forEach((c, i) => { if (c.page !== n) return; let r;
       if (c.rect) { const q = vp.convertToViewportRectangle(c.rect); r = { l: Math.min(q[0], q[2]), t: Math.min(q[1], q[3]), w: Math.abs(q[2] - q[0]), h: Math.abs(q[3] - q[1]) }; }
-      else { const [x, y] = vp.convertToViewportPoint(c.x, c.y); const W = (c.w || 120) * 1.35, H = c.tipo === 'firma' ? (c.h || 45) * 1.35 : (c.size || 9) * 1.35 * 1.25; r = { l: x, t: y - H, w: c.tipo === 'texto' ? Math.max(40, W) : W, h: H }; }
+      else { const [x, y] = vp.convertToViewportPoint(c.x, c.y); const W = (c.w || 120) * 1.35, H = (c.tipo === 'firma' || c.tipo === 'imagen') ? (c.h || 45) * 1.35 : (c.size || 9) * 1.35 * 1.25; r = { l: x, t: y - H, w: c.tipo === 'texto' ? Math.max(40, W) : W, h: H }; }
       const b = document.createElement('div'); b.className = 'fm-box ' + c.tipo + (c.fuente || c.tipo === 'firma' || c.tipo === 'x' ? ' ok' : ''); b.dataset.i = i; Object.assign(b.style, { left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px' });
-      let lbl = c.tipo === 'firma' ? 'Firma ' + (ROLES_FIRMA.find(x => x[0] === c.quien) || ['', 'postulante'])[1] : c.tipo === 'x' ? 'X' : (c.fuente ? (c.fuente.startsWith('=') ? '“' + c.fuente.slice(1) + '”' : '«' + c.fuente + '»') : (c.tipo.startsWith('acro') ? c.nombreCampo : ''));
-      if (reg) { if (c.tipo === 'firma') { const f = firmaDe(c.quien === 'postulante' ? 'p:' + ST.fmP : c.quien); lbl = f ? `<img src="${f.url}">` : '<span class="falta">sin firma</span>'; } else if (c.tipo === 'acrocheck') lbl = marcaCheck(c, reg) ? '✓' : ''; else if (c.tipo === 'x') lbl = 'X'; else { const v = valorItem(c, reg); lbl = v ? esc(v) : (c.fuente ? '<span class="falta">vacío</span>' : ''); } b.classList.add('prev'); b.innerHTML = lbl; if (c.size && c.tipo !== 'firma') b.style.fontSize = c.size * 1.35 + 'px'; }
+      let lbl = c.tipo === 'imagen' ? (c.fuente === 'archivo' ? 'Imagen de la familia' : 'Mapa satelital del terreno') : c.tipo === 'firma' ? 'Firma ' + (ROLES_FIRMA.find(x => x[0] === c.quien) || ['', 'postulante'])[1] : c.tipo === 'x' ? 'X' : (c.fuente ? (c.fuente.startsWith('=') ? '“' + c.fuente.slice(1) + '”' : '«' + c.fuente + '»') : (c.tipo.startsWith('acro') ? c.nombreCampo : ''));
+      if (reg) { if (c.tipo === 'imagen') { } else if (c.tipo === 'firma') { const f = firmaDe(c.quien === 'postulante' ? 'p:' + ST.fmP : c.quien); lbl = f ? `<img src="${f.url}">` : '<span class="falta">sin firma</span>'; } else if (c.tipo === 'acrocheck') lbl = marcaCheck(c, reg) ? '✓' : ''; else if (c.tipo === 'x') lbl = 'X'; else { const v = valorItem(c, reg); lbl = v ? esc(v) : (c.fuente ? '<span class="falta">vacío</span>' : ''); } b.classList.add('prev'); b.innerHTML = lbl; if (c.size && c.tipo !== 'firma') b.style.fontSize = c.size * 1.35 + 'px'; }
       else b.innerHTML = esc(lbl).replace(/&lt;img[\s\S]*$/, '');
       capa.appendChild(b); });
     capa.addEventListener('mousedown', e => { const box = e.target.closest('.fm-box'); const modo = ST.fmModo || 'sel';
@@ -3918,21 +3918,21 @@ async function pintarPaginasForm(t) {
         document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); e.preventDefault(); return; }
       if (modo === 'sel') return;
       const rc = capa.getBoundingClientRect(); const [px, py] = vp.convertToPdfPoint(e.clientX - rc.left, e.clientY - rc.top);
-      const it = modo === 'firma' ? { tipo: 'firma', quien: 'postulante', page: n, x: px, y: py - 45, w: 120, h: 45 } : modo === 'x' ? { tipo: 'x', page: n, x: px, y: py - 4, size: 11 } : { tipo: 'texto', page: n, x: px, y: py - 3, size: 9, fuente: '', w: 140 };
+      const it = modo === 'imagen' ? { tipo: 'imagen', fuente: 'mapa', page: n, x: px, y: py - 150, w: 220, h: 150 } : modo === 'firma' ? { tipo: 'firma', quien: 'tecnico', page: n, x: px, y: py - 45, w: 120, h: 45 } : modo === 'x' ? { tipo: 'x', page: n, x: px, y: py - 4, size: 11 } : { tipo: 'texto', page: n, x: px, y: py - 3, size: 9, fuente: '', w: 140 };
       t.campos.push(it); t.fecha = ahoraISO(); guardar(); ST.fmModo = 'sel'; editarItemForm(t, t.campos.length - 1, true); });
   }
 }
 function editarItemForm(t, i, nuevo) {
   window._fmFact = /factib/i.test(t.nombre || ''); const it = t.campos[i]; const campos = camposForm(); const fijo = it.fuente && it.fuente.startsWith('=');
-  const src = it.tipo === 'firma' ? `<label class="mini">Firma de<select id="fiQ" class="btn" style="width:100%">${[['postulante', 'Postulante'], ...ROLES_FIRMA].map(([k, n]) => `<option value="${k}" ${it.quien === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><div class="fila"><label class="mini">Ancho<input id="fiW" class="btn" style="width:80px" value="${it.w}"></label><label class="mini">Alto<input id="fiH" class="btn" style="width:80px" value="${it.h}"></label></div>`
+  const src = it.tipo === 'imagen' ? fmSrcImagen(it) : it.tipo === 'firma' ? `<label class="mini">Firma de<select id="fiQ" class="btn" style="width:100%">${[['postulante', 'Postulante'], ...ROLES_FIRMA].map(([k, n]) => `<option value="${k}" ${it.quien === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><div class="fila"><label class="mini">Ancho<input id="fiW" class="btn" style="width:80px" value="${it.w}"></label><label class="mini">Alto<input id="fiH" class="btn" style="width:80px" value="${it.h}"></label></div>`
     : it.tipo === 'x' ? '<div class="hint">Marca una X fija (por ejemplo en “Obra nueva”).</div>'
     : it.tipo === 'acrocheck' ? `<label class="mini">Marcar esta casilla<select id="fiF" class="btn" style="width:100%"><option value="">No marcar</option><option value="=✓" ${it.fuente === '=✓' ? 'selected' : ''}>Siempre</option>${campos.map(c => `<option ${it.fuente === c ? 'selected' : ''} value="${esc(c)}">Si tiene dato: ${esc(c)}</option>`).join('')}</select></label>`
     : `<label class="mini">Dato de la base<select id="fiF" class="btn" style="width:100%"><option value="">— elige —</option><option value="=" ${fijo ? 'selected' : ''}>Texto fijo…</option>${campos.map(c => `<option ${it.fuente === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><input id="fiT" class="btn ${fijo ? '' : 'oculto'}" style="width:100%;margin-top:6px" placeholder="Texto fijo" value="${esc(fijo ? it.fuente.slice(1) : '')}">
       <div class="fila"><label class="mini">Tamaño letra<input id="fiS" class="btn" style="width:70px" value="${it.size || 9}"></label>${it.tipo === 'texto' ? `<label class="mini">Ancho máx.<input id="fiW" class="btn" style="width:80px" value="${it.w || 140}"></label>` : ''}</div>`;
-  modal(`<h3>${it.tipo.startsWith('acro') ? 'Casilla del PDF: ' + esc(it.nombreCampo) : it.tipo === 'firma' ? 'Firma' : it.tipo === 'x' ? 'Marca X' : 'Texto'}</h3>${src}
+  modal(`<h3>${it.tipo.startsWith('acro') ? 'Casilla del PDF: ' + esc(it.nombreCampo) : it.tipo === 'imagen' ? 'Imagen' : it.tipo === 'firma' ? 'Firma' : it.tipo === 'x' ? 'Marca X' : 'Texto'}</h3>${src}
     <div class="pie">${it.tipo.startsWith('acro') ? '' : '<button class="btn peligro" id="fiDel">Quitar</button>'}<span class="esp"></span><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="fiOk">Listo</button></div>`, (m, cerrar) => {
     const sf = $('#fiF', m), ft = $('#fiT', m); if (sf && ft) sf.onchange = () => ft.classList.toggle('oculto', sf.value !== '=');
-    $('#fiOk', m).onclick = () => { if (it.tipo === 'firma') { it.quien = $('#fiQ', m).value; it.w = +$('#fiW', m).value || 120; it.h = +$('#fiH', m).value || 45; }
+    $('#fiOk', m).onclick = () => { if (it.tipo === 'imagen') { it.fuente = $('#fiImg', m).value; it.w = +$('#fiW', m).value || 220; it.h = +$('#fiH', m).value || 150; } else if (it.tipo === 'firma') { it.quien = $('#fiQ', m).value; it.w = +$('#fiW', m).value || 120; it.h = +$('#fiH', m).value || 45; }
       else if (it.tipo !== 'x') { it.fuente = sf.value === '=' ? '=' + (ft.value || '') : sf.value; const s = $('#fiS', m); if (s) it.size = +s.value || 9; const w = $('#fiW', m); if (w) it.w = +w.value || 140; }
       t.fecha = ahoraISO(); guardar(); cerrar(); ir('formularios'); };
     const del = $('#fiDel', m); if (del) del.onclick = () => { t.campos.splice(i, 1); t.fecha = ahoraISO(); guardar(); cerrar(); ir('formularios'); };
@@ -3967,6 +3967,7 @@ async function llenarPDF(t, bytes, p, plano) {
     if (c.tipo === 'acrocheck' && form && c.fuente) { try { const fld = form.getCheckBox(c.nombreCampo); marcaCheck(c, reg) ? fld.check() : fld.uncheck(); } catch (e) { } continue; }
     if (c.tipo === 'texto') { let v = winAnsi(valorItem(c, reg)); if (c.tapar) pg.drawRectangle({ x: c.x - 2, y: c.y - 3, width: (c.w || 120) + 4, height: (c.size || 9) + 6, color: PL.rgb(1, 1, 1) }); if (!v) continue; let s = c.size || 9; while (c.w && s > 5 && font.widthOfTextAtSize(v, s) > c.w) s -= 0.5; pg.drawText(v, { x: c.x, y: c.y, size: s, font }); continue; }
     if (c.tipo === 'x') { pg.drawText('X', { x: c.x, y: c.y, size: c.size || 11, font }); continue; }
+    if (c.tipo === 'imagen') { try { const b = await fmImagenBytes(c, p); if (b) { const d = dimsImg(b); const img = d.png ? await doc.embedPng(b) : await doc.embedJpg(b); const k = Math.min(c.w / img.width, c.h / img.height); pg.drawImage(img, { x: c.x + (c.w - img.width * k) / 2, y: c.y + (c.h - img.height * k) / 2, width: img.width * k, height: img.height * k }); } } catch (e) { console.warn('imagen', e); } continue; }
     if (c.tipo === 'firma') { const f = firmaDe(c.quien === 'postulante' ? 'p:' + p.id : c.quien); if (!f) continue; const b = dataURLBytes(f.url); const d = dimsImg(b);
       const img = d.png ? await doc.embedPng(b) : await doc.embedJpg(b); const k = Math.min(c.w / img.width, c.h / img.height); pg.drawImage(img, { x: c.x + (c.w - img.width * k) / 2, y: c.y, width: img.width * k, height: img.height * k }); }
   }
@@ -4409,7 +4410,7 @@ JUNTAR_EXTRA.push((out, rem) => { out.presencia = juntarMapa(out.presencia, rem.
 const claveUs = () => C.norm(ST.usuario || '').replace(/\W+/g, '_');
 async function pedirPerfil(forzar) { const emo = (await idb.get('emoji')) || ''; ST.emoji = emo;
   if (ST.usuario && emo && !forzar) return;
-  modal(`<h3>Identifícate</h3><div class="hint">Así el equipo ve quién está trabajando y en qué. No hay clave.</div><input id="pfNom" class="btn" style="width:100%;text-align:left;font-size:16px" placeholder="Tu nombre o apodo (ej. Tata, Titín)" value="${esc(ST.usuario || '')}">
+  modal(`<h3>Identifícate</h3><div class="hint">Así el equipo ve quién está trabajando y en qué. No hay clave.</div><input id="pfNom" class="btn" style="width:100%;text-align:left;font-size:16px" placeholder="Tu nombre o apodo (ej. Diego, Josefina)" value="${esc(ST.usuario || '')}">
     <div class="emojis">${EMOJIS.map(e => `<button class="emo ${e === emo ? 'on' : ''}" data-emo="${e}">${e}</button>`).join('')}</div><div class="pie"><button class="btn prim" id="pfOk">Entrar</button></div>`, (m, cerrar) => {
     let sel = emo || EMOJIS[Math.floor(Math.random() * EMOJIS.length)]; $$('[data-emo]', m).forEach(b => { b.classList.toggle('on', b.dataset.emo === sel); b.onclick = () => { sel = b.dataset.emo; $$('[data-emo]', m).forEach(x => x.classList.toggle('on', x === b)); }; });
     const ok = async () => { const n = $('#pfNom', m).value.trim(); if (!n) return toast('Escribe tu nombre'); ST.usuario = n; ST.emoji = sel; await idb.set('usuario', n); await idb.set('emoji', sel); cerrar(); latido(true); ir(ST.vista, ST.sel); };
@@ -6231,19 +6232,276 @@ VISTAS.biblio = (orig => async el => { await orig(el); if (!hayNube()) return;
   const n = k => (DB.plantillas || []).filter(t => t.depto === k).length;
   el.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-bottom:14px"><h3>Formatos por departamento</h3><div class="mini" style="margin-bottom:8px">Carga de una vez todos los formatos Word con campos de un departamento a la Correspondencia. Después, en Correspondencia, “Exportar todo el departamento” arma los documentos de las familias marcadas en un .zip. Los planos los hace el equipo técnico.</div>
     <div class="fila" style="gap:8px;flex-wrap:wrap">${DEPTOS.map(([k, t]) => `<button class="btn chico" data-accion="bibCargarDepto" data-d="${k}" title="Lee la carpeta ${BIB_DEPTO[k]} de la biblioteca">${ic('cargar')}${t}<span class="mini" style="margin-left:6px">${n(k) ? n(k) + ' cargados' : 'cargar'}</span></button>`).join('')}</div></div>`); })(VISTAS.biblio);
-function bibLeeme(k, ts, ps, fallas) { const L = [`Documentos de ${deptoNom(k)} · ${ps.length} familias · ${new Date().toLocaleString('es-CL')}`, '', 'Armados por la página (revisar firmas y formato antes de enviar):', ...ts.map(t => '  - ' + t.nombre), ''];
-  if (fallas.length) L.push('No se pudieron armar:', ...fallas.map(f => '  - ' + f), '');
+// ---- versiones de una plantilla: se elige la que calza con los datos de la familia ----
+// solo datos que la base sabe; lo demás (CD, adosado, tipo de MT) no se adivina: van todas las versiones y el LEEME avisa
+const BIB_TOK = { RURAL: 'RURAL', URBANO: 'URBANO', APR: 'APR', RC: 'RC', '3D': '3D', FV: 'FV', TR: 'TR', D80: 'D80' };
+const bibCodigo = n => { const m = String(n).match(/^\s*(\d+(?:\.[\dA-Z]+)*)/i); return m ? m[1].replace(/\.$/, '').toUpperCase() : ''; };
+function bibTokens(nombre) { const sinCod = String(nombre).replace(/\.docx$/i, '').replace(/^\s*\d+(?:\.[\dA-Z]+)*\.?\s*-?\s*/i, ''); const u = C.norm(sinCod).toUpperCase(); const w = u.split(/[^A-Z0-9]+/).filter(Boolean); const t = new Set();
+  for (const x of w) if (BIB_TOK[x]) t.add(BIB_TOK[x]); if (/RECINTO COMPLEMENTARIO/.test(u.replace(/[^A-Z0-9]+/g, ' '))) t.add('RC');
+  if (/\+\s*60/.test(nombre)) t.add('MAS60'); if (/-\s*60/.test(sinCod) || /TIPO -60/i.test(nombre)) t.add('MENOS60'); return t; }
+function bibEdad(p) { const f = String(p['Fecha nacimiento'] || ''); const m = f.match(/(\d{4})-(\d{2})-(\d{2})/) || f.match(/(\d{2})[-/](\d{2})[-/](\d{4})/); if (!m) return null;
+  const [y, mo, d] = m[1].length === 4 ? [+m[1], +m[2], +m[3]] : [+m[3], +m[2], +m[1]]; const h = new Date(); let e = h.getFullYear() - y; if (h.getMonth() + 1 < mo || (h.getMonth() + 1 === mo && h.getDate() < d)) e--; return e; }
+function bibAtributos(p) { const a = new Set(); const pr = C.norm(p['Predio urbano / rural'] || '').toLowerCase(); a.add(/urban/.test(pr) ? 'URBANO' : 'RURAL');
+  if (/APR/i.test(p['Solución sanitaria'] || '')) a.add('APR'); if (C.si(p['Recinto complementario'])) a.add('RC'); if (p['Tipología'] === '3D') a.add('3D');
+  if (C.si(p['Fotovoltaico'])) a.add('FV'); if (+p['Transporte (UF)'] > 0) a.add('TR'); if (+p['Discapacidad (UF)'] === 80) a.add('D80'); if (C.si(p['Mejoramiento terreno'])) a.add('MT');
+  const e = bibEdad(p); if (e != null) a.add(e >= 60 ? 'MAS60' : 'MENOS60'); return a; }
+function bibElegir(ts, p) { const a = bibAtributos(p); const out = [], notas = []; const grupos = new Map();
+  for (const t of ts) { const k = bibCodigo(t.nombre) || t.nombre; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(t); }
+  for (const [k, g] of grupos) { const ok = g.filter(t => { const tk = bibTokens(t.nombre); if (/^3\.20/.test(k) && !a.has('MT')) return false; for (const x of tk) if (!a.has(x)) return false; return true; });
+    if (!ok.length) continue; const sc = t => bibTokens(t.nombre).size; const max = Math.max(...ok.map(sc)); const el = ok.filter(t => sc(t) === max); out.push(...el);
+    if (el.length > 1) notas.push(`${k}: van ${el.length} versiones (${el.map(t => t.nombre.replace(/\.docx$/i, '')).join(' · ')}); deja solo la que corresponde`);
+    else if (g.length > 1) notas.push(`${k}: se eligió “${el[0].nombre.replace(/\.docx$/i, '')}” de ${g.length} versiones`); }
+  if (!(p['Predio urbano / rural'] || '')) notas.push('Predio urbano o rural sin dato: se usó rural'); return { ts: out, notas }; }
+// ---- PDF fijos del departamento (se adjuntan tal cual, una sola vez en _COMUNES) ----
+const BIB_PDF_DIRS = { tecnico: ['TECNICO', 'TECNICO/Documentos tipo/doc tipos actualizados', 'TECNICO/Documentos tipo'], economico: ['ECONOMICO'], legal: ['LEGAL/Documentos tipo'], social: ['SOCIAL'], administrativo: [] };
+const BIB_COMUNAS = ['Chaitén', 'Futaleufú', 'Palena', 'Hualaihué', 'Puqueldón', 'Lemuy', 'Queilen', 'Quellón', 'Chonchi', 'Castro', 'Dalcahue', 'Ancud', 'Quemchi', 'Curaco de Vélez', 'Quinchao', 'Puqueldon'];
+const bibNormN = n => C.norm(n).toLowerCase().replace(/[^a-z0-9]+/g, '');
+async function bibPdfDepto(k, ps) { const out = [], claves = new Set(); const cs = new Set(ps.map(p => bibNormN(p.Comuna || ''))); const hay3D = ps.some(p => p['Tipología'] === '3D');
+  for (const d of BIB_PDF_DIRS[k] || []) { let L; try { L = await spListar(BIB_RAIZ() + '/' + d); } catch (e) { continue; } const deEste = new Set();
+    for (const x of L) { if (x.folder || !/\.pdf$/i.test(x.name) || /copia/i.test(x.name)) continue; const cod = bibCodigo(x.name); const resto = x.name.replace(/\.pdf$/i, '').replace(/^\s*\d+(?:\.[\dA-Z]+)*\.?/i, '');
+      if (!cod || !/[a-záéíóúñ]/i.test(resto)) continue; const nn = bibNormN(x.name); const com = BIB_COMUNAS.find(c => nn.includes(bibNormN(c))) || ''; if (com && !cs.has(bibNormN(com))) continue;
+      const es3D = /3-?d\b/i.test(resto); if (es3D && !hay3D) continue; const clave = cod + '|' + bibNormN(com) + '|' + es3D;
+      if (claves.has(clave) && !deEste.has(clave)) continue; deEste.add(clave); out.push({ ruta: BIB_RAIZ() + '/' + d + '/' + x.name, nombre: x.name, comuna: com }); }
+    deEste.forEach(c => claves.add(c)); }
+  return out; }
+function bibLeeme(k, ps, porFam, pdfs, fallas) { const L = [`Documentos de ${deptoNom(k)} · ${ps.length} familia${ps.length > 1 ? 's' : ''} · ${new Date().toLocaleString('es-CL')}`, '', 'Revisar firmas y formato de cada Word antes de enviar.', ''];
+  for (const { p, r } of porFam) { L.push(`${C.nombre(p)} (${p.Expediente || 'sin expediente'}): ${r.ts.length} documentos armados`); for (const n of r.notas) L.push('  - ' + n); }
+  L.push(''); if (pdfs.length) L.push(`PDF fijos en _COMUNES (copiar a la carpeta de cada familia): ${pdfs.length}`, ...pdfs.map(x => '  - ' + (x.comuna ? x.comuna + '/' : '') + x.nombre), '');
+  if (fallas.length) L.push('No se pudieron armar o bajar:', ...fallas.map(f => '  - ' + f), '');
   L.push('Checklist del departamento y de dónde sale cada documento:', ...(BIB_CHECK[k] || []).map(([d, o]) => `  - ${d}: ${o}`), '', 'Los antecedentes del postulante, los externos y los planos del equipo técnico se agregan a la carpeta de cada postulante. Con todo listo se copian a las carpetas del SERVIU.');
   return L.join('\r\n'); }
-ACC.genDepto = async () => { const k = ST.deptoCorreo; if (!k) return toast('Elige primero un departamento'); const ps = selCorreo(); if (!ps.length) return toast('Marca al menos una persona');
-  const ts = (DB.plantillas || []).filter(t => t.depto === k); if (!ts.length) return toast(`${deptoNom(k)} no tiene plantillas: cárgalas desde la Biblioteca`);
-  const blob = await conEspera(`Armando ${ts.length} documentos para ${ps.length} familia${ps.length > 1 ? 's' : ''}…`, async () => { const z = new JSZip(); const fallas = [];
-    for (const t of ts) { await asegurarPlantilla(t); let b = null; try { b = await idb.get(t.key); } catch (e) { } if (!b) { fallas.push(t.nombre + ' (no se pudo bajar)'); continue; } const buf = await b.arrayBuffer();
-      for (const p of ps) { const dir = `${p.Expediente || 'Sin expediente'} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()}/${deptoNom(k).toUpperCase()}`;
-        try { z.file(`${dir}/${t.nombre}`, await docxCombinado(buf, [C.combinar(p, P)])); } catch (e) { fallas.push(`${t.nombre} · ${C.nombre(p)} (${e.message})`); } } }
-    z.file('0 - LEEME ' + deptoNom(k) + '.txt', bibLeeme(k, ts, ps, fallas)); return z.generateAsync({ type: 'blob', compression: 'DEFLATE' }); });
-  if (blob) { descargar(blob, `${deptoNom(k)} - ${ps.length} familia${ps.length > 1 ? 's' : ''}.zip`); toast('Listo: revisa el LEEME del .zip con lo que falta por departamento'); } };
+async function bibArmarDepto(k, ps, conPdf) { const ts = (DB.plantillas || []).filter(t => t.depto === k); const arch = []; const fallas = []; const bufs = new Map(); const porFam = [];
+  for (const p of ps) { const r = bibElegir(ts, p); porFam.push({ p, r }); const dir = `${p.Expediente || 'Sin expediente'} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()}/${deptoNom(k).toUpperCase()}`;
+    for (const t of r.ts) { if (!bufs.has(t.nombre)) { await asegurarPlantilla(t); let b = null; try { b = await idb.get(t.key); } catch (e) { } bufs.set(t.nombre, b ? await b.arrayBuffer() : null); }
+      const buf = bufs.get(t.nombre); if (!buf) { fallas.push(t.nombre + ' (no se pudo bajar)'); continue; }
+      try { arch.push([`${dir}/${t.nombre}`, await docxCombinado(buf, [C.combinar(p, P)])]); } catch (e) { fallas.push(`${t.nombre} · ${C.nombre(p)} (${e.message})`); } } }
+  let pdfs = []; if (conPdf && hayNube()) { pdfs = await bibPdfDepto(k, ps);
+    for (const x of pdfs) { try { arch.push([`_COMUNES ${deptoNom(k).toUpperCase()}/${x.comuna ? x.comuna + '/' : ''}${x.nombre}`, new Blob([await spBajar(x.ruta)], { type: 'application/pdf' })]); } catch (e) { fallas.push(x.nombre + ' (PDF no se pudo bajar)'); } } }
+  arch.push(['0 - LEEME ' + deptoNom(k) + '.txt', new Blob([bibLeeme(k, ps, porFam, pdfs, fallas)], { type: 'text/plain' })]); return arch; }
+const bibListo = () => { const k = ST.deptoCorreo; if (!k) { toast('Elige primero un departamento'); return null; } const ps = selCorreo(); if (!ps.length) { toast('Marca al menos una persona'); return null; }
+  if (!(DB.plantillas || []).some(t => t.depto === k) && !(BIB_PDF_DIRS[k] || []).length) { toast(`${deptoNom(k)} no tiene plantillas: cárgalas desde la Biblioteca`); return null; }
+  return { k, ps, conPdf: !!(document.getElementById('bibConPdf') || { checked: true }).checked }; };
+ACC.genDepto = async () => { const o = bibListo(); if (!o) return; const { k, ps } = o;
+  const blob = await conEspera(`Armando los documentos de ${deptoNom(k)} para ${ps.length} familia${ps.length > 1 ? 's' : ''}…`, async () => { const z = new JSZip(); for (const [r, b] of await bibArmarDepto(k, ps, o.conPdf)) z.file(r, b); return z.generateAsync({ type: 'blob', compression: 'DEFLATE' }); });
+  if (blob) { descargar(blob, `${deptoNom(k)} - ${ps.length} familia${ps.length > 1 ? 's' : ''}.zip`); toast('Listo: el LEEME dice qué versión se eligió y qué falta'); } };
+// guardar eligiendo la carpeta (Edge o Chrome): se elige la carpeta (por ejemplo la del expediente en OneDrive/SharePoint) y se crean las subcarpetas por familia
+ACC.guardarDepto = async () => { const o = bibListo(); if (!o) return; let dir; try { dir = await elegirCarpetaSalida('depto'); } catch (e) { return; } if (!dir) return; const { k, ps } = o;
+  const n = await conEspera(`Guardando los documentos de ${deptoNom(k)} en la carpeta elegida…`, async () => { let c = 0;
+    for (const [r, b] of await bibArmarDepto(k, ps, o.conPdf)) { const partes = r.split('/'); let d = dir; for (const x of partes.slice(0, -1)) d = await d.getDirectoryHandle(x.replace(/[\\:*?"<>|]/g, '-'), { create: true }); await escribirEnCarpeta(d, partes[partes.length - 1], b); c++; } return c; });
+  if (n) toast(`${n} archivos guardados en “${dir.name}” (si ya existía un archivo, el nuevo queda con (2))`); };
 VISTAS.correo = (orig => async el => { await orig(el); const z = el.querySelector('[data-accion="genZip"]'); if (!z || el.querySelector('[data-accion="genDepto"]')) return;
-  z.insertAdjacentHTML('afterend', `<button class="btn" data-accion="genDepto" title="Todas las plantillas del departamento elegido, para las familias marcadas, en un .zip">${ic('carpeta')}Exportar todo el departamento (.zip)</button>`); })(VISTAS.correo);
+  z.insertAdjacentHTML('afterend', `<button class="btn" data-accion="genDepto" title="Las plantillas del departamento elegido (en la versión que calza con cada familia) y sus PDF fijos, en un .zip">${ic('carpeta')}Exportar todo el departamento (.zip)</button><button class="btn" data-accion="guardarDepto" title="Elige la carpeta donde quedan (por ejemplo la del expediente) y se crean las subcarpetas por familia">${ic('carpeta')}Guardar en carpeta…</button><label class="mini" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px" title="Agrega los PDF fijos del departamento (memorias, fichas, certificados) una sola vez"><input type="checkbox" id="bibConPdf" checked>con PDF fijos</label>`); })(VISTAS.correo);
+</script>
+<script>
+// ======================= FIRMAS EN PLANTILLAS 21-12 =======================
+// Al generar cada Word: (1) se quitan las firmas de postulantes anteriores que traen pegadas algunas plantillas,
+// (2) donde la línea es del Profesional Técnico EP / arquitecto / profesional competente va la firma DO de Diego Oyarzo
+// (no el timbre del representante legal), (3) el representante legal es siempre Fernando Adrián Silva Ampuero.
+// Las plantillas originales no se tocan: solo cambia el Word que sale.
+const FP_VIEJAS = new Set(['fe6c459dc1b6', 'a34a73041638', 'c6d139d0a0fb', '988da7b27bf4', 'f9f486385eeb', 'ca254a8fe393', 'd20486192ef8', '27f8af4e4223']);
+const FP_REPLEGAL = new Set(['a5438cafebb1', '17fa5470fc8a', '60835b053ff0', 'e6d00f569fd5', '8630aef4aad4', 'bf126261c776', 'f17438fbdaab', 'd570df3cfbb8', 'abacd6af4164', 'b606495f5f06', '48b3f975ba5c', '432b5bc7d52d', 'babe44091e9d', '47ee37b10831', 'e1d6ef3f86f4', '2bcc9c780f6b', '7f9eb8868c95', '477f77437ff2', '6f315357c118', '247007641a74', '6b3fc5839cee', 'd46ba2729c50', '9363b5a8a54a']);
+const FP_DO = { ruta: 'TECNICO/49 - Informe Mecanica de Suelo.docx', sha: 'df2432c0d69c' }; // de ahí se toma la firma DO (queda en SharePoint, no en la página)
+const FP_PHR2_FONDO = 'a21e78456def'; // fondo del PHR N°2 que trae impreso el nombre del representante anterior
+const FP_JOSE = /Jos[eé]\s+N[eé]stor\s+Paredes\s+[GQ]uilquiruca|Jos[eé]\s+Paredes\s+[GQ]uilquiruca/gi;
+const FP_FERNANDO = 'Fernando Adrián Silva Ampuero';
+async function fpSha(u8) { const h = await crypto.subtle.digest('SHA-256', u8); return [...new Uint8Array(h)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join(''); }
+const FP_LBL = /profesional\s+t[eé]cnico|arquitecto|proyectista|profesional\s+competente|representante\s+legal|entidad\s+de\s+gesti[oó]n|propietario|beneficiario|postulante|contratista|constructora/gi;
+const fpRolDe = t => /representante|entidad/i.test(t) ? 'rl' : /propiet|benefic|postul/i.test(t) ? 'prop' : /contrat|construct/i.test(t) ? 'con' : 'ep';
+const fpTexto = x => x.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, ' ').replace(/<wp:posOffset>[^<]*<\/wp:posOffset>|<wp14:pct\w+>[^<]*<\/wp14:pct\w+>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+// a cada firma se le asigna la línea que tiene debajo: firmas seguidas (p. ej. EGR y profesional técnico lado a lado) toman las líneas en el mismo orden
+function fpRoles(xml, dibujos) { const limpio = xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, m => ' '.repeat(m.length)); const roles = new Array(dibujos.length).fill('');
+  let k = 0; while (k < dibujos.length) { let j = k; while (j + 1 < dibujos.length && (fpTexto(limpio.slice(dibujos[j].f, dibujos[j + 1].i)).match(/[a-záéíóúñ]/gi) || []).length < 30) j++;
+    const t = fpTexto(limpio.slice(dibujos[j].f, dibujos[j].f + 80000)).slice(0, 700); const lbl = []; let m; FP_LBL.lastIndex = 0;
+    while ((m = FP_LBL.exec(t))) { const r = fpRolDe(m[0]); if (lbl[lbl.length - 1] !== r) lbl.push(r); }
+    if (j === k && lbl.length >= 2) { const h = +((xml.slice(dibujos[k].i, dibujos[k].f).match(/<wp:positionH relativeFrom="(?:column|margin|character)">\s*<wp:posOffset>(-?\d+)/) || [])[1] || 0); roles[k] = h > 2700000 ? lbl[1] : lbl[0]; k++; continue; } // una sola firma con dos líneas debajo: la elige por el lado
+    for (let q = k; q <= j; q++) roles[q] = lbl[q - k] || ''; k = j + 1; }
+  return roles; }
+// cambia el nombre del representante anterior aunque Word lo haya partido en varios trozos
+function fpNombreRL(xml) {
+  return xml.replace(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, p => { const ts = [...p.matchAll(/(<w:t(?:\s[^>]*)?>)([^<]*)(<\/w:t>)/g)]; if (!ts.length) return p;
+    const full = ts.map(m => m[2]).join(''); FP_JOSE.lastIndex = 0; if (!FP_JOSE.test(full)) return p; FP_JOSE.lastIndex = 0;
+    const nuevo = full.replace(FP_JOSE, FP_FERNANDO); const L = ts.map(m => m[2].length); let k = 0, i = 0; const partes = [];
+    // reparte el texto nuevo: los primeros trozos conservan su largo, el último que tocaba el nombre se lleva la diferencia
+    const ini = full.search(FP_JOSE); let acum = 0, iFin = ts.length - 1; FP_JOSE.lastIndex = 0; const m0 = FP_JOSE.exec(full); const finNom = m0.index + m0[0].length;
+    for (let j = 0; j < ts.length; j++) { acum += L[j]; if (acum >= finNom) { iFin = j; break; } }
+    let pos = 0; for (let j = 0; j < ts.length; j++) { let len = L[j]; if (j === iFin) len += nuevo.length - full.length; partes.push(nuevo.slice(pos, pos + len)); pos += len; }
+    let out = '', last = 0; ts.forEach((m, j) => { out += p.slice(last, m.index) + m[1].replace(/^<w:t(?![^>]*xml:space)/, '<w:t xml:space="preserve"') + partes[j] + m[3]; last = m.index + m[0].length; });
+    return out + p.slice(last); });
+}
+let FP_DO_BYTES; // bytes de la firma DO (desde la carpeta de firmas de este PC o desde SharePoint)
+async function fpFirmaDO() { const f = (typeof firmaDe === 'function') && (firmaDe('tecnico') || firmaDe('arquitecto')); if (f) return dataURLBytes(f.url);
+  if (FP_DO_BYTES !== undefined) return FP_DO_BYTES; FP_DO_BYTES = null;
+  try { const c = await idb.get('fp_do'); if (c) return FP_DO_BYTES = new Uint8Array(await c.arrayBuffer()); } catch (e) { }
+  try { if (!hayNube()) return null; const z = await JSZip.loadAsync(await spBajar(BIB_RAIZ() + '/' + FP_DO.ruta));
+    for (const n of Object.keys(z.files).filter(n => /^word\/media\//.test(n))) { const b = await z.file(n).async('uint8array'); if (await fpSha(b) === FP_DO.sha) { FP_DO_BYTES = b; try { await idb.set('fp_do', new Blob([b])); } catch (e) { } break; } } } catch (e) { console.warn('firma DO', e); }
+  return FP_DO_BYTES; }
+async function fpFondoPHR2(b) { // tapa el nombre impreso en el fondo del PHR N°2 y escribe el del representante vigente
+  const url = URL.createObjectURL(new Blob([b], { type: 'image/png' })); try { const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); const k = cv.width / 1456;
+    g.fillStyle = '#e4e4e4'; g.fillRect(840 * k, 1562 * k, 575 * k, 28 * k); g.fillStyle = '#000'; g.font = `${Math.round(18 * k)}px Calibri, Carlito, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(FP_FERNANDO, 1122 * k, 1586 * k);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); return new Uint8Array(await blob.arrayBuffer()); } finally { URL.revokeObjectURL(url); } }
+const fpDims = b => { if (b[0] === 0x89) return { w: (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], h: (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23], ext: 'png' };
+  let i = 2; while (i < b.length) { if (b[i] !== 0xFF) { i++; continue; } const m = b[i + 1], L = (b[i + 2] << 8) | b[i + 3]; if (m >= 0xC0 && m <= 0xC3) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8], ext: 'jpeg' }; i += 2 + L; } return { w: 1, h: 1, ext: 'jpeg' }; };
+async function fpArreglarDocx(z, informe) { const R = informe || { quitadas: 0, ep: 0, nombre: 0, fondo: 0, sinDO: 0 };
+  const partes = Object.keys(z.files).filter(n => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n)); const shaDe = {};
+  for (const parte of partes) { let xml = await z.file(parte).async('string'); const antes = xml; const relsN = parte.replace(/^word\//, 'word/_rels/') + '.rels'; if (!z.file(relsN)) { const x2 = fpNombreRL(xml); if (x2 !== xml) { R.nombre++; z.file(parte, x2); } continue; }
+    let rels = await z.file(relsN).async('string'); const rm = Object.fromEntries([...rels.matchAll(/<Relationship\b[^>]*>/g)].map(m => [(m[0].match(/Id="([^"]+)"/) || [])[1], (m[0].match(/Target="([^"]+)"/) || [])[1]]));
+    const sha = async rid => { const t = rm[rid]; if (!t || /^https?:/.test(t)) return ''; const n = 'word/' + t.replace(/^\.\.\//, '').replace(/^\//, ''); if (shaDe[n] !== undefined) return shaDe[n]; const f = z.file(n); return shaDe[n] = f ? await fpSha(await f.async('uint8array')) : ''; };
+    const ops = [], dib = []; const re = /<w:drawing>[\s\S]*?<\/w:drawing>/g; let m;
+    while ((m = re.exec(xml))) { const rid = (m[0].match(/r:embed="([^"]+)"/) || [])[1]; if (!rid || !/<wp:anchor/.test(m[0])) { if (rid && (await sha(rid)) === FP_PHR2_FONDO) ops.push({ tipo: 'fondo', rid }); continue; } dib.push({ i: m.index, f: re.lastIndex, h: await sha(rid), rid }); }
+    const roles = fpRoles(xml, dib);
+    dib.forEach((d, q) => { if (FP_VIEJAS.has(d.h)) ops.push({ i: d.i, f: d.f, tipo: 'quitar' }); else if (FP_REPLEGAL.has(d.h) && roles[q] === 'ep') ops.push({ i: d.i, f: d.f, tipo: 'ep' }); else if (d.h === FP_PHR2_FONDO) ops.push({ tipo: 'fondo', rid: d.rid }); });
+    let nDO = 0, ridDO = null;
+    for (const o of ops.filter(o => o.i != null).reverse()) { let d = xml.slice(o.i, o.f);
+      if (o.tipo === 'quitar') { d = ''; R.quitadas++; }
+      else { const b = await fpFirmaDO(); if (!b) { d = ''; R.sinDO++; } else { if (!ridDO) { ridDO = 'rIdFirmaDO'; const dm = fpDims(b); const media = `media/firma_do_${Date.now() % 1e7}.${dm.ext}`; z.file('word/' + media, b); rels = rels.replace('</Relationships>', `<Relationship Id="${ridDO}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${media}"/></Relationships>`); }
+        const dm = fpDims(b); const cx = +(d.match(/<wp:extent cx="(\d+)"/) || [])[1] || 1500000, cy0 = +(d.match(/<wp:extent cx="\d+" cy="(\d+)"/) || [])[1] || 1500000; const cy = Math.min(cy0, Math.round(cx * dm.h / dm.w)); const cx2 = Math.round(cy * dm.w / dm.h);
+        d = d.replace(/r:embed="[^"]+"/, `r:embed="${ridDO}"`).replace(/(<wp:extent cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`).replace(/(<a:ext cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`); nDO++; R.ep++; } }
+      xml = xml.slice(0, o.i) + d + xml.slice(o.f); }
+    for (const o of ops.filter(o => o.tipo === 'fondo')) { const t = rm[o.rid]; const n = 'word/' + t.replace(/^\.\.\//, ''); try { if (typeof document !== 'undefined') { z.file(n, await fpFondoPHR2(await z.file(n).async('uint8array'))); R.fondo++; } } catch (e) { console.warn('fondo PHR2', e); } }
+    const x2 = fpNombreRL(xml); if (x2 !== xml) R.nombre++; xml = x2;
+    if (xml !== antes) z.file(parte, xml); if (ridDO) z.file(relsN, rels); }
+  return R; }
+if (typeof docxCombinado === 'function') docxCombinado = (orig => async (buf, regs) => { const blob = await orig(buf, regs);
+  try { const z = await JSZip.loadAsync(blob); const R = await fpArreglarDocx(z); if (!(R.quitadas || R.ep || R.nombre || R.fondo || R.sinDO)) return blob;
+    if (R.sinDO && typeof toast === 'function') toast('No encontré la firma DO: la línea del profesional técnico quedó en blanco (asígnala en Firmas → Profesional técnico)');
+    return await z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }); } catch (e) { console.warn('firmas plantillas', e); return blob; } })(docxCombinado);
+// Firmas de la oficina: según las reglas de Diego (21-12) se proponen solas si la carpeta de firmas las trae
+// representante legal = Fernando Silva · arquitecto y profesional técnico = firma DO · social = se elige
+const FP_SUGERIR = { representante: /fernando|silva\s*ampuero/i, arquitecto: /diego|oyarzo|(^|[^a-z])do([^a-z]|$)/i, tecnico: /diego|oyarzo|(^|[^a-z])do([^a-z]|$)/i, social: /constanza|luis/i };
+function fpSugerirOficina() { const c = cfgFirmas(); const L = firmasLista(); if (!L.length) return 0; let n = 0;
+  for (const [rol, re] of Object.entries(FP_SUGERIR)) { if (c.roles[rol]) continue; const f = L.find(x => re.test(x.nombre.split('/').pop()) && !/paredes|jos[eé]\s*n/i.test(x.nombre)); if (f) { c.roles[rol] = f.nombre; n++; } }
+  if (n) { c._mod = ahoraISO(); guardar(); } return n; }
+if (typeof VISTAS !== 'undefined' && VISTAS.firmas) VISTAS.firmas = (orig => async el => { await cargarFirmasLocales(); const n = fpSugerirOficina(); await orig(el);
+  const card = [...el.querySelectorAll('.card')].find(c => /Firmas de la oficina/.test(c.textContent)); if (!card) return;
+  card.insertAdjacentHTML('beforeend', `<div class="aviso" style="margin-top:8px">Quién firma: <b>Representante legal</b> Fernando Adrián Silva Ampuero · <b>Arquitecto, profesional EP y profesional técnico</b> firma DO · <b>Profesional social</b> se elige entre las dos del área social. El equipo técnico que dibuja no firma. Al generar cada Word la página saca las firmas de postulantes antiguos y pone la DO en la línea del profesional técnico.${n ? ` Se propusieron ${n} firmas por el nombre del archivo: revísalas.` : ''}</div>`); })(VISTAS.firmas);
+</script>
+<script>
+// ======================= ARREGLOS JOSEFINA 21-12: firmas de la oficina, formularios PDF, docs DOM y observaciones =======================
+// ---------- firmas: la DO de Diego para profesional técnico / arquitecto cuando el PC no tiene la carpeta de firmas ----------
+firmaDe = (orig => (quien, sugerir) => { const f = orig(quien, sugerir); if (f || !(quien === 'tecnico' || quien === 'arquitecto') || !FP_DO_BYTES) return f;
+  if (!FP_DO_BYTES._url) { let s = ''; for (const b of FP_DO_BYTES) s += String.fromCharCode(b); FP_DO_BYTES._url = 'data:image/' + fpDims(FP_DO_BYTES).ext + ';base64,' + btoa(s); }
+  return { nombre: 'Firma DO (desde SharePoint)', url: FP_DO_BYTES._url }; })(firmaDe);
+setTimeout(async () => { try { await cargarFirmasLocales(); fpSugerirOficina(); } catch (e) { } try { await fpFirmaDO(); } catch (e) { } }, 4000);
+
+// ---------- formularios PDF: datos del requirente (si no se llenaron en Solicitud de factibilidad, van los del arquitecto de la base) ----------
+regForm = (orig => p => { const r = orig(p); const A = P.arquitecto || {}; if (!r['Solicitante nombres'] && A.nombre) { const w = String(A.nombre).trim().split(/\s+/); const U = s => String(s || '').toUpperCase();
+    r['Solicitante nombres'] = U(w.slice(0, Math.max(1, w.length - 2)).join(' ')); r['Solicitante apellido paterno'] = U(w.length > 2 ? w[w.length - 2] : (w[1] || '')); r['Solicitante apellido materno'] = U(w.length > 2 ? w[w.length - 1] : ''); }
+  if (!r['Solicitante RUT'] && A.rut) r['Solicitante RUT'] = A.rut; return r; })(regForm);
+const FM_FALTA_REQ = () => { const S = cfgFact().solicitante || {}; return ['rut', 'nombres', 'ap', 'email', 'celular', 'direccion', 'comuna'].filter(k => !S[k]); };
+// ---------- imágenes en formularios: mapa satelital del terreno (como el croquis del KMZ) o una imagen subida por familia ----------
+function fmSrcImagen(it) { const p = ST.fmP && porId(ST.fmP);
+  return `<label class="mini">Imagen<select id="fiImg" class="btn" style="width:100%"><option value="mapa" ${it.fuente !== 'archivo' ? 'selected' : ''}>Mapa satelital del terreno (sale solo con las coordenadas del KMZ)</option><option value="archivo" ${it.fuente === 'archivo' ? 'selected' : ''}>Imagen que subo para cada familia (foto del KMZ, croquis)</option></select></label>
+    <div class="fila"><label class="mini">Ancho<input id="fiW" class="btn" style="width:80px" value="${it.w || 220}"></label><label class="mini">Alto<input id="fiH" class="btn" style="width:80px" value="${it.h || 150}"></label></div>
+    ${p ? `<label class="mini" style="display:block;margin-top:8px">Imagen de ${esc(C.nombre(p))} (si eliges “Imagen que subo”)<input type="file" accept="image/png,image/jpeg" id="fiImgF" class="btn" style="width:100%"></label>` : '<div class="hint">Para subir la imagen de una familia, elígela arriba primero.</div>'}
+    <div class="hint">La imagen subida queda guardada en este PC.</div>`; }
+document.addEventListener('change', async e => { if (e.target && e.target.id === 'fiImgF' && e.target.files[0] && ST.fmP) { await idb.set('fmimg_' + ST.fmP, e.target.files[0]); const s = document.getElementById('fiImg'); if (s) s.value = 'archivo'; toast('Imagen guardada para esta familia'); } });
+async function fmMapaSatelital(lat, lon, W, H) { const z = 17, n = 2 ** z; const xt = (lon + 180) / 360 * n, yt = (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#ddd'; g.fillRect(0, 0, W, H);
+  const px0 = xt * 256 - W / 2, py0 = yt * 256 - H / 2; const tareas = [];
+  for (let tx = Math.floor(px0 / 256); tx <= Math.floor((px0 + W) / 256); tx++) for (let ty = Math.floor(py0 / 256); ty <= Math.floor((py0 + H) / 256); ty++)
+    tareas.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { g.drawImage(im, tx * 256 - px0, ty * 256 - py0); ok(); }; im.onerror = () => ok(); im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`; }));
+  await Promise.all(tareas); const cx = W / 2, cy = H / 2; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, 12, 0, 7); g.stroke(); g.strokeStyle = '#e02020'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 12, 0, 7); g.stroke(); g.fillStyle = '#e02020'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(W - 34, 6, 28, 34); g.fillStyle = '#000'; g.font = 'bold 14px Arial'; g.textAlign = 'center'; g.fillText('N', W - 20, 22); g.beginPath(); g.moveTo(W - 20, 25); g.lineTo(W - 26, 37); g.lineTo(W - 14, 37); g.fill();
+  const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9)); return new Uint8Array(await b.arrayBuffer()); }
+async function fmImagenBytes(c, p) { if (c.fuente === 'archivo') { const f = await idb.get('fmimg_' + p.id); return f ? new Uint8Array(await f.arrayBuffer()) : null; }
+  if (!p.Latitud || !p.Longitud) return null; const k = 3; return fmMapaSatelital(+p.Latitud, +p.Longitud, Math.round((c.w || 220) * k), Math.round((c.h || 150) * k)); }
+// ---------- vista Formularios: avisos de requirente y de firmas ----------
+VISTAS.formularios = (orig => async el => { await orig(el); const t = formsLista().find(x => x.nombre === ST.formSel); if (!t) return; const cab = $('#fmFam') || el.querySelector('.card'); if (!cab) return; const avisos = [];
+  if (/factib/i.test(t.nombre) && FM_FALTA_REQ().length) avisos.push(`Faltan datos del requirente (${FM_FALTA_REQ().length}): complétalos una vez en <a href="#" data-ir="factib">Solicitud de factibilidad</a> y salen en todas las familias.`);
+  if ((t.campos || []).some(c => c.tipo === 'firma') && !firmasLista().length && !FP_DO_BYTES) avisos.push('Este PC no tiene las firmas: vincula la carpeta en <a href="#" data-ir="firmas">Firmas</a> para que “+ Firma” las ponga.');
+  if (avisos.length) cab.insertAdjacentHTML('afterend', `<div class="aviso amar" style="margin:0 0 12px">${avisos.join('<br>')}</div>`);
+  // llenado a mano: comuna y región con lista para elegir
+  if (!document.getElementById('dlComunas')) document.body.insertAdjacentHTML('beforeend', `<datalist id="dlComunas">${FM_COMUNAS.map(c => `<option value="${c}">`).join('')}</datalist><datalist id="dlRegiones">${FM_REGIONES.map(c => `<option value="${c}">`).join('')}</datalist>`);
+  $$('#fmPaginas .fm-box.fm-man').forEach(b => { const i = b.querySelector('input.fm-in'); if (!i) return; const n = C.norm(b.title || ''); if (/comuna/.test(n)) i.setAttribute('list', 'dlComunas'); else if (/region/.test(n)) i.setAttribute('list', 'dlRegiones'); });
+  const bar = $('.fm-mano-bar'); const p = ST.fmP && porId(ST.fmP);
+  if (bar && p && ST.fmMano && !(t.campos || []).some(c => /regi[oó]n/i.test(c.nombreCampo || ''))) { const V = valsMan(t, p.id);
+    bar.insertAdjacentHTML('beforeend', `<label class="mini" style="flex:1 1 100%">Región (esta hoja no trae casilla: se escribe al lado de la palabra “REGIÓN”)<input class="btn" id="fmRegion" list="dlRegiones" style="width:100%;text-align:left" value="${esc(V.__region || '')}" placeholder="${esc((C.exp(P, p.Expediente) || {}).region || 'De Los Lagos')}"></label>`);
+    $('#fmRegion').onchange = e => ponerMan(t, p.id, '__region', e.target.value); }
+})(VISTAS.formularios);
+const FM_COMUNAS = ['Chaitén', 'Futaleufú', 'Hualaihué', 'Palena', 'Puqueldón', 'Castro', 'Ancud', 'Chonchi', 'Curaco de Vélez', 'Dalcahue', 'Queilén', 'Quellón', 'Quemchi', 'Quinchao', 'Puerto Montt', 'Calbuco', 'Cochamó', 'Fresia', 'Frutillar', 'Los Muermos', 'Llanquihue', 'Maullín', 'Puerto Varas', 'Osorno', 'Puerto Octay', 'Purranque', 'Puyehue', 'Río Negro', 'San Juan de la Costa', 'San Pablo'];
+const FM_REGIONES = ['De Los Lagos', 'X Región de Los Lagos', 'De Aysén del General Carlos Ibáñez del Campo', 'De Los Ríos', 'De La Araucanía', 'Del Biobío', 'De Ñuble', 'Del Maule', "Del Libertador General Bernardo O'Higgins", 'Metropolitana de Santiago', 'De Valparaíso', 'De Coquimbo', 'De Atacama', 'De Antofagasta', 'De Tarapacá', 'De Arica y Parinacota', 'De Magallanes y de la Antártica Chilena'];
+// PDF del llenado a mano: además de las casillas, escribe la región junto a la palabra REGIÓN cuando la hoja no trae casilla
+ACC.fmManPDF = (orig => async () => { const t = formsLista().find(x => x.nombre === ST.formSel); const p = porId(ST.fmP); const reg = t && p && valsMan(t, p.id).__region; if (!reg) return orig();
+  const D0 = pdfForm; pdfForm = async tt => { const D = await D0(tt); if (tt !== t) return D; try { const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(D.bytes.slice ? D.bytes.slice(0) : D.bytes) }).promise; let pos = null;
+      for (let i = 1; i <= pdf.numPages && !pos; i++) { const tc = await (await pdf.getPage(i)).getTextContent(); const it = tc.items.find(x => /^\s*REGI[OÓ]N\s*:?\s*$/i.test(x.str || '')); if (it) pos = { page: i, x: it.transform[4] + it.width + 6, y: it.transform[5] }; }
+      if (pos) { const doc = await PL.PDFDocument.load(D.bytes, { ignoreEncryption: true }); const font = await doc.embedFont(PL.StandardFonts.Helvetica); doc.getPages()[pos.page - 1].drawText(winAnsi(reg), { x: pos.x, y: pos.y, size: 8, font }); return Object.assign({}, D, { bytes: await doc.save() }); } } catch (e) { console.warn('región', e); } return D; };
+  try { await orig(); } finally { pdfForm = D0; } })(ACC.fmManPDF);
+
+// ---------- observaciones: informes del SERVIU sin numerar ----------
+partirInforme = (orig => txt => { const a = orig(txt); if (a.length >= 2) return a;
+  const t = String(txt || '').replace(/\r/g, ''); const parrafos = /\n[ \t]*\n/.test(t); const trozos = parrafos ? t.split(/\n[ \t]*\n+/) : t.split('\n'); const out = []; let cur = null, seccion = '';
+  const INICIO = /^(se\s+(observa|solicita|debe|requiere|adjunta)|falta|faltan|adjunta|corregir|corrige|debe|deber[aá]n?|no\s+(se|cumple|adjunta|presenta|corresponde)|presenta|revisar|incorpora|acreditar|complementa|indica|aclara|actualiza|subsana|modifica|agrega|completa|reemplaza|ingresa|firma)/i;
+  for (const t0 of trozos) { const l = t0.replace(/\s+/g, ' ').trim(); if (!l) continue;
+    if (/^[A-ZÁÉÍÓÚÑ\s.:\d\-–()]{4,80}$/.test(l) && l === l.toUpperCase() && l.length < 80) { seccion = l; cur = null; continue; }
+    const vi = l.match(/^([a-zA-Z]|[ivxIVX]{1,4})[.)]\s+(.{8,})$/);
+    if (vi || parrafos || INICIO.test(l) || !cur) { cur = { num: vi ? vi[1] : '', texto: vi ? vi[2] : l, seccion }; out.push(cur); } else if (cur.texto.length < 1500) cur.texto += ' ' + l; }
+  return out.filter(x => x.texto.length >= 25 && !/^(p[aá]gina|serviu|informe|fecha|ord\.?|de:|a:|ant\.?|mat\.?)\b/i.test(x.texto)).map((x, i) => Object.assign(x, { num: x.num || String(i + 1) })); })(partirInforme);
+</script>
+<script>
+// ======================= TABLERO DE AVISOS 21-12: semáforo por postulante y documento, documentos que vencen y documentos que se repiten =======================
+// Usa las mismas fechas de Vencimientos y Legal (si se pone una fecha acá, se actualiza todo al tiro) y suma un estado a mano
+// por documento: falta, pedido, lo trae tarde (con fecha), recibido o no aplica.
+const AV_EXTRA = [{ k: 'cip', corto: 'CIP o ruralidad' }, { k: 'inh', corto: 'Inhabitabilidad' }, { k: 'nexp', corto: 'No expropiación' }, { k: 'contr', corto: 'Deuda contribuciones' }, { k: 'ced', corto: 'Cédula vigente' }, { k: 'aho', corto: 'Libreta de ahorro' }];
+const AV_DOCS = () => [...LEG, ...AV_EXTRA];
+// el mismo documento va en varias carpetas con otro número (según los check list de cada departamento)
+const DOC_COMUN = { dv: 'Legal 1.3', hip: 'Legal 1.3', usu: 'Legal 1.11 · 1.17', av: 'Legal 1.19', fe: 'Técnico 1.10', fs: 'Técnico 1.9', rsh: 'Administrativo 5', cip: 'Técnico 1.12', inh: 'Técnico 2.2 · Legal 1.18 · Administrativo 16', nexp: 'Técnico 2.3', contr: 'Legal 1.20', ced: 'Administrativo 1 y 3', aho: 'Administrativo 7' };
+const DOC_REPITEN = [['Ficha resumen PHR-1', 'Técnico 1.5 · Social 4 · Administrativo 15'], ['Diagnóstico técnico social 6.1', 'Técnico 1.4 · Social 6'], ['Carátula RUKAN', 'Técnico 1.3 · Social 7'], ['Nómina de postulantes', 'Técnico 1.8 · Administrativo 15'], ['DJ de postulación PHR-3', 'Legal 1.1 · Administrativo 13'], ['Contrato de construcción', 'Legal 1.21 · Social 12'], ['Inscripción vigente del contratista', 'Legal 1.22 · Económico 1.9'], ['Acta que informa la empresa constructora (AT-3)', 'Legal 1.23 · Social 12'], ['Certificado de inhabitabilidad o DJ sin vivienda', 'Técnico 2.2 · Legal 1.18 · Administrativo 16']];
+const AV_EST = [['', 'Sin marcar'], ['falta', 'Falta'], ['pedido', 'Pedido'], ['tarde', 'Lo trae tarde'], ['listo', 'Recibido'], ['na', 'No aplica']];
+const AV_COLOR = { verde: '#2e9e5b', amar: '#e0a800', nar: '#f08a4b', rojo: '#d64545', gris: '#b9b9b9', vacio: '#e9e9e9' };
+function avisos() { DB.avisos = DB.avisos || { e: {} }; DB.avisos.e = DB.avisos.e || {}; return DB.avisos; }
+JUNTAR_EXTRA.push((out, rem) => { if (!rem.avisos) return; const a = (out.avisos = out.avisos || { e: {} }); a.e = a.e || {}; for (const [k, v] of Object.entries(rem.avisos.e || {})) if (!a.e[k] || (v._mod || '') > (a.e[k]._mod || '')) a.e[k] = v; });
+const avDe = (p, d) => avisos().e[p.id + '|' + d.k] || {};
+function avEstado(p, d) { const m = avDe(p, d); const hoyI = hoy();
+  if (m.e === 'na') return { c: 'gris', t: 'No aplica' };
+  if (d.campo && p[d.campo]) { const s = estadoLeg(d, p[d.campo], p); if (s.e === 'mal') return { c: 'rojo', t: s.t }; if (s.e === 'warn') return { c: 'amar', t: s.t }; if (s.e === 'ok') return { c: 'verde', t: s.t }; }
+  if (m.e === 'listo') return { c: 'verde', t: 'Recibido' + (m.nota ? ': ' + m.nota : '') };
+  if (m.e === 'tarde') return m.f && m.f < hoyI ? { c: 'rojo', t: `Atrasado: lo traía el ${ddmm(m.f)}` } : { c: 'nar', t: 'Lo trae tarde' + (m.f ? ' el ' + ddmm(m.f) : '') };
+  if (m.e === 'pedido') return { c: 'amar', t: 'Pedido' + (m.f ? ', llega el ' + ddmm(m.f) : '') };
+  if (m.e === 'falta') return { c: 'rojo', t: 'Falta' };
+  if (d.campo) { const s = estadoLeg(d, null, p); if (s.e === 'sin') return { c: 'rojo', t: 'Sin documento' }; }
+  return { c: 'vacio', t: 'Sin marcar' }; }
+VISTAS.avisos = el => { const f = ST.filtros.av || (ST.filtros.av = { exp: '', solo: false, doc: '' });
+  const D = AV_DOCS().filter(d => !f.doc || d.k === f.doc); let ps = postulados().filter(p => !f.exp || p.Expediente === f.exp).sort((a, b) => (a.Expediente || '').localeCompare(b.Expediente || '') || (a['N° orden RUKAN'] || 0) - (b['N° orden RUKAN'] || 0));
+  const E = new Map(ps.map(p => [p.id, D.map(d => avEstado(p, d))])); const cuenta = c => [...E.values()].flat().filter(x => x.c === c).length;
+  if (f.solo) ps = ps.filter(p => E.get(p.id).some(x => ['rojo', 'nar', 'amar'].includes(x.c)));
+  sub('Semáforo por familia y documento: lo que vence, lo que falta y lo que alguien trae tarde. Las fechas son las mismas de Vencimientos y Legal.');
+  const k = (c, lbl, det) => `<div class="card kpi"><div class="lbl">${lbl}</div><div class="val" style="color:${AV_COLOR[c]}">${cuenta(c)}</div><div class="det">${det}</div></div>`;
+  el.innerHTML = `<div class="grid g4" style="margin-bottom:16px">${k('rojo', 'En rojo', 'vencido, falta o atrasado')}${k('nar', 'Lo traen tarde', 'con fecha comprometida')}${k('amar', 'En amarillo', 'pedido o vence pronto')}${k('verde', 'Al día', 'vigente o recibido')}</div>
+  <div class="card" style="margin-bottom:16px"><h3>Tablero de avisos<span class="esp"></span><select id="avExp" class="btn chico"><option value="">Todos los exp.</option>${P.expedientes.map(e => `<option value="${e.codigo}" ${f.exp === e.codigo ? 'selected' : ''}>${e.codigo} ${esc(expNombre(e.codigo))}</option>`).join('')}</select>
+    <select id="avDoc" class="btn chico"><option value="">Todos los documentos</option>${AV_DOCS().map(d => `<option value="${d.k}" ${f.doc === d.k ? 'selected' : ''}>${esc(d.corto)}</option>`).join('')}</select><label class="mini"><input type="checkbox" id="avSolo" ${f.solo ? 'checked' : ''}> solo con avisos</label></h3>
+    <div class="hint">Toca un cuadro para marcar si falta, si está pedido o si lo trae tarde (con fecha), o para poner la fecha de emisión. Verde vigente o recibido · amarillo pedido o vence pronto · naranjo lo trae tarde · rojo vencido, falta o atrasado.</div>
+    <div class="tabla-wrap" style="max-height:62vh"><table class="t av-t"><thead><tr><th>Exp.</th><th>Familia</th>${D.map(d => `<th title="${esc(DOC_COMUN[d.k] ? 'Va en ' + DOC_COMUN[d.k] : '')}" style="font-size:11px;white-space:normal;min-width:70px">${esc(d.corto)}</th>`).join('')}</tr></thead><tbody>
+    ${ps.map(p => `<tr><td>${esc(p.Expediente)}</td><td style="white-space:nowrap"><a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a></td>${D.map((d, i) => { const s = E.get(p.id)[i]; return `<td class="av-c" data-accion="avCelda" data-id="${p.id}" data-k="${d.k}" title="${esc(d.corto + ': ' + s.t)}" style="cursor:pointer;text-align:center"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:${AV_COLOR[s.c]}"></span></td>`; }).join('')}</tr>`).join('') || `<tr><td colspan="${D.length + 2}" class="muted">Nada que mostrar con estos filtros</td></tr>`}</tbody></table></div></div>
+  <div class="card"><h3>Documentos que se repiten entre departamentos</h3><div class="hint">Es el mismo archivo con otro número en cada carpeta: se pide una vez y se copia con el nombre de cada departamento.</div>
+    <table class="t">${[...AV_DOCS().filter(d => DOC_COMUN[d.k] && /·|y/.test(DOC_COMUN[d.k])).map(d => [d.corto, DOC_COMUN[d.k]]), ...DOC_REPITEN].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i).map(([n, v]) => `<tr><td><b>${esc(n)}</b></td><td>${esc(v)}</td></tr>`).join('')}</table></div>`;
+  $('#avExp').onchange = e => { f.exp = e.target.value; ir('avisos'); }; $('#avDoc').onchange = e => { f.doc = e.target.value; ir('avisos'); }; $('#avSolo').onchange = e => { f.solo = e.target.checked; ir('avisos'); }; };
+ACC.avCelda = b => { const p = porId(b.dataset.id); const d = AV_DOCS().find(x => x.k === b.dataset.k); if (!p || !d) return; const m = avDe(p, d); const s = avEstado(p, d);
+  modal(`<h3>${esc(d.corto)} · ${esc(C.nombre(p))}</h3><div class="hint">${esc(s.t)}${DOC_COMUN[d.k] ? ' · Va en ' + esc(DOC_COMUN[d.k]) : ''}</div>
+    <div class="grid g2" style="gap:10px"><label class="mini">Estado<select id="avE" class="btn" style="width:100%">${AV_EST.map(([v, t]) => `<option value="${v}" ${(m.e || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="mini">Lo trae / llega el<input type="date" id="avF" class="btn" style="width:100%" value="${m.f || ''}"></label>
+    ${d.campo ? `<label class="mini">Fecha de emisión del documento<input type="date" id="avEm" class="btn" style="width:100%" value="${p[d.campo] || ''}"></label><div class="mini" style="align-self:end">Vigencia: ${plazoLeg(d)} días (se cambia en Vencimientos)</div>` : ''}</div>
+    <label class="mini" style="display:block;margin-top:8px">Nota<input id="avN" class="btn" style="width:100%;text-align:left" value="${esc(m.nota || '')}" placeholder="Ej. lo pidió al CBR el lunes"></label>
+    <div style="margin-top:8px">${botonesCarpeta(p, true)}</div>
+    <div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="avOk">Guardar</button></div>`, (mm, cerrar) => { $('#avOk', mm).onclick = () => {
+      const k = p.id + '|' + d.k; const nv = { e: $('#avE', mm).value, f: $('#avF', mm).value, nota: $('#avN', mm).value.trim(), quien: ST.usuario || '', _mod: ahoraISO() };
+      if (!nv.e && !nv.f && !nv.nota) delete avisos().e[k]; else avisos().e[k] = nv; avisos()._mod = ahoraISO();
+      const em = $('#avEm', mm); if (em && (em.value || '') !== (p[d.campo] || '')) { const antes = p[d.campo]; if (em.value) p[d.campo] = em.value; else delete p[d.campo]; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: ST.usuario || 'sin nombre', accion: 'Modificado', cambios: [{ campo: d.campo, antes: antes ?? null, despues: em.value || null }] }); }
+      guardar(); cerrar(); ir(ST.vista || 'avisos'); }; }); };
+// menú: va justo después de Vencimientos y seguimiento
+ICON.avisos = '<circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/><rect x="8" y="1.5" width="8" height="21" rx="3"/>';
+(() => { const i = MENU.findIndex(m => m[0] === 'seguimiento'); if (i >= 0 && !MENU.some(m => m[0] === 'avisos')) MENU.splice(i + 1, 0, ['avisos', 'Tablero de avisos']); TITULOS.avisos = 'Tablero de avisos';
+  const pon = () => { const s = document.querySelector('.side [data-ir="seguimiento"]'); if (s && !document.querySelector('.side [data-ir="avisos"]')) s.insertAdjacentHTML('afterend', `<button class="nav" data-ir="avisos">${ic('avisos')}Tablero de avisos</button>`); };
+  pon(); new MutationObserver(pon).observe(document.getElementById('app') || document.body, { childList: true }); })();
+// pizarra del equipo: lo rojo y lo atrasado del tablero aparece como tarea
+tareasAuto = (orig => () => { const out = orig(); try { for (const p of postulados()) for (const d of AV_EXTRA) { const s = avEstado(p, d); if (s.c === 'rojo' || s.c === 'nar') out.push({ auto: true, area: /ced|aho/.test(d.k) ? 'Administrativa' : /contr/.test(d.k) ? 'Legal' : 'Técnica', pid: p.id, texto: `${d.corto}: ${s.t}` }); } } catch (e) { } return out; })(tareasAuto);
+// eléctrico: aviso arriba de Solicitud de factibilidad con las factibilidades vencidas, por vencer o sin fecha
+VISTAS.factib = (orig => async el => { await orig(el); const d = LEG.find(x => x.k === 'fe'); if (!d) return; const ps = postulados(); const S = ps.map(p => ({ p, s: estadoLeg(d, p[d.campo], p) }));
+  const venc = S.filter(x => x.s.e === 'mal'), pronto = S.filter(x => x.s.e === 'warn'), sin = S.filter(x => !p_(x.p, d)); if (!venc.length && !pronto.length && !sin.length) return;
+  const lista = L => L.slice(0, 6).map(x => esc(C.nombre(x.p))).join(', ') + (L.length > 6 ? ` y ${L.length - 6} más` : '');
+  el.insertAdjacentHTML('afterbegin', `<div class="aviso amar click" data-accion="avIrFe" style="margin-bottom:12px;${venc.length ? 'border-color:#d64545;background:#fdecec' : ''}" title="Abrir el tablero de avisos">${venc.length ? `<b>${venc.length} factibilidades eléctricas vencidas</b> (${lista(venc)}). ` : ''}${pronto.length ? `<b>${pronto.length} vencen pronto</b> (${lista(pronto)}). ` : ''}${sin.length ? `${sin.length} sin fecha de factibilidad. ` : ''}Pon la fecha de la nueva en el tablero de avisos y se actualiza al tiro.</div>`);
+ })(VISTAS.factib);
+ACC.avIrFe = () => { ST.filtros.av = Object.assign(ST.filtros.av || {}, { doc: 'fe', solo: false }); ir('avisos'); };
+const p_ = (p, d) => !!p[d.campo];
 </script>
 </body></html>
