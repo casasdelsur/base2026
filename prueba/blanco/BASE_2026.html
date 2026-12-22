@@ -6355,7 +6355,7 @@ ACC.avCelda = b => { const p = porId(b.dataset.id); const d = AV_DOCS().find(x =
   modal(`<h3>${esc(d.corto)} · ${esc(C.nombre(p))}</h3><div class="hint">${esc(s.t)}${DOC_COMUN[d.k] ? ' · Va en ' + esc(DOC_COMUN[d.k]) : ''}</div>
     <div class="grid g2" style="gap:10px"><label class="mini">Estado<select id="avE" class="btn" style="width:100%">${AV_EST.map(([v, t]) => `<option value="${v}" ${(m.e || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="mini">Lo trae / llega el<input type="date" id="avF" class="btn" style="width:100%" value="${m.f || ''}"></label>
-    ${d.campo ? `<label class="mini">Fecha de emisión del documento<input type="date" id="avEm" class="btn" style="width:100%" value="${p[d.campo] || ''}"></label><div class="mini" style="align-self:end">Vigencia: ${plazoLeg(d)} días (se cambia en Vencimientos)</div>` : ''}</div>
+    ${d.campo ? `<label class="mini">Fecha de emisión del documento<input type="date" id="avEm" class="btn" style="width:100%" value="${p[d.campo] || ''}"></label><div class="mini" style="align-self:end">Vigencia: ${d.k === "av" && typeof avSemestral === "function" && avSemestral() ? "hasta fin del semestre de emisión" : plazoLeg(d) + " días"} (se cambia en Vencimientos)</div>` : ''}</div>
     <label class="mini" style="display:block;margin-top:8px">Nota<input id="avN" class="btn" style="width:100%;text-align:left" value="${esc(m.nota || '')}" placeholder="Ej. lo pidió al CBR el lunes"></label>
     <div style="margin-top:8px">${botonesCarpeta(p, true)}</div>
     <div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="avOk">Guardar</button></div>`, (mm, cerrar) => { $('#avOk', mm).onclick = () => {
@@ -6378,5 +6378,141 @@ VISTAS.factib = (orig => async el => { await orig(el); const d = LEG.find(x => x
  })(VISTAS.factib);
 ACC.avIrFe = () => { ST.filtros.av = Object.assign(ST.filtros.av || {}, { doc: 'fe', solo: false }); ir('avisos'); };
 const p_ = (p, d) => !!p[d.campo];
+</script>
+<script>
+// ===== Firmas desde SharePoint (se cargan solas) y vigencias RSH / avalúo · 22-12-2026 =====
+// Las firmas PNG están en SharePoint: <provincia>/6 - Firmas digitales. La página las trae sola con la sesión de la empresa,
+// las guarda en este PC (para usarlas sin internet) y solo baja las nuevas o cambiadas. Las imágenes nunca van dentro del HTML público.
+const FN_RUTA = () => PROV_RUTA() + '/6 - Firmas digitales';
+const fnURL = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
+async function fnListar() { const out = [];
+  const rec = async (ruta, rel, prof) => { const L = await spListar(ruta);
+    for (const x of L) { if (x.folder) { if (prof < 2) { try { await rec(ruta + '/' + x.name, rel + x.name + '/', prof + 1); } catch (e) { } } }
+      else if (/\.(png|jpe?g)$/i.test(x.name) && (x.size || 0) < 3e6) out.push({ nombre: rel + x.name, ruta: ruta + '/' + x.name, k: (x.size || 0) + '|' + (x.lastModifiedDateTime || '') }); } };
+  await rec(FN_RUTA(), '', 0); return out; }
+let FN_PROM = null, FN_ULT = 0;
+async function fnSync(forzar) {
+  if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return null; if (FN_PROM) return FN_PROM;
+  FN_PROM = (async () => { const L = await fnListar(); let meta = {}; try { meta = (await idb.get('firmasMeta')) || {}; } catch (e) { }
+    await cargarFirmasLocales(); const prev = new Map((FIRMAS || []).map(f => [f.nombre, f])); const out = []; let nuevas = 0, fallas = 0;
+    for (const x of L) { const f = prev.get(x.nombre); if (!forzar && f && meta[x.nombre] === x.k) { out.push(f); continue; }
+      try { const b = await spBajar(x.ruta); out.push({ nombre: x.nombre, url: await fnURL(new Blob([b], { type: /\.png$/i.test(x.nombre) ? 'image/png' : 'image/jpeg' })) }); meta[x.nombre] = x.k; nuevas++; }
+      catch (e) { fallas++; if (f) out.push(f); } }
+    for (const f of prev.values()) if (!out.some(o => o.nombre === f.nombre) && !(f.nombre in meta)) out.push(f); // firmas vinculadas a mano que no están en SharePoint
+    FIRMAS = out; try { await idb.set('firmasImg', out); await idb.set('firmasMeta', meta); } catch (e) { }
+    const c = cfgFirmas(); c.carpeta = '6 - Firmas digitales (SharePoint)'; FN_ULT = Date.now();
+    try { if (typeof fpSugerirOficina === 'function') fpSugerirOficina(); } catch (e) { }
+    return { total: out.length, nuevas, fallas }; })();
+  try { return await FN_PROM; } catch (e) { console.warn('firmas SharePoint', e); return null; } finally { FN_PROM = null; } }
+// al abrir la página: espera la sesión de la empresa y trae las firmas (solo las nuevas)
+(() => { let n = 0; const t = setInterval(async () => { n++; if (n > 60) return clearInterval(t); if (typeof CUENTA === 'undefined' || !CUENTA || !hayNube()) return; clearInterval(t);
+  const antes = (FIRMAS || []).length; const r = await fnSync(false); if (r && r.nuevas && !antes) toast(`${r.total} firmas listas desde SharePoint`);
+  if (r && r.nuevas && ST && ST.vista === 'firmas') ir('firmas'); }, 3000); })();
+ACC.fnSync = async () => { if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return toast('Entra con la cuenta de la empresa (link web) para traer las firmas de SharePoint');
+  const r = await conEspera('Trayendo las firmas desde SharePoint…', () => fnSync(true)); if (!r) return toast('No pude leer la carpeta 6 - Firmas digitales');
+  toast(`${r.total} firmas guardadas en este PC${r.fallas ? ` · ${r.fallas} no se pudieron bajar` : ''}`); ir('firmas'); };
+VISTAS.firmas = (orig => async el => { await orig(el); const d = el.querySelector('#dropFir'); if (!d) return; const card = d.closest('.card'); const h = card && card.querySelector('.hint');
+  if (h) h.innerHTML = 'Las firmas se traen <b>solas desde SharePoint</b> (carpeta <b>6 - Firmas digitales</b> de la provincia) y quedan guardadas en este PC. Si agregan una firma nueva a esa carpeta, aparece sola al abrir la página. Arrastrar la carpeta ya no es necesario.';
+  const f = card && card.querySelector('[data-accion="firVincular"]'); if (f && !card.querySelector('[data-accion="fnSync"]')) { f.classList.remove('prim'); f.textContent = 'Vincular carpeta del PC…'; f.insertAdjacentHTML('beforebegin', '<button class="btn prim" data-accion="fnSync">Actualizar desde SharePoint</button>'); }
+  if (hayNube() && typeof CUENTA !== 'undefined' && CUENTA && Date.now() - FN_ULT > 6e5) fnSync(false).then(r => { if (r && r.nuevas && ST.vista === 'firmas') ir('firmas'); }); })(VISTAS.firmas);
+
+// ---- Vigencias (Diego, 22-12): RSH 3 meses; avalúo vence al terminar el semestre en que se emitió (ene-jun / jul-dic) ----
+VIG_DEF.rsh = 90;
+const fnVigFix = () => { try { if (P.vigencia && +P.vigencia.rsh === 365) P.vigencia.rsh = 90; } catch (e) { } try { const L = legal().plazos; if (+L.rsh === 365) L.rsh = 90; } catch (e) { } };
+const avSemestral = () => { const v = legal().plazos.av; return v == null || v === '' || +v === 200; };
+const finSemAv = f => { const [y, m] = String(f).split('-').map(Number); return m <= 6 ? `${y}-06-30` : `${y}-12-31`; };
+const iniSemAv = f => { const [y, m] = String(f).split('-').map(Number); return m <= 6 ? `${y}-01-01` : `${y}-07-01`; };
+estadoLeg = (orig => (d, f, p) => { fnVigFix(); if (d.k !== 'av' || !f || !avSemestral()) return orig(d, f, p);
+  const vence = finSemAv(f); const ref = cierreLlamado() || hoy(); const margen = difD(vence, ref);
+  if (margen < 0) return { e: 'mal', t: `Vencido al ${cierreLlamado() ? 'cierre' : 'día de hoy'} (${-margen} días)`, vence };
+  if (margen <= 15) return { e: 'warn', t: `Justo: vence ${ddmm(vence)}`, vence };
+  return { e: 'ok', t: 'OK hasta ' + ddmm(vence) + ' (fin de semestre)', vence }; })(estadoLeg);
+vencimientos = (orig => () => orig().map(x => { if (x.d && x.d.k === 'av' && x.f && avSemestral()) { const v = finSemAv(x.f); x.vence = v; x.dias = difD(v, hoy()); } return x; }))(vencimientos);
+VISTAS.legal = (orig => el => { const r = orig(el); const fix = () => { const i = el.querySelector('[data-lgpl="av"]'); if (!i || !avSemestral()) return;
+    i.value = ''; i.placeholder = 'semestre'; i.title = 'Vence al terminar el semestre en que se emitió (30-06 o 31-12). Escribe días solo si prefieres un plazo fijo.';
+    const td = i.closest('td'), tr = td && td.closest('tr'), sig = tr && tr.nextElementSibling; if (sig) { const c = sig.children[[...tr.children].indexOf(td)]; if (c) c.innerHTML = `<b>${ddmm(iniSemAv(cierreLlamado() || hoy()))}</b>`; } };
+  if (r && r.then) return r.then(v => { fix(); return v; }); fix(); return r; })(VISTAS.legal);
+ACC.lgPlazos = (orig => b => { const i = document.querySelector('[data-lgpl="av"]'); const vacio = i && !(+i.value > 0); orig(b); if (vacio) { const L = legal(); delete L.plazos.av; L._mod = ahoraISO(); guardar(); ir('legal'); } })(ACC.lgPlazos);
+</script>
+<script>
+// ===== Nómina de postulantes 1.8 en Excel y antecedentes por departamento · 22-12-2026 =====
+// 1) Nómina 1.8: usa la plantilla de la empresa (TECNICO/Base/1.8 - Nómina de Postulantes.xlsx), sin cambiar su formato: N°, nombre, expediente y una X por tipología.
+// 2) Al exportar un departamento copia los antecedentes del postulante (carpeta Antecedentes en SharePoint, o los guardados en este PC) con el nombre que usa ese departamento.
+const NOM_RUTA = () => BIB_RAIZ() + '/TECNICO/Base/1.8 - Nómina de Postulantes.xlsx';
+const NOM_COLS = ['CCH', 'CSR', 'MV', 'MSB', 'AT', 'EE', 'AC', 'AB', 'CD', 'RC', 'MEI', 'MEEC', 'MT', 'SS/DE', 'RA', 'D20', 'D50', 'D80', 'RCE', 'EEP', 'FV', 'TR']; // columnas D a Y
+const nomLetra = i => String.fromCharCode(68 + i);
+const nomSi = v => /^s/i.test(String(v == null ? '' : v).trim());
+function nomMarcas(p) { const m = new Set(['CSR']); // construcción en sitio del residente
+  if (nomSi(p['Recinto complementario'])) m.add('RC'); if (nomSi(p.MEI)) m.add('MEI'); if (nomSi(p['Mejoramiento terreno'])) m.add('MT');
+  const san = String(p['Solución sanitaria'] || ''); if (san && !/^sin/i.test(san)) m.add('SS/DE');
+  if (+p['Req. arquitectónico RA (UF)'] > 0) m.add('RA'); const d = +p['Discapacidad (UF)'] || 0; if (d >= 80) m.add('D80'); else if (d >= 50) m.add('D50'); else if (d >= 20) m.add('D20');
+  if (nomSi(p.Fotovoltaico)) m.add('FV'); if (+p['Transporte (UF)'] > 0) m.add('TR'); return m; }
+let NOM_TPL = null;
+async function nomPlantilla() { if (NOM_TPL) return NOM_TPL;
+  try { if (hayNube()) { const b = await spBajar(NOM_RUTA()); try { await idb.set('nom18', new Blob([b])); } catch (e) { } return NOM_TPL = b; } } catch (e) { console.warn('nómina 1.8', e); }
+  try { const c = await idb.get('nom18'); if (c) return NOM_TPL = await c.arrayBuffer(); } catch (e) { }
+  throw new Error('no encontré la plantilla 1.8 en SharePoint (TECNICO/Base): entra con la cuenta de la empresa'); }
+const nomEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function nomCelda(xml, ref, val, num) { const v = num ? `<v>${val}</v>` : `<is><t xml:space="preserve">${nomEsc(val)}</t></is>`; const t = num ? '' : ' t="inlineStr"';
+  const re = new RegExp(`<c r="${ref}"((?: s="\\d+")?)(?: t="\\w+")?\\s*(?:/>|>[\\s\\S]*?</c>)`); if (re.test(xml)) return xml.replace(re, (m, s) => `<c r="${ref}"${s}${t}>${v}</c>`);
+  return xml; }
+function nomFilas(xml, n) { // la plantilla trae 15 filas (8 a 22); con más familias se agregan filas con el mismo formato antes de la última
+  const extra = n - 15; if (extra <= 0) return xml;
+  const r21 = (xml.match(/<row r="21"[\s\S]*?<\/row>/) || [])[0]; if (!r21) return xml;
+  xml = xml.replace(/<row r="(\d+)"([\s\S]*?)<\/row>/g, (m, r, cuerpo) => { r = +r; if (r < 22) return m; const nr = r + extra; return `<row r="${nr}"${cuerpo.replace(new RegExp(`r="([A-Z]+)${r}"`, 'g'), `r="$1${nr}"`)}</row>`; });
+  let nuevas = ''; for (let i = 0; i < extra; i++) { const nr = 22 + i; nuevas += r21.replace(/<row r="21"/, `<row r="${nr}"`).replace(/r="([A-Z]+)21"/g, `r="$1${nr}"`); }
+  xml = xml.replace(new RegExp(`<row r="${22 + extra}"`), nuevas + `<row r="${22 + extra}"`);
+  return xml.replace(/<dimension ref="A2:Y(\d+)"\/>/, (m, f) => `<dimension ref="A2:Y${+f + extra}"/>`); }
+async function nomXlsx(ps) { const z = await JSZip.loadAsync(await nomPlantilla()); const ruta = 'xl/worksheets/sheet1.xml'; let x = await z.file(ruta).async('string');
+  x = nomFilas(x, ps.length);
+  ps.forEach((p, i) => { const r = 8 + i; x = nomCelda(x, 'A' + r, i + 1, true); x = nomCelda(x, 'B' + r, C.nombre(p)); x = nomCelda(x, 'C' + r, p.Expediente || '');
+    const m = nomMarcas(p); NOM_COLS.forEach((k, j) => { if (m.has(k)) x = nomCelda(x, nomLetra(j) + r, 'X'); }); });
+  z.file(ruta, x); return z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+const nomOrden = ps => ps.slice().sort((a, b) => (a.Expediente || '').localeCompare(b.Expediente || '') || (a['N° orden RUKAN'] || 999) - (b['N° orden RUKAN'] || 999) || C.nombre(a).localeCompare(C.nombre(b)));
+ACC.nom18 = async () => { const sel = selCorreo(); const ps = nomOrden(sel.length ? sel : postulados()); if (!ps.length) return toast('No hay postulantes');
+  const grupos = {}; for (const p of ps) (grupos[p.Expediente || 'Sin expediente'] = grupos[p.Expediente || 'Sin expediente'] || []).push(p); const exps = Object.keys(grupos);
+  const res = await conEspera(`Armando la nómina 1.8 (${exps.length} expediente${exps.length > 1 ? 's' : ''})…`, async () => { if (exps.length === 1) return { blob: await nomXlsx(grupos[exps[0]]), nombre: `1.8 - Nómina de Postulantes - ${exps[0]}.xlsx` };
+    const z = new JSZip(); for (const e of exps) z.file(`1.8 - Nómina de Postulantes - ${e}.xlsx`, await nomXlsx(grupos[e])); return { blob: await z.generateAsync({ type: 'blob' }), nombre: '1.8 - Nóminas de Postulantes.zip' }; });
+  if (res) { descargar(res.blob, res.nombre); toast('Nómina lista: revisa las X antes de firmar (CD no se marca solo)'); } };
+
+// ---- antecedentes del postulante con el nombre de cada departamento ----
+const ANT_DEST = [ // [qué reconoce en el nombre del archivo, [departamento, nombre en la carpeta del departamento]]
+  [/(^|[^a-z])(ci|c[eé]dula|carnet)([^a-z]|$)/i, [['administrativo', '1. Cédula de Identidad'], ['legal', '21.1. CI Postulante']]],
+  [/(^|[^a-z])rsh([^a-z]|$)|registro social/i, [['administrativo', '5. Registro Social de Hogares']]],
+  [/informaci[oó]n/i, [['administrativo', '5.1. Información Persona']]],
+  [/ahorro|libreta/i, [['administrativo', '7. Certificado Cuenta de Ahorro']]],
+  [/((^|[^a-z])dv([^a-z]|$)|dominio).*(hip|hyg|grav)/i, [['legal', '10. Dominio Vigente e Hipotecas y Gravámenes']]],
+  [/(^|[^a-z])dv([^a-z]|$)|dominio/i, [['legal', '10. Dominio Vigente']]],
+  [/hipotec|grav[aá]men|(^|[^a-z])hyg([^a-z]|$)/i, [['legal', '10. Hipotecas y Gravámenes']]],
+  [/(^|[^a-z])caf/i, [['legal', '23. CAF']]],
+  [/(^|[^a-z])tgr([^a-z]|$)/i, [['legal', '24. TGR']]],
+  [/(^|[^a-z])cip([^a-z]|$)/i, [['tecnico', '4. CIP']]],
+  [/factib|saesa|edelaysen/i, [['tecnico', '8. Factibilidad Eléctrica']], /sanitar|apr|agua/i],
+  [/cne.*mop|mop.*cne/i, [['tecnico', '15. CNE MOP']]],
+];
+const antCorto = p => [String(p.Nombres || '').split(/\s+/)[0], p['Apellido paterno'] || ''].filter(Boolean).join(' ') || C.nombre(p);
+function antDestinos(nombre, k) { const base = nombre.replace(/\.[^.]+$/, ''); for (const [re, dest, no] of ANT_DEST) { if (!re.test(base) || (no && no.test(base))) continue; return dest.filter(d => d[0] === k).map(d => d[1]); } return null; }
+async function antArchivos(p) { // lista {nombre, mod, size, bajar}
+  const out = []; const c = carpetaDe(p);
+  if (c && hayNube()) { try { const L = await spListar(`${PROV_RUTA()}/${c}/Antecedentes`); for (const x of L) if (!x.folder) out.push({ nombre: x.name, mod: x.lastModifiedDateTime || '', size: x.size || 0, bajar: () => spBajar(`${PROV_RUTA()}/${c}/Antecedentes/${x.name}`) }); } catch (e) { } }
+  if (!out.length) for (const d of p._docs || []) { if (!d.key || !d.guardado) continue; const n = String(d.nombre || '').split('/').pop(); out.push({ nombre: n, mod: d.fecha || '', size: 0, bajar: async () => { const b = await idb.get(d.key); if (!b) throw new Error('no está en este PC'); return b.arrayBuffer(); } }); }
+  return out; }
+async function antDepto(k, p, dir, arch, notas) { const L = await antArchivos(p); if (!L.length) { notas.push(`${C.nombre(p)}: sin carpeta Antecedentes (indícala en la ficha) ni documentos guardados en este PC`); return; }
+  const elegidos = new Map(); // nombre destino -> archivo (prefiere "ACT" y el más nuevo)
+  for (const f of L) { const ds = antDestinos(f.nombre, k); if (!ds) continue; for (const d of ds) { const a = elegidos.get(d); const pun = x => (/(^|[^a-z])act([^a-z]|$)/i.test(x.nombre) ? 'b' : 'a') + x.mod;
+      if (!a || pun(f) > pun(a)) elegidos.set(d, f); } }
+  for (const [d, f] of elegidos) { if (f.size > 4e7) { notas.push(`${C.nombre(p)}: ${f.nombre} pesa más de 40 MB, cópialo a mano como “${d}”`); continue; }
+    const ext = (f.nombre.match(/\.[^.]+$/) || [''])[0]; try { arch.push([`${dir}/${d} - ${antCorto(p)}${ext}`, new Blob([await f.bajar()])]); notas.push(`${C.nombre(p)}: ${f.nombre} → ${d}`); }
+    catch (e) { notas.push(`${C.nombre(p)}: no pude copiar ${f.nombre} (${e.message})`); } } }
+if (typeof bibArmarDepto === 'function') bibArmarDepto = (orig => async (k, ps, conPdf) => { const arch = await orig(k, ps, conPdf); const notas = [];
+  const conAnt = !!(document.getElementById('bibConAnt') || { checked: true }).checked;
+  for (const p of ps) { const dir = `${p.Expediente || 'Sin expediente'} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()}/${deptoNom(k).toUpperCase()}`;
+    if (conAnt && ANT_DEST.some(([, ds]) => ds.some(d => d[0] === k))) await antDepto(k, p, dir, arch, notas);
+    if (k === 'administrativo') { try { arch.push([`${dir}/16. Nómina de Postulantes - ${antCorto(p)}.xlsx`, await nomXlsx([p])]); } catch (e) { notas.push('Nómina 1.8: ' + e.message); } } }
+  if (notas.length) arch.push([`0 - Antecedentes copiados ${deptoNom(k)}.txt`, new Blob([['Antecedentes copiados desde la carpeta Antecedentes de cada postulante, con el nombre del departamento.', 'Revisa que cada archivo sea el vigente antes de enviar.', '', ...notas].join('\r\n')], { type: 'text/plain' })]);
+  return arch; })(bibArmarDepto);
+VISTAS.correo = (orig => async el => { await orig(el); const c = el.querySelector('#bibConPdf'); const lab = c && c.closest('label');
+  if (lab && !el.querySelector('#bibConAnt')) lab.insertAdjacentHTML('afterend', '<label class="mini" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px" title="Copia los antecedentes del postulante (cédula, RSH, dominio, CIP…) con el nombre que usa el departamento"><input type="checkbox" id="bibConAnt" checked>con antecedentes</label>');
+  const g = el.querySelector('[data-accion="guardarDepto"]'); if (g && !el.querySelector('[data-accion="nom18"]')) g.insertAdjacentHTML('afterend', `<button class="btn" data-accion="nom18" title="Planilla 1.8 de la empresa con una X por tipología: una por expediente (de los marcados, o de todos si no marcas a nadie)">${ic('excel')}Nómina 1.8 (Excel)</button>`); })(VISTAS.correo);
 </script>
 </body></html>
