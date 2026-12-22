@@ -6535,8 +6535,10 @@ async function fnListar() { const out = [];
   for (const r of rutas) { try { await rec(r, '', 0); return out; } catch (e) { ultimo = e; } } // una base sin carpeta de firmas propia usa la de Palena
   throw ultimo || new Error('sin carpeta de firmas'); }
 let FN_PROM = null, FN_ULT = 0;
-async function fnSync(forzar) {
-  if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return null; if (FN_PROM) return FN_PROM;
+// en segundo plano solo se trabaja si la sesión de Microsoft sigue vigente: nunca manda a iniciar sesión de nuevo (no se pierde lo que estás escribiendo)
+async function fnSesionOk() { try { if (typeof PCA === 'undefined' || !PCA || !CUENTA) return false; await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA }); return true; } catch (e) { return false; } }
+async function fnSync(forzar, auto) {
+  if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return null; if (FN_PROM) return FN_PROM; if (auto && !(await fnSesionOk())) return null;
   FN_PROM = (async () => { const L = await fnListar(); let meta = {}; try { meta = (await idb.get('firmasMeta')) || {}; } catch (e) { }
     await cargarFirmasLocales(); const prev = new Map((FIRMAS || []).map(f => [f.nombre, f])); const out = []; let nuevas = 0, fallas = 0;
     for (const x of L) { const f = prev.get(x.nombre); if (!forzar && f && meta[x.nombre] === x.k) { out.push(f); continue; }
@@ -6551,7 +6553,7 @@ async function fnSync(forzar) {
 // al abrir la página: espera la sesión de la empresa y trae las firmas (solo las nuevas)
 // espera a que la base termine de abrir (no pide permisos a SharePoint al mismo tiempo que el inicio de sesión)
 (() => { let n = 0, visto = 0; const t = setInterval(async () => { n++; if (n > 80) return clearInterval(t); if (typeof CUENTA === 'undefined' || !CUENTA || !hayNube()) return; if (!visto) { visto = n; return; } if (n - visto < 8) return; clearInterval(t);
-  const antes = (FIRMAS || []).length; const r = await fnSync(false); if (r && r.nuevas && !antes) toast(`${r.total} firmas listas desde SharePoint`);
+  const antes = (FIRMAS || []).length; const r = await fnSync(false, true); if (r && r.nuevas && !antes) toast(`${r.total} firmas listas desde SharePoint`);
   if (r && r.nuevas && ST && ST.vista === 'firmas') ir('firmas'); }, 3000); })();
 ACC.fnSync = async () => { if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return toast('Entra con la cuenta de la empresa (link web) para traer las firmas de SharePoint');
   const r = await conEspera('Trayendo las firmas desde SharePoint…', () => fnSync(true)); if (!r) return toast('No pude leer la carpeta 6 - Firmas digitales');
@@ -6559,7 +6561,7 @@ ACC.fnSync = async () => { if (!hayNube() || typeof CUENTA === 'undefined' || !C
 VISTAS.firmas = (orig => async el => { await orig(el); const d = el.querySelector('#dropFir'); if (!d) return; const card = d.closest('.card'); const h = card && card.querySelector('.hint');
   if (h) h.innerHTML = 'Las firmas se traen <b>solas desde SharePoint</b> (carpeta <b>6 - Firmas digitales</b> de la provincia) y quedan guardadas en este PC. Si agregan una firma nueva a esa carpeta, aparece sola al abrir la página. Arrastrar la carpeta ya no es necesario.';
   const f = card && card.querySelector('[data-accion="firVincular"]'); if (f && !card.querySelector('[data-accion="fnSync"]')) { f.classList.remove('prim'); f.textContent = 'Vincular carpeta del PC…'; f.insertAdjacentHTML('beforebegin', '<button class="btn prim" data-accion="fnSync">Actualizar desde SharePoint</button>'); }
-  if (hayNube() && typeof CUENTA !== 'undefined' && CUENTA && Date.now() - FN_ULT > 6e5) fnSync(false).then(r => { if (r && r.nuevas && ST.vista === 'firmas') ir('firmas'); }); })(VISTAS.firmas);
+  if (hayNube() && typeof CUENTA !== 'undefined' && CUENTA && Date.now() - FN_ULT > 6e5) fnSync(false, true).then(r => { if (r && r.nuevas && ST.vista === 'firmas') ir('firmas'); }); })(VISTAS.firmas);
 
 // ---- Vigencias (Diego, 22-12): RSH 3 meses; avalúo vence al terminar el semestre en que se emitió (ene-jun / jul-dic) ----
 VIG_DEF.rsh = 90;
