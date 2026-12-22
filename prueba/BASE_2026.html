@@ -6314,20 +6314,36 @@ function fpRoles(xml, dibujos) { const limpio = xml.replace(/<mc:Fallback>[\s\S]
     const t = fpTexto(limpio.slice(dibujos[j].f, dibujos[j].f + 80000)).slice(0, 700); const lbl = []; let m; FP_LBL.lastIndex = 0;
     while ((m = FP_LBL.exec(t))) { const r = fpRolDe(m[0]); if (lbl[lbl.length - 1] !== r) lbl.push(r); }
     if (j === k && lbl.length >= 2) { const h = +((xml.slice(dibujos[k].i, dibujos[k].f).match(/<wp:positionH relativeFrom="(?:column|margin|character)">\s*<wp:posOffset>(-?\d+)/) || [])[1] || 0); roles[k] = h > 2700000 ? lbl[1] : lbl[0]; k++; continue; } // una sola firma con dos líneas debajo: la elige por el lado
-    for (let q = k; q <= j; q++) roles[q] = lbl[q - k] || ''; k = j + 1; }
+    for (let q = k; q <= j; q++) roles[q] = lbl[q - k] || '';
+    if (j > k && lbl.includes('prop') && lbl.includes('ep')) { const qs = []; for (let q = k; q <= j; q++) qs.push(q); const rl = qs.filter(q => FP_REPLEGAL.has(dibujos[q].h)), vj = qs.filter(q => FP_VIEJAS.has(dibujos[q].h));
+      if (rl.length === 1 && vj.length) { roles[rl[0]] = 'ep'; vj.forEach(q => roles[q] = 'prop'); } } // timbre de la empresa junto a la firma vieja de un postulante: el timbre va en la línea EP
+    k = j + 1; }
   return roles; }
-// cambia el nombre del representante anterior aunque Word lo haya partido en varios trozos
-function fpNombreRL(xml) {
+// cambia el nombre (y su C.I.) del representante anterior aunque Word lo haya partido en varios trozos; respeta mayúsculas
+const fpHashS = x => { let h = 5381; for (const c of x) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+const FP_RUT_JOSE_H = '1iiq8y7'; // huella del C.I. del representante anterior (el número no se guarda en la página)
+function fpReemplazos(full, rutRL) { const out = []; let m; FP_JOSE.lastIndex = 0;
+  while ((m = FP_JOSE.exec(full))) out.push([m.index, m.index + m[0].length, m[0] === m[0].toUpperCase() ? FP_FERNANDO.toUpperCase() : FP_FERNANDO]);
+  if (rutRL) { const re = /\d{1,2}\.?\d{3}\.?\d{3}\s*-\s*[\dkK]/g; while ((m = re.exec(full))) if (fpHashS(m[0].replace(/[^\dkK]/g, '').toUpperCase()) === FP_RUT_JOSE_H) out.push([m.index, m.index + m[0].length, rutRL]); }
+  return out.sort((x, y) => y[0] - x[0]); }
+function fpNombreRL(xml, rutRL) {
   return xml.replace(/<w:p\b(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, p => { const ts = [...p.matchAll(/(<w:t(?:\s[^>]*)?>)([^<]*)(<\/w:t>)/g)]; if (!ts.length) return p;
-    const full = ts.map(m => m[2]).join(''); FP_JOSE.lastIndex = 0; if (!FP_JOSE.test(full)) return p; FP_JOSE.lastIndex = 0;
-    const nuevo = full.replace(FP_JOSE, FP_FERNANDO); const L = ts.map(m => m[2].length); let k = 0, i = 0; const partes = [];
-    // reparte el texto nuevo: los primeros trozos conservan su largo, el último que tocaba el nombre se lleva la diferencia
-    const ini = full.search(FP_JOSE); let acum = 0, iFin = ts.length - 1; FP_JOSE.lastIndex = 0; const m0 = FP_JOSE.exec(full); const finNom = m0.index + m0[0].length;
-    for (let j = 0; j < ts.length; j++) { acum += L[j]; if (acum >= finNom) { iFin = j; break; } }
-    let pos = 0; for (let j = 0; j < ts.length; j++) { let len = L[j]; if (j === iFin) len += nuevo.length - full.length; partes.push(nuevo.slice(pos, pos + len)); pos += len; }
-    let out = '', last = 0; ts.forEach((m, j) => { out += p.slice(last, m.index) + m[1].replace(/^<w:t(?![^>]*xml:space)/, '<w:t xml:space="preserve"') + partes[j] + m[3]; last = m.index + m[0].length; });
+    const runs = ts.map(m => m[2]); const full = runs.join(''); const reps = fpReemplazos(full, rutRL); if (!reps.length) return p;
+    const ini = []; let acc = 0; for (const r of runs) { ini.push(acc); acc += r.length; }
+    const enRun = pos => { for (let j = runs.length - 1; j >= 0; j--) if (ini[j] <= pos && (pos < ini[j] + ts[j][2].length || j === runs.length - 1)) return j; return 0; };
+    for (const [a0, e0, rep] of reps) { const a = enRun(a0), b = enRun(e0 - 1); // se procesan de atrás hacia adelante: las posiciones anteriores no se mueven
+      if (a === b) runs[a] = runs[a].slice(0, a0 - ini[a]) + rep + runs[a].slice(e0 - ini[a]);
+      else { runs[a] = runs[a].slice(0, a0 - ini[a]) + rep; for (let x = a + 1; x < b; x++) runs[x] = ''; runs[b] = runs[b].slice(e0 - ini[b]); } }
+    let out = '', last = 0; ts.forEach((m, j) => { out += p.slice(last, m.index) + m[1].replace(/^<w:t(?![^>]*xml:space)/, '<w:t xml:space="preserve"') + runs[j] + m[3]; last = m.index + m[0].length; });
     return out + p.slice(last); });
 }
+// C.I. del representante vigente: se lee del contrato tipo de la empresa (SharePoint) y queda en la base (privada), nunca en la página
+let FP_RUT_RL;
+async function fpRutRL() { if (FP_RUT_RL !== undefined) return FP_RUT_RL; try { const c = cfgFirmas(); if (c.rutRL) return FP_RUT_RL = c.rutRL; } catch (e) { }
+  FP_RUT_RL = null; try { if (!hayNube()) return null; for (const n of ['CONTRATO TIPO +60.docx', 'CONTRATO TIPO -60.docx']) { const z = await JSZip.loadAsync(await spBajar(BIB_RAIZ() + '/LEGAL/' + n));
+      const t = (await z.file('word/document.xml').async('string')).replace(/<[^>]+>/g, ''); const m = t.match(/FERNANDO\s+ADRI[AÁ]N\s+SILVA\s+AMPUERO[^.]{0,160}?(\d{1,2}\.\d{3}\.\d{3}-[\dkK])/i);
+      if (m) { FP_RUT_RL = m[1].toUpperCase(); try { const c = cfgFirmas(); c.rutRL = FP_RUT_RL; c._mod = ahoraISO(); guardar(); } catch (e) { } break; } } } catch (e) { console.warn('C.I. representante', e); }
+  return FP_RUT_RL; }
 let FP_DO_BYTES; // bytes de la firma DO (desde la carpeta de firmas de este PC o desde SharePoint)
 async function fpFirmaDO() { const f = (typeof firmaDe === 'function') && (firmaDe('tecnico') || firmaDe('arquitecto')); if (f) return dataURLBytes(f.url);
   if (FP_DO_BYTES !== undefined) return FP_DO_BYTES; FP_DO_BYTES = null;
@@ -6342,9 +6358,9 @@ async function fpFondoPHR2(b) { // tapa el nombre impreso en el fondo del PHR N�
     const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); return new Uint8Array(await blob.arrayBuffer()); } finally { URL.revokeObjectURL(url); } }
 const fpDims = b => { if (b[0] === 0x89) return { w: (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], h: (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23], ext: 'png' };
   let i = 2; while (i < b.length) { if (b[i] !== 0xFF) { i++; continue; } const m = b[i + 1], L = (b[i + 2] << 8) | b[i + 3]; if (m >= 0xC0 && m <= 0xC3) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8], ext: 'jpeg' }; i += 2 + L; } return { w: 1, h: 1, ext: 'jpeg' }; };
-async function fpArreglarDocx(z, informe) { const R = informe || { quitadas: 0, ep: 0, nombre: 0, fondo: 0, sinDO: 0 };
+async function fpArreglarDocx(z, informe) { const R = informe || { quitadas: 0, ep: 0, nombre: 0, fondo: 0, sinDO: 0 }; const rutRL = await fpRutRL();
   const partes = Object.keys(z.files).filter(n => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n)); const shaDe = {};
-  for (const parte of partes) { let xml = await z.file(parte).async('string'); const antes = xml; const relsN = parte.replace(/^word\//, 'word/_rels/') + '.rels'; if (!z.file(relsN)) { const x2 = fpNombreRL(xml); if (x2 !== xml) { R.nombre++; z.file(parte, x2); } continue; }
+  for (const parte of partes) { let xml = await z.file(parte).async('string'); const antes = xml; const relsN = parte.replace(/^word\//, 'word/_rels/') + '.rels'; if (!z.file(relsN)) { const x2 = fpNombreRL(xml, rutRL); if (x2 !== xml) { R.nombre++; z.file(parte, x2); } continue; }
     let rels = await z.file(relsN).async('string'); const rm = Object.fromEntries([...rels.matchAll(/<Relationship\b[^>]*>/g)].map(m => [(m[0].match(/Id="([^"]+)"/) || [])[1], (m[0].match(/Target="([^"]+)"/) || [])[1]]));
     const sha = async rid => { const t = rm[rid]; if (!t || /^https?:/.test(t)) return ''; const n = 'word/' + t.replace(/^\.\.\//, '').replace(/^\//, ''); if (shaDe[n] !== undefined) return shaDe[n]; const f = z.file(n); return shaDe[n] = f ? await fpSha(await f.async('uint8array')) : ''; };
     const ops = [], dib = []; const re = /<w:drawing>[\s\S]*?<\/w:drawing>/g; let m;
@@ -6359,7 +6375,7 @@ async function fpArreglarDocx(z, informe) { const R = informe || { quitadas: 0, 
         d = d.replace(/r:embed="[^"]+"/, `r:embed="${ridDO}"`).replace(/(<wp:extent cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`).replace(/(<a:ext cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`); nDO++; R.ep++; } }
       xml = xml.slice(0, o.i) + d + xml.slice(o.f); }
     for (const o of ops.filter(o => o.tipo === 'fondo')) { const t = rm[o.rid]; const n = 'word/' + t.replace(/^\.\.\//, ''); try { if (typeof document !== 'undefined') { z.file(n, await fpFondoPHR2(await z.file(n).async('uint8array'))); R.fondo++; } } catch (e) { console.warn('fondo PHR2', e); } }
-    const x2 = fpNombreRL(xml); if (x2 !== xml) R.nombre++; xml = x2;
+    const x2 = fpNombreRL(xml, rutRL); if (x2 !== xml) R.nombre++; xml = x2;
     if (xml !== antes) z.file(parte, xml); if (ridDO) z.file(relsN, rels); }
   return R; }
 if (typeof docxCombinado === 'function') docxCombinado = (orig => async (buf, regs) => { const blob = await orig(buf, regs);
