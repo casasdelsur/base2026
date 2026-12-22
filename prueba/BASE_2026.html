@@ -6525,12 +6525,15 @@ const p_ = (p, d) => !!p[d.campo];
 // Las firmas PNG están en SharePoint: <provincia>/6 - Firmas digitales. La página las trae sola con la sesión de la empresa,
 // las guarda en este PC (para usarlas sin internet) y solo baja las nuevas o cambiadas. Las imágenes nunca van dentro del HTML público.
 const FN_RUTA = () => PROV_RUTA() + '/6 - Firmas digitales';
+const FN_RUTA_PALENA = '1_CSR/2026/PROVINCIA DE PALENA/6 - Firmas digitales';
 const fnURL = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
 async function fnListar() { const out = [];
   const rec = async (ruta, rel, prof) => { const L = await spListar(ruta);
     for (const x of L) { if (x.folder) { if (prof < 2) { try { await rec(ruta + '/' + x.name, rel + x.name + '/', prof + 1); } catch (e) { } } }
       else if (/\.(png|jpe?g)$/i.test(x.name) && (x.size || 0) < 3e6) out.push({ nombre: rel + x.name, ruta: ruta + '/' + x.name, k: (x.size || 0) + '|' + (x.lastModifiedDateTime || '') }); } };
-  await rec(FN_RUTA(), '', 0); return out; }
+  const rutas = [FN_RUTA(), FN_RUTA_PALENA].filter((r, i, a) => r && a.indexOf(r) === i); let ultimo;
+  for (const r of rutas) { try { await rec(r, '', 0); return out; } catch (e) { ultimo = e; } } // una base sin carpeta de firmas propia usa la de Palena
+  throw ultimo || new Error('sin carpeta de firmas'); }
 let FN_PROM = null, FN_ULT = 0;
 async function fnSync(forzar) {
   if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return null; if (FN_PROM) return FN_PROM;
