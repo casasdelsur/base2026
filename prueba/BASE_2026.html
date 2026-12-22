@@ -6549,7 +6549,8 @@ async function fnSync(forzar) {
     return { total: out.length, nuevas, fallas }; })();
   try { return await FN_PROM; } catch (e) { console.warn('firmas SharePoint', e); return null; } finally { FN_PROM = null; } }
 // al abrir la página: espera la sesión de la empresa y trae las firmas (solo las nuevas)
-(() => { let n = 0; const t = setInterval(async () => { n++; if (n > 60) return clearInterval(t); if (typeof CUENTA === 'undefined' || !CUENTA || !hayNube()) return; clearInterval(t);
+// espera a que la base termine de abrir (no pide permisos a SharePoint al mismo tiempo que el inicio de sesión)
+(() => { let n = 0, visto = 0; const t = setInterval(async () => { n++; if (n > 80) return clearInterval(t); if (typeof CUENTA === 'undefined' || !CUENTA || !hayNube()) return; if (!visto) { visto = n; return; } if (n - visto < 8) return; clearInterval(t);
   const antes = (FIRMAS || []).length; const r = await fnSync(false); if (r && r.nuevas && !antes) toast(`${r.total} firmas listas desde SharePoint`);
   if (r && r.nuevas && ST && ST.vista === 'firmas') ir('firmas'); }, 3000); })();
 ACC.fnSync = async () => { if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return toast('Entra con la cuenta de la empresa (link web) para traer las firmas de SharePoint');
@@ -6577,6 +6578,8 @@ VISTAS.legal = (orig => el => { const r = orig(el); const fix = () => { const i 
     const td = i.closest('td'), tr = td && td.closest('tr'), sig = tr && tr.nextElementSibling; if (sig) { const c = sig.children[[...tr.children].indexOf(td)]; if (c) c.innerHTML = `<b>${ddmm(iniSemAv(cierreLlamado() || hoy()))}</b>`; } };
   if (r && r.then) return r.then(v => { fix(); return v; }); fix(); return r; })(VISTAS.legal);
 ACC.lgPlazos = (orig => b => { const i = document.querySelector('[data-lgpl="av"]'); const vacio = i && !(+i.value > 0); orig(b); if (vacio) { const L = legal(); delete L.plazos.av; L._mod = ahoraISO(); guardar(); ir('legal'); } })(ACC.lgPlazos);
+// la lista de bases se vuelve a pedir si SharePoint no respondió a la primera (evita el aviso falso de “esa base ya no está en la lista”)
+if (typeof leerBases === 'function') leerBases = (orig => async () => { let L = await orig(); for (let i = 0; i < 3 && !L.length; i++) { await new Promise(r => setTimeout(r, 1500 * (i + 1))); L = await orig(); } return L; })(leerBases);
 </script>
 <script>
 // ===== Nómina de postulantes 1.8 en Excel y antecedentes por departamento · 22-12-2026 =====
