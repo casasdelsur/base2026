@@ -6713,7 +6713,7 @@ if (typeof VISTAS !== 'undefined' && VISTAS.firmas) VISTAS.firmas = (orig => asy
 .side .nav-sep::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--gc,#7fb069);flex:none}
 .side .nav-sep::after{content:'▾';margin-left:auto;opacity:.55;font-size:11px;transition:transform .2s}
 .side .nav-sep.cerrado::after{transform:rotate(-90deg)}
-.side .rd-grupo{overflow:hidden;transition:max-height .25s}.side .rd-grupo.cerrado{max-height:0!important}
+.side .rd-grupo{flex:none;display:flex;flex-direction:column}.side .rd-grupo.cerrado{display:none}.side .nav{flex:none}
 .main{--area:#2f8f6f}.top h1{position:relative}.top h1::after{content:'';display:block;height:4px;width:46px;border-radius:4px;background:var(--area);margin-top:6px}
 .rd-banda{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 16px}
 .rd-k{flex:1 1 150px;min-width:130px;border-radius:16px;padding:12px 16px;background:linear-gradient(135deg,var(--kc,#2f8f6f)18,#fff 70%);border:1px solid #0000000d;box-shadow:0 2px 10px #0000000a;cursor:default}
@@ -6778,13 +6778,13 @@ Object.assign(TITULOS, { antecedentes: 'Antecedentes', legal: 'Legal', formulari
 const RD_AREA_DE = {}; { let g = ''; for (const m of RD_MENU) { if (typeof m === 'string') g = m.slice(1); else RD_AREA_DE[m[0]] = g; } }
 // las vistas antiguas que se juntaron en Antecedentes
 const RD_ALIAS = { avisos: 'antecedentes', seguimiento: 'antecedentes' };
-ir = (orig => (v, sel) => { v = RD_ALIAS[v] || v; orig(v, sel); try { const a = RD_AREA_DE[v]; const m = document.querySelector('.main'); if (m) m.style.setProperty('--area', RD_AREAS[a] || '#2f8f6f');
+ir = (orig => (v, sel) => { v = RD_ALIAS[v] || v; ST.rdVistaAnt = ST.rdVistaAct; ST.rdVistaAct = v; if (v !== 'formularios') ST.rdDesdeElec = false; orig(v, sel); try { const a = RD_AREA_DE[v]; const m = document.querySelector('.main'); if (m) m.style.setProperty('--area', RD_AREAS[a] || '#2f8f6f');
   const n = document.querySelector(`.side .nav[data-ir="${v}"]`); const g = n && n.closest('.rd-grupo'); if (g && g.classList.contains('cerrado')) { g.classList.remove('cerrado'); const s = g.previousElementSibling; if (s) s.classList.remove('cerrado'); } } catch (e) { } })(ir);
 layout = (orig => () => { orig(); try { rdAgruparMenu(); } catch (e) { console.warn(e); } })(layout);
 function rdAgruparMenu() { const side = document.querySelector('.side'); if (!side || side.querySelector('.rd-grupo')) return; const cerr = JSON.parse(localStorage.getItem('rdMenuCerrado') || '[]');
   for (const sep of [...side.querySelectorAll('.nav-sep')]) { const nom = sep.textContent.trim(); sep.style.setProperty('--gc', RD_AREAS[nom] || '#7fb069'); const g = document.createElement('div'); g.className = 'rd-grupo';
     let n = sep.nextElementSibling; while (n && n.classList.contains('nav')) { const sig = n.nextElementSibling; g.appendChild(n); n = sig; }
-    sep.after(g); g.style.maxHeight = (g.children.length * 48 + 10) + 'px'; if (cerr.includes(nom)) { g.classList.add('cerrado'); sep.classList.add('cerrado'); }
+    sep.after(g); if (cerr.includes(nom)) { g.classList.add('cerrado'); sep.classList.add('cerrado'); }
     sep.onclick = () => { const c = !g.classList.contains('cerrado'); g.classList.toggle('cerrado', c); sep.classList.toggle('cerrado', c); const L = new Set(JSON.parse(localStorage.getItem('rdMenuCerrado') || '[]')); c ? L.add(nom) : L.delete(nom); localStorage.setItem('rdMenuCerrado', JSON.stringify([...L])); }; } }
 // Casita y otras partes nombraban "rosado": ahora lo que cambia por persona se ve en amarillo
 try { for (const k of Object.keys(NOTAS)) if (typeof NOTAS[k] === 'string') NOTAS[k] = NOTAS[k].replace(/rosado/g, 'amarillo'); for (const g of GUIA) if (g && typeof g[1] === 'string') g[1] = g[1].replace(/rosado/g, 'amarillo'); } catch (e) { }
@@ -7039,9 +7039,13 @@ ACC.rdVincLink = b => modal(`<h3>${b.dataset.n ? 'Link de ' + esc(b.dataset.n) :
 ACC.rdVincQuitar = b => { const V = rdVinc(); if (V[b.dataset.k]) { V[b.dataset.k] = { _mod: ahoraISO(), quitada: true }; guardar(); } ir('carpetasVinc'); };
 
 // ---------- DOCUMENTOS: Formularios DOM con sugerencias ✓ / ✎, Eléctrico ----------
-VISTAS.formularios = (orig => async el => { await orig(el);
+const rdEsElec = t => t && /factib|el[eé]ctric|saesa|edelaysen/i.test(t.nombre);
+VISTAS.formularios = (orig => async el => {
+  // en Formularios DOM no se abre la factibilidad eléctrica (esa vive en Eléctrico)
+  if (!ST.rdFmTodos && !ST.rdDesdeElec && ST.rdVistaAnt !== 'formularios') { const sel = formsLista().find(x => x.nombre === ST.formSel); if (!sel || rdEsElec(sel)) { const d0 = formsLista().find(x => !rdEsElec(x)); if (d0) ST.formSel = d0.nombre; } }
+  await orig(el);
   const lista = $$('.plantilla[data-accion="fmSel"]', el); let ocultos = 0;
-  if (!ST.rdFmTodos) for (const d of lista) { const t = formsLista().find(x => x.nombre === d.dataset.n); if (t && !esFormObra(t) && d.dataset.n !== ST.formSel) { d.style.display = 'none'; ocultos++; } }
+  if (!ST.rdFmTodos) for (const d of lista) { const t = formsLista().find(x => x.nombre === d.dataset.n); if (t && rdEsElec(t) && d.dataset.n !== ST.formSel) { d.style.display = 'none'; ocultos++; } }
   if (lista.length && (ocultos || ST.rdFmTodos)) lista[lista.length - 1].insertAdjacentHTML('afterend', `<div class="mini" style="margin-top:8px">${ST.rdFmTodos ? '' : `Se muestran solo los formularios de la DOM. `}<a href="#" data-accion="rdFmTodos">${ST.rdFmTodos ? 'Mostrar solo los de la DOM' : `Ver los otros ${ocultos}`}</a> · la factibilidad está en <a href="#" data-ir="factib">Eléctrico</a></div>`);
   // sugerencias de la base: ✓ verde para aprobar, ✎ rojo para escribir otra cosa
   $$('#fmPaginas .fm-box.fm-man', el).forEach(bx => { const i = bx.querySelector('input.fm-in'); if (!i || i.value || !i.placeholder) return; i.classList.add('rd-sug');
@@ -7049,6 +7053,8 @@ VISTAS.formularios = (orig => async el => { await orig(el);
     s.addEventListener('mousedown', e => e.stopPropagation());
     s.querySelector('.si').onclick = e => { e.stopPropagation(); i.value = i.placeholder; i.dispatchEvent(new Event('change')); s.remove(); i.classList.remove('rd-sug'); };
     s.querySelector('.ed').onclick = e => { e.stopPropagation(); i.placeholder = ''; i.classList.remove('rd-sug'); s.remove(); i.focus(); }; }); })(VISTAS.formularios);
+if (ACC.faVer) ACC.faVer = (orig => (...a) => { ST.rdDesdeElec = true; return orig(...a); })(ACC.faVer);
+if (ACC.faExport) ACC.faExport = (orig => (...a) => { ST.rdDesdeElec = true; return orig(...a); })(ACC.faExport);
 ACC.rdFmTodos = (b, e) => { if (e) e.preventDefault(); ST.rdFmTodos = !ST.rdFmTodos; ir('formularios'); };
 VISTAS.factib = (orig => async el => { await orig(el); try { const d = LEG.find(x => x.k === 'fe'); const ps = postulados(); const S = ps.map(p => estadoLeg(d, p[d.campo], p));
   rdBanda(el, [{ v: ps.filter(p => /^FV/i.test(p['N° poste (placa)'] || '')).length, t: 'fotovoltaico (sin poste)', c: '#d9a400' }, { v: ps.filter(p => p['N° poste (placa)'] && !/^FV/i.test(p['N° poste (placa)'])).length, t: 'con N° de poste', c: '#3b82c4' },
@@ -7134,7 +7140,10 @@ VISTAS.correo = (orig => async el => { await orig(el); try {
       $$('[data-bibok]', R).forEach(bt => bt.onclick = async () => { const j = +bt.dataset.bibok; const x = L[j]; const i = $(`[data-bibd="${j}"]`, R).value; const tipo = $(`[data-bibt="${j}"]`, R).value; if (i === '') return toast('Elige a qué documento lo vinculas');
         if (tipo === 'fmt') { const buf = await conEspera('Bajando el formato…', () => spBajar(x.ruta)); if (!buf) return; await guardarPlantilla(x.nombre, new Blob([buf]), true); const t = (DB.plantillas || []).find(y => y.nombre === x.nombre); if (t) { t.depto = k; t.check = filas[+i].lbl; t.ruta = x.ruta; t.biblioteca = true; } guardaG(+i, { fmt: x.nombre }); }
         else guardaG(+i, { ej: { nombre: x.nombre, web: x.web, ruta: x.ruta } }); toast('Vinculado'); }); }; }
-  ancla.insertAdjacentElement('afterend', caja);
+  // la tarjeta va arriba y a lo ancho (antes quedaba debajo de la lista larga de plantillas)
+  const grid = ancla.parentElement && ancla.parentElement !== el ? ancla.parentElement : null; if (grid) grid.insertAdjacentElement('beforebegin', caja); else ancla.insertAdjacentElement('afterend', caja);
+  const h3c = caja.querySelector('h3'); if (chk && h3c && typeof DEPTOS !== 'undefined') h3c.insertAdjacentHTML('afterend', `<div class="fila" style="gap:6px;flex-wrap:wrap;margin:0 0 10px">${DEPTOS.map(([d, t]) => `<button class="btn chico ${k === d ? 'prim' : ''}" data-accion="rdDepto" data-d="${d}">${esc(t)}</button>`).join('')}</div>`);
+  const l1 = el.querySelector('.plantilla'); if (l1 && l1.parentNode) { l1.parentNode.style.maxHeight = '62vh'; l1.parentNode.style.overflowY = 'auto'; }
   // vista previa: pasar de una familia marcada a otra antes de exportar, y que la hoja quepa sin moverse las firmas
   const pv = $('#prev'); if (pv && !$('.rd-prevnav', el)) { const sel = selCorreo(); if (sel.length > 1) pv.insertAdjacentHTML('beforebegin', `<div class="rd-prevnav"><button class="btn chico" data-accion="rdPrev" data-d="-1">◀ Anterior</button><span class="mini">Revisa cada familia marcada antes de exportar (${sel.length})</span><button class="btn chico" data-accion="rdPrev" data-d="1">Siguiente ▶</button></div>`); }
 } catch (e) { console.warn('rediseño correspondencia', e); } })(VISTAS.correo);
@@ -7142,7 +7151,7 @@ ACC.rdDepto = b => { ST.deptoCorreo = b.dataset.d; ir('correo'); };
 ACC.rdFmtToggle = () => { ST.rdFmtCerrado = !ST.rdFmtCerrado; ir('correo'); };
 ACC.rdUsarTpl = (b, e) => { if (e) e.preventDefault(); ST.plantillaSel = b.dataset.n; ir('correo'); };
 ACC.rdPrev = b => { const L = selCorreo(); if (!L.length) return; let i = L.findIndex(p => p.id === ST.correoVer); i = (i + (+b.dataset.d) + L.length) % L.length; previaCorreo(L[i].id); };
-previaCorreo = (orig => async pid => { await orig(pid); try { const pv = $('#prev'); if (!pv) return; const h3 = pv.previousElementSibling && pv.previousElementSibling.classList.contains('rd-prevnav') ? pv.previousElementSibling.previousElementSibling : pv.previousElementSibling;
+previaCorreo = (orig => async pid => { const pr = orig(pid); try { const pv0 = $('#prev'); const hh = pv0 && pv0.previousElementSibling; if (hh) hh.innerHTML = hh.innerHTML.replace(/rosado/g, 'amarillo'); } catch (e) { } await pr; try { const pv = $('#prev'); if (!pv) return; const h3 = pv.previousElementSibling && pv.previousElementSibling.classList.contains('rd-prevnav') ? pv.previousElementSibling.previousElementSibling : pv.previousElementSibling;
   if (h3) h3.innerHTML = h3.innerHTML.replace(/rosado/g, 'amarillo');
   const w = pv.querySelector('.docx-wrapper'); const s = w && w.querySelector('section'); if (w && s) { w.style.zoom = ''; const r = (pv.clientWidth - 28) / s.offsetWidth; if (r < 1 && r > 0.2) w.style.zoom = r.toFixed(3); } } catch (e) { } })(previaCorreo);
 
