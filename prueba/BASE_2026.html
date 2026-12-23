@@ -6542,7 +6542,7 @@ let FN_PROM = null, FN_ULT = 0;
 // en segundo plano solo se trabaja si la sesión de Microsoft sigue vigente: nunca manda a iniciar sesión de nuevo (no se pierde lo que estás escribiendo)
 async function fnSesionOk() { try { if (typeof PCA === 'undefined' || !PCA || !CUENTA) return false; await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA }); return true; } catch (e) { return false; } }
 async function fnSync(forzar, auto) {
-  if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return null; if (FN_PROM) return FN_PROM; if (auto && !(await fnSesionOk())) return null;
+  if (!hayNube() || typeof CUENTA === 'undefined' || !CUENTA) return null; if (FN_PROM) return FN_PROM; if (!(await fnSesionOk())) { if (!auto && typeof toast === 'function') toast('Tu sesión de Microsoft venció: abre una vez la página oficial para entrar y vuelve aquí'); return null; }
   FN_PROM = (async () => { const L = await fnListar(); let meta = {}; try { meta = (await idb.get('firmasMeta')) || {}; } catch (e) { }
     await cargarFirmasLocales(); const prev = new Map((FIRMAS || []).map(f => [f.nombre, f])); const out = []; let nuevas = 0, fallas = 0;
     for (const x of L) { const f = prev.get(x.nombre); if (!forzar && f && meta[x.nombre] === x.k) { out.push(f); continue; }
@@ -6587,12 +6587,8 @@ ACC.lgPlazos = (orig => b => { const i = document.querySelector('[data-lgpl="av"
 // la lista de bases se vuelve a pedir si SharePoint no respondió a la primera (evita el aviso falso de “esa base ya no está en la lista”)
 if (typeof leerBases === 'function') leerBases = (orig => async () => { let L = await orig(); for (let i = 0; i < 3 && !L.length; i++) { await new Promise(r => setTimeout(r, 1500 * (i + 1))); L = await orig(); }
   if (!L.length && typeof PCA !== 'undefined' && PCA && CUENTA) { let ok = true; try { await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA }); } catch (e) { ok = false; }
-    if (!ok) { if (typeof toast === 'function') toast('Tu sesión de Microsoft venció: te llevo a entrar de nuevo'); await nubeEntrar(); throw new Error('la sesión de Microsoft venció; entra de nuevo con tu cuenta'); } }
+    if (!ok) throw new Error('tu sesión de Microsoft venció. Abre una vez la página oficial (ahí se entra con la cuenta) y vuelve a esta de prueba'); }
   return L; })(leerBases);
-// si la renovación silenciosa falla por cualquier motivo (no solo 'interacción requerida'), se pide entrar de nuevo en vez de quedar sin conexión
-if (typeof nubeToken === 'function') nubeToken = (orig => async () => { try { return await orig(); } catch (e) {
-    if (typeof msal !== 'undefined' && !(e instanceof msal.InteractionRequiredAuthError) && e && e.name !== 'NotAllowedError' && /timeout|timed_out|login_required|no_tokens|interaction|refresh_token|invalid_grant|token_renewal/i.test((e.errorCode || '') + ' ' + (e.message || ''))) { try { await PCA.acquireTokenRedirect({ scopes: SCOPES, account: CUENTA }); } catch (e2) { } }
-    throw e; } })(nubeToken);
 </script>
 <script>
 // ===== Nómina de postulantes 1.8 en Excel y antecedentes por departamento · 22-12-2026 =====
