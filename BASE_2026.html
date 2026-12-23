@@ -7141,7 +7141,7 @@ VISTAS.correo = (orig => async el => { await orig(el); try {
         if (tipo === 'fmt') { const buf = await conEspera('Bajando el formato…', () => spBajar(x.ruta)); if (!buf) return; await guardarPlantilla(x.nombre, new Blob([buf]), true); const t = (DB.plantillas || []).find(y => y.nombre === x.nombre); if (t) { t.depto = k; t.check = filas[+i].lbl; t.ruta = x.ruta; t.biblioteca = true; } guardaG(+i, { fmt: x.nombre }); }
         else guardaG(+i, { ej: { nombre: x.nombre, web: x.web, ruta: x.ruta } }); toast('Vinculado'); }); }; }
   // la tarjeta va arriba y a lo ancho (antes quedaba debajo de la lista larga de plantillas)
-  const grid = ancla.parentElement && ancla.parentElement !== el ? ancla.parentElement : null; if (grid) grid.insertAdjacentElement('beforebegin', caja); else ancla.insertAdjacentElement('afterend', caja);
+  let top = ancla; while (top.parentElement && top.parentElement !== el) top = top.parentElement; caja.style.gridColumn = '1 / -1'; if (top.parentElement === el && top !== ancla) top.insertAdjacentElement('beforebegin', caja); else ancla.insertAdjacentElement('afterend', caja);
   const h3c = caja.querySelector('h3'); if (chk && h3c && typeof DEPTOS !== 'undefined') h3c.insertAdjacentHTML('afterend', `<div class="fila" style="gap:6px;flex-wrap:wrap;margin:0 0 10px">${DEPTOS.map(([d, t]) => `<button class="btn chico ${k === d ? 'prim' : ''}" data-accion="rdDepto" data-d="${d}">${esc(t)}</button>`).join('')}</div>`);
   const l1 = el.querySelector('.plantilla'); if (l1 && l1.parentNode) { l1.parentNode.style.maxHeight = '62vh'; l1.parentNode.style.overflowY = 'auto'; }
   // vista previa: pasar de una familia marcada a otra antes de exportar, y que la hoja quepa sin moverse las firmas
