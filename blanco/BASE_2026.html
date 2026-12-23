@@ -7173,8 +7173,19 @@ pintarBasesExtra = (orig => async d => { await orig(d); const ops = $('.pt-ops',
 const RD_LOOP = 'rdIntentosLogin';
 const rdIntentos = () => { try { return JSON.parse(localStorage.getItem(RD_LOOP) || '[]').filter(t => Date.now() - t < 180000); } catch (e) { return []; } };
 const rdMarcaIntento = () => { const a = rdIntentos(); a.push(Date.now()); localStorage.setItem(RD_LOOP, JSON.stringify(a)); return a.length; };
-async function rdEntrarVentana() { try { await nubeMsal(); const r = await PCA.loginPopup({ scopes: SCOPES, prompt: 'select_account' }); if (r && r.account) { CUENTA = r.account; PCA.setActiveAccount(CUENTA); localStorage.removeItem(RD_LOOP); window.SALIDA_OK = true; location.reload(); } }
-  catch (e) { toast('No se pudo entrar en ventana: ' + (e.errorMessage || e.message) + '. Revisa que el navegador permita ventanas emergentes.'); } }
+// MSAL deja a veces una "interacción en curso" pegada (un redirect que no terminó): se limpia solo ese estado, nunca los tokens
+function rdLimpiarInteraccion() { let n = 0; for (const st of [localStorage, sessionStorage]) { try { for (const k of Object.keys(st)) if (/^msal\./i.test(k) && /interaction[._]status|\.request\.(params|state|origin|correlationId)|\.urlHash/i.test(k)) { st.removeItem(k); n++; } } catch (e) { } }
+  try { document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(k => /^msal\..*(interaction|request)/i.test(k)).forEach(k => { document.cookie = k + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'; n++; }); } catch (e) { } return n; }
+let rdVentanaAbierta = false;
+async function rdEntrarVentana(reintento) { if (rdVentanaAbierta) return; rdVentanaAbierta = true;
+  try { await nubeMsal(); // termina primero cualquier redirect pendiente (handleRedirectPromise)
+    if (CUENTA) { try { await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA }); localStorage.removeItem(RD_LOOP); toast('Ya estás conectado a SharePoint como ' + (CUENTA.username || 'tu cuenta')); if (typeof hayNube === 'function' && !hayNube()) { window.SALIDA_OK = true; location.reload(); } return; } catch (e) { } }
+    const r = await PCA.loginPopup({ scopes: SCOPES, prompt: 'select_account' }); if (r && r.account) { CUENTA = r.account; PCA.setActiveAccount(CUENTA); localStorage.removeItem(RD_LOOP); window.SALIDA_OK = true; location.reload(); } }
+  catch (e) { const txt = ((e && e.errorCode) || '') + ' ' + ((e && (e.errorMessage || e.message)) || '');
+    if (!reintento && /interaction_in_progress|Interaction is currently in progress/i.test(txt)) { rdLimpiarInteraccion(); rdVentanaAbierta = false; return rdEntrarVentana(true); }
+    if (/user_cancelled|popup_window_error|empty_window_error/i.test(txt)) toast('Se cerró la ventana de Microsoft o el navegador la bloqueó. Permite ventanas emergentes para esta página y prueba otra vez.');
+    else toast('No se pudo entrar en ventana. Cierra otras pestañas de la base, recarga la página y prueba otra vez.'); console.warn('entrar en ventana', e); }
+  finally { rdVentanaAbierta = false; } }
 nubeEntrar = (orig => async () => { if (rdIntentos().length >= 2) return rdEntrarVentana(); rdMarcaIntento(); return orig(); })(nubeEntrar);
 nubeToken = async () => { await nubeMsal(); if (!CUENTA) throw Object.assign(new Error('falta entrar con tu cuenta'), { name: 'NotAllowedError' });
   try { const t = (await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA })).accessToken; if (rdIntentos().length) localStorage.removeItem(RD_LOOP); return t; }
