@@ -6705,7 +6705,7 @@ if (typeof ROLES_FIRMA !== 'undefined' && !ROLES_FIRMA.find(r => r[0] === 'socia
 const socCfg = () => { const c = cfgFirmas(); c.soc = c.soc || {}; c.socExp = c.socExp || {}; c.socFam = c.socFam || {}; return c; };
 const socNombre = rol => ((socCfg().soc[rol] || {}).nombre || SOC_DEF[rol] || '').trim();
 const socRut = rol => ((socCfg().soc[rol] || {}).rut || '').trim();
-const SOC_PROF_DEF = { social: 'Trabajadora Social' }; // como viene en los formatos de la empresa
+const SOC_PROF_DEF = { social: 'Trabajadora Social', social2: 'Trabajador Social' }; // Diego 23-12: los dos son trabajadores sociales
 const socProf = rol => ((socCfg().soc[rol] || {}).prof || SOC_PROF_DEF[rol] || '').trim();
 const socEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 const socCorto = rol => socNombre(rol).split(/\s+/)[0] || (rol === 'social2' ? 'Social 2' : 'Social 1');
@@ -6756,7 +6756,7 @@ async function socArreglar(blob, rol) {
     xml = fpEnRuns(xml, reps); if (xml !== antes) { z.file(parte, xml); cambio = true; } }
   if (sinFirma) socAvisar(`No hay firma asignada para ${nB}: esa línea quedó sin firma (asígnala en Firmas → ${rol === 'social2' ? 'Profesional social 2' : 'Profesional social 1'})`);
   else if (profFalta) socAvisar(`Falta la profesión de ${nB}: escríbela una vez en Firmas → Profesionales sociales y saldrá en la línea "Profesión"`);
-  else if (tieneA && !rA) socAvisar(`Cambié el nombre a ${nB}. Para cambiar también el C.I., escríbelo en Firmas → Profesionales sociales`);
+  else if (tieneA && !rA && otro === 'social') socAvisar(`Cambié el nombre a ${nB}. Para que no quede el C.I. de ${socCorto(otro)}, escribe su C.I. una vez en Firmas → Profesionales sociales`);
   if (!cambio) return blob;
   let ct = await z.file('[Content_Types].xml').async('string'); if (!/Extension="png"/i.test(ct)) ct = ct.replace(/(<Types[^>]*>)/, '$1<Default Extension="png" ContentType="image/png"/>'); if (!/Extension="jpeg"/i.test(ct)) ct = ct.replace(/(<Types[^>]*>)/, '$1<Default Extension="jpeg" ContentType="image/jpeg"/>'); z.file('[Content_Types].xml', ct);
   return z.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }); }
