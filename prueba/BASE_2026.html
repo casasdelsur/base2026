@@ -6775,4 +6775,40 @@ if (typeof VISTAS !== 'undefined' && VISTAS.firmas) VISTAS.firmas = (orig => asy
   el.querySelectorAll('[data-socn],[data-socr]').forEach(i => i.onchange = () => { const r = i.dataset.socn || i.dataset.socr; const c = socCfg(); c.soc[r] = c.soc[r] || {}; c.soc[r][i.dataset.socn ? 'nombre' : 'rut'] = i.value.trim(); c._mod = ahoraISO(); guardar(); toast('Guardado'); });
 })(VISTAS.firmas);
 </script>
+<script>
+// ---------- Formularios PDF: el mapa satelital se ve en la vista previa y no sale como "vacío" al revisar ----------
+(function () {
+  const cache = new Map();
+  async function srcMapa(p, w, h) {
+    const k = p.id + '|' + p.Latitud + '|' + p.Longitud + '|' + w + 'x' + h;
+    if (!cache.has(k)) cache.set(k, fmMapaSatelital(+p.Latitud, +p.Longitud, w, h).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))).catch(() => null));
+    return cache.get(k);
+  }
+  async function pintar(box) {
+    if (box.dataset.mapaListo) return; box.dataset.mapaListo = '1';
+    const t = (typeof formsLista === 'function') && formsLista().find(x => x.nombre === ST.formSel); const p = ST.fmP && porId(ST.fmP); if (!t || !p) return;
+    const c = t.campos[+box.dataset.i]; if (!c || c.tipo !== 'imagen') return;
+    let url = null;
+    if (c.fuente === 'archivo') { const f = await idb.get('fmimg_' + p.id); if (f) url = URL.createObjectURL(f); }
+    else if (p.Latitud && p.Longitud) { const W = Math.max(60, Math.round(box.clientWidth * 2)), H = Math.max(40, Math.round(box.clientHeight * 2)); url = await srcMapa(p, W, H); }
+    box.innerHTML = url ? `<img src="${url}" style="width:100%;height:100%;object-fit:contain;display:block">`
+      : `<span class="falta">${c.fuente === 'archivo' ? 'falta subir la imagen de esta familia' : 'sin coordenadas: no sale el mapa'}</span>`;
+  }
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (!(n instanceof Element)) continue;
+    const boxes = n.matches && n.matches('.fm-box.imagen.prev') ? [n] : [...n.querySelectorAll('.fm-box.imagen.prev')]; boxes.forEach(b => pintar(b)); } })
+    .observe(document.body, { childList: true, subtree: true });
+  // revisión: la columna de imagen dice si sale el mapa, en vez de "vacío"
+  const vcOrig = valorCampo;
+  valorCampo = function (reg, campo) {
+    if ((campo === 'mapa' || campo === 'archivo') && reg && reg.__pid) { const p = porId(reg.__pid);
+      if (campo === 'mapa') return p && p.Latitud && p.Longitud ? '✓ sale el mapa' : '';
+      return '✓ la que subas (se revisa al exportar)'; }
+    return vcOrig.apply(this, arguments);
+  };
+  const revOrig = ACC.fmRevisar;
+  ACC.fmRevisar = function () { const r = revOrig.apply(this, arguments);
+    document.querySelectorAll('.velo th').forEach(th => { if (th.textContent === 'mapa') th.textContent = 'Mapa satelital'; else if (th.textContent === 'archivo') th.textContent = 'Imagen de la familia'; });
+    return r; };
+})();
+</script>
 </body></html>
