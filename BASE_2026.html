@@ -7256,5 +7256,8 @@ if (VISTAS.control) VISTAS.control = (orig => async el => { await orig(el); try 
 if (VISTAS.ajustes) VISTAS.ajustes = (orig => async el => { await orig(el); try {
   [...el.querySelectorAll('label')].forEach(l => { if (/aval[uú]o fiscal/i.test(l.textContent) && l.querySelector('input')) { const i = l.querySelector('input'); i.disabled = true; i.style.display = 'none'; if (!l.querySelector('.rd-sem')) l.insertAdjacentHTML('beforeend', '<div class="mini rd-sem" style="padding:8px 0">Vence al terminar el semestre (enero-junio / julio-diciembre)</div>'); } });
 } catch (e) { } })(VISTAS.ajustes);
+// celular: el mapa ocupa todo el ancho (antes quedaba como una franja angosta) y la lista del buscador se lee bien
+try { const st5 = document.createElement('style'); st5.textContent = `@media(max-width:860px){.mapa-wrap{grid-template-columns:1fr!important;height:auto!important;min-height:0!important}#mapa{height:62vh;min-height:360px}.panel-mapa{max-height:none}.leaflet-control-layers-expanded{font-size:12px;max-width:190px}}
+@media(max-width:760px){.sug .it{flex-wrap:wrap}.sug .it>div[style*="flex:1"]{min-width:65%}.sug .it .chip{font-size:11px}}`; document.head.appendChild(st5); } catch (e) { }
 </script>
 </body></html>
