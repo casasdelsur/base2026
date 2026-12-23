@@ -6362,6 +6362,29 @@ async function fpFondoPHR2(b) { // tapa el nombre impreso en el fondo del PHR N�
     const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); return new Uint8Array(await blob.arrayBuffer()); } finally { URL.revokeObjectURL(url); } }
 const fpDims = b => { if (b[0] === 0x89) return { w: (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], h: (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23], ext: 'png' };
   let i = 2; while (i < b.length) { if (b[i] !== 0xFF) { i++; continue; } const m = b[i + 1], L = (b[i + 2] << 8) | b[i + 3]; if (m >= 0xC0 && m <= 0xC3) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8], ext: 'jpeg' }; i += 2 + L; } return { w: 1, h: 1, ext: 'jpeg' }; };
+// dónde está la tinta dentro de una imagen de firma (fracciones del ancho y alto), y la firma recortada sin el blanco de alrededor
+const FP_TINTA = new Map();
+async function fpTinta(b) { if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return null; const k = await fpSha(b); if (FP_TINTA.has(k)) return FP_TINTA.get(k);
+  let r = null; try { const bm = await createImageBitmap(new Blob([b])); const W = bm.width, H = bm.height; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.drawImage(bm, 0, 0);
+    const px = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (px[i + 3] > 40 && (px[i] < 215 || px[i + 1] < 215 || px[i + 2] < 215)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (x1 > x0 && y1 > y0) r = { cv, W, H, x0, y0, x1, y1, f: { x0: x0 / W, y0: y0 / H, x1: (x1 + 1) / W, y1: (y1 + 1) / H } }; } catch (e) { console.warn('tinta firma', e); }
+  FP_TINTA.set(k, r); return r; }
+const FP_RECORTE = new Map();
+async function fpRecortar(b) { const t = await fpTinta(b); if (!t) return b; const k = await fpSha(b); if (FP_RECORTE.has(k)) return FP_RECORTE.get(k); let out = b;
+  try { const { cv, W, H } = t; let { x0, y0, x1, y1 } = t; if (((x1 - x0) * (y1 - y0)) < W * H * 0.85) { const m = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+      const c2 = document.createElement('canvas'); c2.width = x1 - x0 + 1; c2.height = y1 - y0 + 1; c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
+      const bl = await new Promise(ok => c2.toBlob(ok, 'image/png')); out = new Uint8Array(await bl.arrayBuffer()); } } catch (e) { console.warn('recorte firma', e); }
+  FP_RECORTE.set(k, out); return out; }
+async function fpBytesDe(z, rm, d) { const rid = (d.match(/r:embed="([^"]+)"/) || [])[1]; const t = rid && rm[rid]; if (!t || /^https?:/.test(t)) return new Uint8Array(); const f = z.file('word/' + t.replace(/^\.\.\//, '').replace(/^\//, '')); return f ? f.async('uint8array') : new Uint8Array(); }
+// pone la imagen nueva justo donde estaba la tinta de la firma antigua: centrada y apoyada en el mismo punto (sobre la línea)
+function fpColocar(d, b, rid, tinta) { const dm = fpDims(b); const cxB = +(d.match(/<wp:extent cx="(\d+)"/) || [])[1] || 1500000, cyB = +(d.match(/<wp:extent cx="\d+" cy="(\d+)"/) || [])[1] || 1500000;
+  const f = tinta || { x0: 0, y0: 0, x1: 1, y1: 1 }; const bx = Math.round(cxB * f.x0), by = Math.round(cyB * f.y0), bw = Math.max(1, Math.round(cxB * (f.x1 - f.x0))), bh = Math.max(1, Math.round(cyB * (f.y1 - f.y0)));
+  let cy = Math.min(bh, Math.round(bw * dm.h / dm.w)), cx = Math.round(cy * dm.w / dm.h); if (cx > bw) { cx = bw; cy = Math.round(bw * dm.h / dm.w); }
+  if (tinta && cy < bh * 0.6) { const k = Math.min(bh * 0.85 / cy, cxB / cx); cx = Math.round(cx * k); cy = Math.round(cy * k); } // una firma muy chica se agranda hasta el tamaño de la anterior
+  const dx = bx + Math.round((bw - cx) / 2), dy = by + bh - cy;
+  d = d.replace(/(<wp:positionH\b[^>]*>\s*<wp:posOffset>)(-?\d+)/, (a, p, v) => p + (+v + dx)).replace(/(<wp:positionV\b[^>]*>\s*<wp:posOffset>)(-?\d+)/, (a, p, v) => p + (+v + dy));
+  return d.replace(/r:embed="[^"]+"/, `r:embed="${rid}"`).replace(/(<wp:extent cx=")\d+(" cy=")\d+/, `$1${cx}$2${cy}`).replace(/(<a:ext cx=")\d+(" cy=")\d+/, `$1${cx}$2${cy}`); }
 async function fpArreglarDocx(z, informe) { const R = informe || { quitadas: 0, ep: 0, nombre: 0, fondo: 0, sinDO: 0 }; const rutRL = await fpRutRL();
   const partes = Object.keys(z.files).filter(n => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n)); const shaDe = {};
   for (const parte of partes) { let xml = await z.file(parte).async('string'); const antes = xml; const relsN = parte.replace(/^word\//, 'word/_rels/') + '.rels'; if (!z.file(relsN)) { const x2 = fpNombreRL(xml, rutRL); if (x2 !== xml) { R.nombre++; z.file(parte, x2); } continue; }
@@ -6374,9 +6397,8 @@ async function fpArreglarDocx(z, informe) { const R = informe || { quitadas: 0, 
     let nDO = 0, ridDO = null;
     for (const o of ops.filter(o => o.i != null).reverse()) { let d = xml.slice(o.i, o.f);
       if (o.tipo === 'quitar') { d = ''; R.quitadas++; }
-      else { const b = await fpFirmaDO(); if (!b) { d = ''; R.sinDO++; } else { if (!ridDO) { ridDO = 'rIdFirmaDO'; const dm = fpDims(b); const media = `media/firma_do_${Date.now() % 1e7}.${dm.ext}`; z.file('word/' + media, b); rels = rels.replace('</Relationships>', `<Relationship Id="${ridDO}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${media}"/></Relationships>`); }
-        const dm = fpDims(b); const cx = +(d.match(/<wp:extent cx="(\d+)"/) || [])[1] || 1500000, cy0 = +(d.match(/<wp:extent cx="\d+" cy="(\d+)"/) || [])[1] || 1500000; const cy = Math.min(cy0, Math.round(cx * dm.h / dm.w)); const cx2 = Math.round(cy * dm.w / dm.h);
-        d = d.replace(/r:embed="[^"]+"/, `r:embed="${ridDO}"`).replace(/(<wp:extent cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`).replace(/(<a:ext cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`); nDO++; R.ep++; } }
+      else { const b0 = await fpFirmaDO(); const b = b0 ? await fpRecortar(b0) : null; if (!b) { d = ''; R.sinDO++; } else { if (!ridDO) { ridDO = 'rIdFirmaDO'; const dm = fpDims(b); const media = `media/firma_do_${Date.now() % 1e7}.${dm.ext}`; z.file('word/' + media, b); rels = rels.replace('</Relationships>', `<Relationship Id="${ridDO}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${media}"/></Relationships>`); }
+        const t0 = await fpTinta(await fpBytesDe(z, rm, d)); d = fpColocar(d, b, ridDO, t0 && t0.f); nDO++; R.ep++; } }
       xml = xml.slice(0, o.i) + d + xml.slice(o.f); }
     for (const o of ops.filter(o => o.tipo === 'fondo')) { const t = rm[o.rid]; const n = 'word/' + t.replace(/^\.\.\//, ''); try { if (typeof document !== 'undefined') { z.file(n, await fpFondoPHR2(await z.file(n).async('uint8array'))); R.fondo++; } } catch (e) { console.warn('fondo PHR2', e); } }
     const x2 = fpNombreRL(xml, rutRL); if (x2 !== xml) R.nombre++; xml = x2;
@@ -6393,8 +6415,8 @@ function fpSugerirOficina() { const c = cfgFirmas(); const L = firmasLista(); if
   for (const [rol, re] of Object.entries(FP_SUGERIR)) { if (c.roles[rol]) continue; const f = L.find(x => re.test(x.nombre.split('/').pop()) && !/paredes|jos[eé]\s*n/i.test(x.nombre)); if (f) { c.roles[rol] = f.nombre; n++; } }
   if (n) { c._mod = ahoraISO(); guardar(); } return n; }
 if (typeof VISTAS !== 'undefined' && VISTAS.firmas) VISTAS.firmas = (orig => async el => { await cargarFirmasLocales(); const n = fpSugerirOficina(); await orig(el);
-  const card = [...el.querySelectorAll('.card')].find(c => /Firmas de la oficina/.test(c.textContent)); if (!card) return;
-  card.insertAdjacentHTML('beforeend', `<div class="aviso" style="margin-top:8px">Quién firma: <b>Representante legal</b> Fernando Adrián Silva Ampuero · <b>Arquitecto, profesional EP y profesional técnico</b> firma DO · <b>Profesional social</b> se elige entre las dos del área social. El equipo técnico que dibuja no firma. Al generar cada Word la página saca las firmas de postulantes antiguos y pone la DO en la línea del profesional técnico.${n ? ` Se propusieron ${n} firmas por el nombre del archivo: revísalas.` : ''}</div>`); })(VISTAS.firmas);
+  const card = [...el.querySelectorAll('.card')].find(c => /Firmas de la oficina/.test(c.textContent)); if (!card || card.querySelector('.fp-quien')) return;
+  card.insertAdjacentHTML('beforeend', `<div class="aviso fp-quien" style="margin-top:8px">Quién firma: <b>Representante legal</b> Fernando Adrián Silva Ampuero · <b>Arquitecto, profesional EP y profesional técnico</b> firma DO · <b>Profesional social</b> se elige entre las dos del área social. El equipo técnico que dibuja no firma. Al generar cada Word la página saca las firmas de postulantes antiguos y pone la DO en la línea del profesional técnico.${n ? ` Se propusieron ${n} firmas por el nombre del archivo: revísalas.` : ''}</div>`); })(VISTAS.firmas);
 </script>
 <script>
 // ======================= ARREGLOS JOSEFINA 21-12: firmas de la oficina, formularios PDF, docs DOM y observaciones =======================
@@ -6676,7 +6698,7 @@ VISTAS.correo = (orig => async el => { await orig(el); const c = el.querySelecto
 // En el área social hay dos profesionales. Se elige quién va por expediente (o por familia) y al combinar
 // cada Word sale con su nombre, su C.I. y su firma, igual que en Correspondencia. Los formatos originales no se tocan.
 const SOC_DEF = { social: 'Constanza Andrea Villegas Jaramillo', social2: 'Luis Alejandro Mora Henríquez' };
-const SOC_FIRMA_H = { de3255e0b5eb: 'social', '6e11769a3341': 'social2' }; // firmas sociales que vienen pegadas en formatos viejos
+const SOC_FIRMA_H = { de3255e0b5eb: 'social', b408a73d1562: 'social', '6e11769a3341': 'social2' }; // firmas sociales que vienen pegadas en formatos viejos
 try { FP_VIEJAS.add('d54f9715ec20'); } catch (e) { } // firma de un postulante anterior pegada en el AT-6
 if (typeof ROLES_FIRMA !== 'undefined' && !ROLES_FIRMA.find(r => r[0] === 'social2')) { const i = ROLES_FIRMA.findIndex(r => r[0] === 'social'); if (i >= 0) { ROLES_FIRMA[i] = ['social', 'Profesional social 1']; ROLES_FIRMA.splice(i + 1, 0, ['social2', 'Profesional social 2']); } }
 const socCfg = () => { const c = cfgFirmas(); c.soc = c.soc || {}; c.socExp = c.socExp || {}; c.socFam = c.socFam || {}; return c; };
@@ -6691,27 +6713,38 @@ firmaDe = (orig => (quien, sugerir) => quien === 'social' && SOC_ROL ? orig(SOC_
 C.combinar = (orig => (p, P) => { const r = orig(p, P); const rol = socDe(p);
   Object.assign(r, { 'Profesional social': socNombre(rol), 'RUT profesional social': socRut(rol) }); try { Object.defineProperty(r, '__pid', { value: p.id, configurable: true }); } catch (e) { } return r; })(C.combinar);
 let SOC_AVISO = 0; const socAvisar = t => { if (Date.now() - SOC_AVISO < 8000) return; SOC_AVISO = Date.now(); if (typeof toast === 'function') toast(t); };
+// aprende el C.I. de cada profesional social desde los formatos que lo traen escrito (queda en la base privada, no en la página)
+async function socAprenderRut(textos) { try { const c = socCfg(); const rl = socNormRut(await fpRutRL()); let cambio = false;
+  const full = Object.values(textos).map(x => fpTexto(x)).join(' ');
+  for (const r of ['social', 'social2']) { if (socRut(r)) continue; const re = new RegExp(socPat(socNombre(r)), 'i'); const m = re.exec(full); if (!m) continue;
+    const v = full.slice(m.index, m.index + 420); const ruts = [...v.matchAll(/\d{1,2}\.\d{3}\.\d{3}\s*-\s*[\dkK]/g)].map(x => x[0].replace(/\s+/g, '')).filter(x => socNormRut(x) !== rl && fpHashS(socNormRut(x)) !== FP_RUT_JOSE_H);
+    if (rl && ruts.length === 1) { c.soc[r] = c.soc[r] || {}; c.soc[r].rut = ruts[0]; cambio = true; } }
+  if (cambio) { c._mod = ahoraISO(); guardar(); } } catch (e) { console.warn('C.I. social', e); } }
 // cambia nombre, C.I. y firma de la otra profesional por la elegida
 async function socArreglar(blob, rol) {
   const otro = rol === 'social' ? 'social2' : 'social'; const nA = socNombre(otro), nB = socNombre(rol); if (!nA || !nB) return blob;
   const z = await JSZip.loadAsync(blob); const partes = Object.keys(z.files).filter(n => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
-  const reA = new RegExp(socPat(nA), 'gi'); const rA = socNormRut(socRut(otro)), rB = socRut(rol); let cambio = false, tieneA = false, sinFirma = false;
+  const reA = new RegExp(socPat(nA), 'gi'); let rA = '', rB = ''; let cambio = false, tieneA = false, sinFirma = false;
   const textos = {}; for (const parte of partes) { textos[parte] = await z.file(parte).async('string'); reA.lastIndex = 0; if (reA.test(textos[parte].replace(/<[^>]+>/g, ''))) tieneA = true; }
   const reps = full => { const out = []; let m; reA.lastIndex = 0; while ((m = reA.exec(full))) out.push([m.index, m.index + m[0].length, m[0] === m[0].toUpperCase() ? nB.toUpperCase() : nB]);
     if (tieneA && rA) { const re = /\d{1,2}\.?\d{3}\.?\d{3}\s*-\s*[\dkK]/g; while ((m = re.exec(full))) if (socNormRut(m[0]) === rA) out.push([m.index, m.index + m[0].length, rB || '']); }
     return out.sort((x, y) => y[0] - x[0]); };
-  const fB = firmaDe(rol); const bB = fB ? dataURLBytes(fB.url) : null; let ridB = null;
+  const fB = firmaDe(rol); const bB = fB ? await fpRecortar(dataURLBytes(fB.url)) : null; let ridB = null;
+  await socAprenderRut(textos); rA = socNormRut(socRut(otro)); rB = socRut(rol);
   for (const parte of partes) { let xml = textos[parte]; const antes = xml; const relsN = parte.replace(/^word\//, 'word/_rels/') + '.rels';
     if (z.file(relsN)) { let rels = await z.file(relsN).async('string'); const rm = Object.fromEntries([...rels.matchAll(/<Relationship\b[^>]*>/g)].map(m => [(m[0].match(/Id="([^"]+)"/) || [])[1], (m[0].match(/Target="([^"]+)"/) || [])[1]]));
       const ops = []; const re = /<w:drawing>[\s\S]*?<\/w:drawing>/g; let m;
+      const vis = i => fpTexto(xml.slice(i, i + 30000)).slice(0, 380);
       while ((m = re.exec(xml))) { const rid = (m[0].match(/r:embed="([^"]+)"/) || [])[1]; const t = rid && rm[rid]; if (!t || /^https?:/.test(t)) continue; const f = z.file('word/' + t.replace(/^\.\.\//, '').replace(/^\//, '')); if (!f) continue;
-        const h = await fpSha(await f.async('uint8array')); if (SOC_FIRMA_H[h] && SOC_FIRMA_H[h] !== rol) ops.push({ i: m.index, f: re.lastIndex }); }
+        const h = await fpSha(await f.async('uint8array')); let dueno = SOC_FIRMA_H[h];
+        if (!dueno && /<wp:anchor/.test(m[0]) && !FP_REPLEGAL.has(h) && !FP_VIEJAS.has(h) && h !== FP_DO.sha) { const v = vis(re.lastIndex); reA.lastIndex = 0; const ma = reA.exec(v); // firma pegada justo encima del nombre de la otra profesional
+          if (ma && !/REPRESENTANTE DEL GRUPO|DEL COMIT|POSTULANTE|BENEFICIARI/i.test(v.slice(0, ma.index))) dueno = otro; }
+        if (dueno && dueno !== rol) ops.push({ i: m.index, f: re.lastIndex }); }
       for (const o of ops.reverse()) { let d = xml.slice(o.i, o.f);
         if (!bB) { d = ''; sinFirma = true; }
-        else { if (!ridB) { ridB = 'rIdFirmaSoc'; const dm = fpDims(bB); const media = `media/firma_social_${Date.now() % 1e7}.${dm.ext}`; z.file('word/' + media, bB); }
+        else { if (!ridB) { ridB = 'rIdFirmaSoc'; const dm = fpDims(bB); z.file('word/media/firma_social_' + (Date.now() % 1e7) + '.' + dm.ext, bB); }
           if (!/Id="rIdFirmaSoc"/.test(rels)) { const media = Object.keys(z.files).find(n => /^word\/media\/firma_social_/.test(n)).replace(/^word\//, ''); rels = rels.replace('</Relationships>', `<Relationship Id="rIdFirmaSoc" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${media}"/></Relationships>`); }
-          const dm = fpDims(bB); const cx = +(d.match(/<wp:extent cx="(\d+)"/) || [])[1] || 1500000, cy0 = +(d.match(/<wp:extent cx="\d+" cy="(\d+)"/) || [])[1] || 1500000; const cy = Math.min(cy0, Math.round(cx * dm.h / dm.w)); const cx2 = Math.round(cy * dm.w / dm.h);
-          d = d.replace(/r:embed="[^"]+"/, 'r:embed="rIdFirmaSoc"').replace(/(<wp:extent cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`).replace(/(<a:ext cx=")\d+(" cy=")\d+/, `$1${cx2}$2${cy}`); }
+          const t0 = await fpTinta(await fpBytesDe(z, rm, d)); d = fpColocar(d, bB, 'rIdFirmaSoc', t0 && t0.f); }
         xml = xml.slice(0, o.i) + d + xml.slice(o.f); }
       if (ops.length) z.file(relsN, rels); }
     xml = fpEnRuns(xml, reps); if (xml !== antes) { z.file(parte, xml); cambio = true; } }
