@@ -6579,6 +6579,9 @@ if (typeof ROLES_FIRMA !== 'undefined' && !ROLES_FIRMA.find(r => r[0] === 'socia
 const socCfg = () => { const c = cfgFirmas(); c.soc = c.soc || {}; c.socExp = c.socExp || {}; c.socFam = c.socFam || {}; return c; };
 const socNombre = rol => ((socCfg().soc[rol] || {}).nombre || SOC_DEF[rol] || '').trim();
 const socRut = rol => ((socCfg().soc[rol] || {}).rut || '').trim();
+const SOC_PROF_DEF = { social: 'Trabajadora Social' }; // como viene en los formatos de la empresa
+const socProf = rol => ((socCfg().soc[rol] || {}).prof || SOC_PROF_DEF[rol] || '').trim();
+const socEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 const socCorto = rol => socNombre(rol).split(/\s+/)[0] || (rol === 'social2' ? 'Social 2' : 'Social 1');
 const socDe = p => { const c = socCfg(); return (p && c.socFam[p.id]) || (p && c.socExp[p.Expediente]) || c.socDef || 'social'; };
 const socNormRut = x => String(x || '').replace(/[^\dkK]/g, '').toUpperCase();
@@ -6599,11 +6602,13 @@ async function socAprenderRut(textos) { try { const c = socCfg(); const rl = soc
 async function socArreglar(blob, rol) {
   const otro = rol === 'social' ? 'social2' : 'social'; const nA = socNombre(otro), nB = socNombre(rol); if (!nA || !nB) return blob;
   const z = await JSZip.loadAsync(blob); const partes = Object.keys(z.files).filter(n => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
-  const reA = new RegExp(socPat(nA), 'gi'); let rA = '', rB = ''; let cambio = false, tieneA = false, sinFirma = false;
+  const reA = new RegExp(socPat(nA), 'gi'); let rA = '', rB = ''; const pA = socProf(otro), pB = socProf(rol); let profFalta = false; let cambio = false, tieneA = false, sinFirma = false;
   const textos = {}; for (const parte of partes) { textos[parte] = await z.file(parte).async('string'); reA.lastIndex = 0; if (reA.test(textos[parte].replace(/<[^>]+>/g, ''))) tieneA = true; }
   const reps = full => { const out = []; let m; reA.lastIndex = 0; while ((m = reA.exec(full))) out.push([m.index, m.index + m[0].length, m[0] === m[0].toUpperCase() ? nB.toUpperCase() : nB]);
+    if (tieneA && pA && pB && pA.toLowerCase() !== pB.toLowerCase()) { const re = new RegExp('(Profesi[oó]n\\s*:\\s*)(' + socEsc(pA) + ')', 'gi'); while ((m = re.exec(full))) { const a = m.index + m[1].length; out.push([a, a + m[2].length, m[2] === m[2].toUpperCase() ? pB.toUpperCase() : pB]); } }
     if (tieneA && rA) { const re = /\d{1,2}\.?\d{3}\.?\d{3}\s*-\s*[\dkK]/g; while ((m = re.exec(full))) if (socNormRut(m[0]) === rA) out.push([m.index, m.index + m[0].length, rB || '']); }
     return out.sort((x, y) => y[0] - x[0]); };
+  if (tieneA && pA && !pB) for (const t of Object.values(textos)) if (new RegExp('Profesi[oó]n\\s*:\\s*' + socEsc(pA), 'i').test(fpTexto(t))) profFalta = true;
   const fB = firmaDe(rol); const bB = fB ? await fpRecortar(dataURLBytes(fB.url)) : null; let ridB = null;
   await socAprenderRut(textos); rA = socNormRut(socRut(otro)); rB = socRut(rol);
   for (const parte of partes) { let xml = textos[parte]; const antes = xml; const relsN = parte.replace(/^word\//, 'word/_rels/') + '.rels';
@@ -6624,6 +6629,7 @@ async function socArreglar(blob, rol) {
       if (ops.length) z.file(relsN, rels); }
     xml = fpEnRuns(xml, reps); if (xml !== antes) { z.file(parte, xml); cambio = true; } }
   if (sinFirma) socAvisar(`No hay firma asignada para ${nB}: esa línea quedó sin firma (asígnala en Firmas → ${rol === 'social2' ? 'Profesional social 2' : 'Profesional social 1'})`);
+  else if (profFalta) socAvisar(`Falta la profesión de ${nB}: escríbela una vez en Firmas → Profesionales sociales y saldrá en la línea "Profesión"`);
   else if (tieneA && !rA) socAvisar(`Cambié el nombre a ${nB}. Para cambiar también el C.I., escríbelo en Firmas → Profesionales sociales`);
   if (!cambio) return blob;
   let ct = await z.file('[Content_Types].xml').async('string'); if (!/Extension="png"/i.test(ct)) ct = ct.replace(/(<Types[^>]*>)/, '$1<Default Extension="png" ContentType="image/png"/>'); if (!/Extension="jpeg"/i.test(ct)) ct = ct.replace(/(<Types[^>]*>)/, '$1<Default Extension="jpeg" ContentType="image/jpeg"/>'); z.file('[Content_Types].xml', ct);
@@ -6644,10 +6650,10 @@ ACC.socFam = b => { const c = socCfg(); const ps = selCorreo(); if (!ps.length) 
   c._mod = ahoraISO(); guardar(); toast(b.dataset.r ? `${ps.length} familia(s) con ${socCorto(b.dataset.r)}` : `${ps.length} familia(s) vuelven a la del expediente`); ir('correo'); };
 // Firmas: nombre y C.I. de cada profesional social (el C.I. queda en la base privada, no en la página)
 if (typeof VISTAS !== 'undefined' && VISTAS.firmas) VISTAS.firmas = (orig => async el => { await orig(el); if (el.querySelector('#socCard')) return; const c = socCfg();
-  const fila = r => `<tr><td><b>${r === 'social2' ? 'Profesional social 2' : 'Profesional social 1'}</b></td><td><input class="btn" style="width:100%" data-socn="${r}" value="${esc(socNombre(r))}"></td><td><input class="btn" style="width:130px" data-socr="${r}" placeholder="C.I." value="${esc(socRut(r))}"></td></tr>`;
+  const fila = r => `<tr><td><b>${r === 'social2' ? 'Profesional social 2' : 'Profesional social 1'}</b></td><td><input class="btn" style="width:100%" data-socn="${r}" value="${esc(socNombre(r))}"></td><td><input class="btn" style="width:130px" data-socr="${r}" placeholder="C.I." value="${esc(socRut(r))}"></td><td><input class="btn" style="width:170px" data-socp="${r}" placeholder="Profesión" value="${esc(socProf(r))}"></td></tr>`;
   const card = [...el.querySelectorAll('.card')].find(x => /Firmas de la oficina/.test(x.textContent)) || el.querySelector('.card'); if (!card) return;
-  card.insertAdjacentHTML('afterend', `<div class="card" id="socCard" style="margin-top:16px"><h3>Profesionales sociales</h3><div class="hint">En Correspondencia eliges quién va en cada expediente o familia. Al combinar, el Word sale con su nombre, su C.I. y su firma (las firmas se asignan arriba). El C.I. se guarda en la base, no en la página.</div><table class="t"><tbody>${fila('social')}${fila('social2')}</tbody></table></div>`);
-  el.querySelectorAll('[data-socn],[data-socr]').forEach(i => i.onchange = () => { const r = i.dataset.socn || i.dataset.socr; const c = socCfg(); c.soc[r] = c.soc[r] || {}; c.soc[r][i.dataset.socn ? 'nombre' : 'rut'] = i.value.trim(); c._mod = ahoraISO(); guardar(); toast('Guardado'); });
+  card.insertAdjacentHTML('afterend', `<div class="card" id="socCard" style="margin-top:16px"><h3>Profesionales sociales</h3><div class="hint">En Correspondencia eliges quién va en cada expediente o familia. Al combinar, el Word sale con su nombre, su C.I. y su firma (las firmas se asignan arriba). La profesión cambia en la línea “Profesión:” según quién firme. El C.I. se guarda en la base, no en la página.</div><table class="t"><tbody>${fila('social')}${fila('social2')}</tbody></table></div>`);
+  el.querySelectorAll('[data-socn],[data-socr],[data-socp]').forEach(i => i.onchange = () => { const r = i.dataset.socn || i.dataset.socr || i.dataset.socp; const c = socCfg(); c.soc[r] = c.soc[r] || {}; c.soc[r][i.dataset.socn ? 'nombre' : i.dataset.socr ? 'rut' : 'prof'] = i.value.trim(); c._mod = ahoraISO(); guardar(); toast('Guardado'); });
 })(VISTAS.firmas);
 </script>
 <script>
