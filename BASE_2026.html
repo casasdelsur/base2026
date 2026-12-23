@@ -7105,22 +7105,34 @@ VISTAS.economico = (orig => async el => { await orig(el); try { const ps = postu
 const rdGuia = () => (DB.correoGuia = DB.correoGuia || {});
 JUNTAR_EXTRA.push((out, rem) => { out.correoGuia = juntarMapa(out.correoGuia, rem.correoGuia); });
 const rdCodDoc = s => { const m = String(s).match(/^\s*(\d+(?:[.,]\d+)*)/); return m ? m[1].replace(',', '.') : ''; };
-function rdPlantillaDe(k, lbl) { const g = rdGuia()[k + '|' + lbl] || {}; const T = DB.plantillas || [];
+const RD_GEN = new Set(['check', 'list', 'generico', 'docx', 'eett', 'pagina', 'segun', 'caso', 'rural', 'urbano', 'formato', 'para', 'con', 'del', 'los', 'las']);
+const rdPal = s => rdQ(s).split(' ').filter(w => w.length >= 3 && !RD_GEN.has(w));
+const rdCodTpl = n => { const m = String(n).match(/^\s*(\d+(?:[.,]\d+)*)/); return m ? m[1].replace(',', '.') : ''; };
+function rdPlantillaDe(k, lbl, origen) { const g = rdGuia()[k + '|' + lbl] || {}; const T = DB.plantillas || [];
   if (g.fmt) { const t = T.find(x => x.nombre === g.fmt); if (t) return t; }
-  const cod = rdCodDoc(lbl); const w = rdQ(lbl.replace(/^\s*[\d.,]+\s*/, '')).split(' ').filter(x => x.length > 2);
-  return T.find(t => t.check === lbl) || T.find(t => (!t.depto || t.depto === k) && cod && rdCodDoc(t.nombre.replace(/^\s*\d+\.\s*-?\s*/, m => m.replace(/\.\s*-?\s*$/, ''))) === cod && w.some(x => rdQ(t.nombre).includes(x))) || null; }
+  const t0 = T.find(t => t.check === lbl); if (t0) return t0;
+  const o = String(origen || ''); if (!/^p[aá]gina/i.test(o)) return null;
+  const txt = o.replace(/^p[aá]gina:\s*/i, ''); const cods = (txt.match(/\b\d+(?:\.\d+)*\b/g) || []); const pal = new Set([...rdPal(txt), ...rdPal(lbl.replace(/^\s*[\d.,]+\s*/, ''))]);
+  const cand = T.filter(t => !t.depto || t.depto === k);
+  // 1) el código del formato aparece en la línea del check list (3.3, 4.3, 3.12.2…) y comparte alguna palabra (o el código tiene punto)
+  let t = cand.find(t => { const c = rdCodTpl(t.nombre); if (!c || !cods.includes(c)) return false; const w = rdPal(t.nombre.replace(/^\s*[\d.,]+\s*[-.]?\s*/, '').replace(/\.docx$/i, '')); return c.includes('.') || w.some(x => pal.has(x)); });
+  // 2) sin código: el nombre del formato está escrito en la línea (PHR N°1, PHR N°2…)
+  if (!t) t = cand.find(t => { const base = rdQ(t.nombre.replace(/\.docx$/i, '').replace(/gen[eé]rico/i, '')).trim(); return base.length >= 5 && rdQ(txt).includes(base); });
+  return t || null; }
 async function rdBibLista(k) { ST.rdBib = ST.rdBib || {}; if (ST.rdBib[k]) return ST.rdBib[k]; const out = []; const raiz = BIB_RAIZ() + '/' + BIB_DEPTO[k];
   const rec = async (ruta, prof) => { let L; try { L = await spListar(ruta); } catch (e) { return; } for (const x of L) { const r = ruta + '/' + x.name; if (x.folder) { if (prof < 3 && !/respaldo|antigu/i.test(x.name)) await rec(r, prof + 1); } else if (/\.(docx|pdf|doc|xlsx|rtf)$/i.test(x.name) && !/^~\$/.test(x.name)) out.push({ nombre: x.name, ruta: r, web: x.webUrl }); } };
   await rec(raiz, 0); return (ST.rdBib[k] = out); }
-VISTAS.correo = (orig => async el => { await orig(el); try {
+VISTAS.correo = (orig => async el => { const gen = (ST.rdCorreoGen = (ST.rdCorreoGen || 0) + 1); el.style.visibility = 'hidden'; // no mostrar el armado a medias (antes se veía el formato antiguo y luego saltaba)
+  try { await orig(el); } finally { if (gen === ST.rdCorreoGen) setTimeout(() => { el.style.visibility = ''; }, 0); } if (gen !== ST.rdCorreoGen) return; try {
+  $$('#rdFmt', el).forEach(x => x.remove());
   // lo que cambia por persona ahora se ve en amarillo
   el.querySelectorAll('.hint, .mini, h3').forEach(n => { if (/rosado/.test(n.innerHTML) && !n.querySelector('input,select,button')) n.innerHTML = n.innerHTML.replace(/rosado/g, 'amarillo'); });
   const k = ST.deptoCorreo; const cab = el.querySelector('[title^="Cada departamento"]'); const ancla = (cab && cab.closest('.card')) || el.firstElementChild; if (!ancla) return;
   const chk = (typeof BIB_CHECK !== 'undefined' && k && BIB_CHECK[k]) || null;
   const caja = document.createElement('div'); caja.className = 'card'; caja.style.margin = '0 0 16px'; caja.id = 'rdFmt';
   if (!chk) { caja.innerHTML = `<h3>📋 Formatos por departamento</h3><div class="hint">Elige tu departamento arriba y aquí sale la lista de lo que pide su check list: en verde y negrita lo que ya tiene formato cargado, en tenue lo que falta (con un clip para adjuntarlo), con un ejemplo y las instrucciones al lado.</div><div class="fila" style="gap:6px;flex-wrap:wrap">${Object.keys(BIB_CHECK || {}).map(d => `<button class="btn chico" data-accion="rdDepto" data-d="${d}">${esc(deptoNom(d))}</button>`).join('')}</div>`; }
-  else { const G = rdGuia(); const filas = chk.map(([lbl, origen]) => { const t = rdPlantillaDe(k, lbl); const g = G[k + '|' + lbl] || {}; return { lbl, origen, t, g }; }); const n = filas.filter(x => x.t).length;
-    caja.innerHTML = `<h3>📋 Formatos de ${esc(deptoNom(k))} <span class="chip ${n === filas.length ? 'ok' : ''}">${n} de ${filas.length} con formato</span><span class="esp"></span><button class="btn chico" data-accion="rdFmtToggle">${ST.rdFmtCerrado ? 'Mostrar' : 'Ocultar'}</button></h3>
+  else { const G = rdGuia(); const filas = chk.map(([lbl, origen]) => { const t = rdPlantillaDe(k, lbl, origen); const g = G[k + '|' + lbl] || {}; return { lbl, origen, t, g }; }); const n = filas.filter(x => x.t).length; const nPag = filas.filter(x => x.t || /^p[aá]gina/i.test(x.origen)).length;
+    caja.innerHTML = `<h3>📋 Formatos de ${esc(deptoNom(k))} <span class="chip ${n >= nPag ? 'ok' : ''}">${n} de ${nPag} con formato</span><span class="esp"></span><button class="btn chico" data-accion="rdFmtToggle">${ST.rdFmtCerrado ? 'Mostrar' : 'Ocultar'}</button></h3>
       <div ${ST.rdFmtCerrado ? 'hidden' : ''}><div class="rd-barra"><input type="search" id="rdBibQ" placeholder="Buscar en la biblioteca de ${esc(deptoNom(k))} (Enter)…"><button class="btn chico" data-ir="biblio">Biblioteca completa</button></div><div id="rdBibRes"></div>
       <div class="tabla-wrap"><table class="rd-t"><thead><tr><th>Documento</th><th>Formato (original vacío)</th><th>Ejemplo</th><th>Instrucciones</th></tr></thead><tbody>
       ${filas.map((x, i) => `<tr class="${x.t ? 'tiene' : 'tenue'}"><td><b>${esc(x.lbl)}</b><div class="mini">${esc(x.origen)}</div></td>
@@ -7146,8 +7158,8 @@ VISTAS.correo = (orig => async el => { await orig(el); try {
   const l1 = el.querySelector('.plantilla'); if (l1 && l1.parentNode) { l1.parentNode.style.maxHeight = '62vh'; l1.parentNode.style.overflowY = 'auto'; }
   // vista previa: pasar de una familia marcada a otra antes de exportar, y que la hoja quepa sin moverse las firmas
   const pv = $('#prev'); if (pv && !$('.rd-prevnav', el)) { const sel = selCorreo(); if (sel.length > 1) pv.insertAdjacentHTML('beforebegin', `<div class="rd-prevnav"><button class="btn chico" data-accion="rdPrev" data-d="-1">◀ Anterior</button><span class="mini">Revisa cada familia marcada antes de exportar (${sel.length})</span><button class="btn chico" data-accion="rdPrev" data-d="1">Siguiente ▶</button></div>`); }
-} catch (e) { console.warn('rediseño correspondencia', e); } })(VISTAS.correo);
-ACC.rdDepto = b => { ST.deptoCorreo = b.dataset.d; ir('correo'); };
+} catch (e) { console.warn('rediseño correspondencia', e); } finally { el.style.visibility = ''; } })(VISTAS.correo);
+ACC.rdDepto = b => { ST.deptoCorreo = b.dataset.d; try { localStorage.setItem('deptoCorreo', b.dataset.d); } catch (e) { } ir('correo'); };
 ACC.rdFmtToggle = () => { ST.rdFmtCerrado = !ST.rdFmtCerrado; ir('correo'); };
 ACC.rdUsarTpl = (b, e) => { if (e) e.preventDefault(); ST.plantillaSel = b.dataset.n; ir('correo'); };
 ACC.rdPrev = b => { const L = selCorreo(); if (!L.length) return; let i = L.findIndex(p => p.id === ST.correoVer); i = (i + (+b.dataset.d) + L.length) % L.length; previaCorreo(L[i].id); };
@@ -7200,5 +7212,11 @@ VISTAS.inicio = (orig => el => { orig(el); try { if (!postulados().length) retur
   el.insertAdjacentHTML('afterbegin', `<div class="rd-banda">${[['antecedentes', S.filter(x => x.c === 'rojo').length, 'documentos en rojo en Antecedentes', RD_COL.rojo], ['antecedentes', S.filter(x => x.c === 'azul').length, 'correcciones pendientes', RD_COL.azul], ['legal', postulados().filter(p => !(rdDB().abog[p.id] || {}).e).length, 'familias sin revisión del abogado', '#8e6bd6'], ['montos', postulados().filter(p => (C.montos(p, P) || {}).cuadre !== 'OK').length, 'montos por cuadrar con RUKAN', '#d9a400']].map(([v, n, t, c]) => `<div class="rd-k click" style="--kc:${c}" data-ir="${v}"><b>${n}</b><span>${t}</span></div>`).join('')}</div>`); } catch (e) { } })(VISTAS.inicio);
 // la vista de Gráficos sigue existiendo (se abre desde el botón 📊 de cada área)
 if (VISTAS.graficos) VISTAS.graficos = (orig => el => { orig(el); el.insertAdjacentHTML('afterbegin', '<div class="fila" style="margin-bottom:10px"><button class="btn chico" onclick="history.length>1?history.back():null" data-ir="inicio">← Volver</button></div>'); })(VISTAS.graficos);
+
+// ---------- arreglos 23-12 noche: notas de uso una sola vez y campos que faltaban al combinar ----------
+if (typeof notaVista === 'function') notaVista = (orig => (el, v) => { if (!el) return; const ya = el.querySelectorAll(`.nota-uso [data-v="${v}"]`); if (ya.length) { [...ya].slice(1).forEach(b => b.closest('.nota-uso').remove()); return; } orig(el, v); })(notaVista);
+const rdLimpiarNotas = () => { try { const vistos = new Set(); document.querySelectorAll('.nota-uso [data-accion="notaCerrar"]').forEach(b => { const k = b.dataset.v; if (vistos.has(k)) b.closest('.nota-uso').remove(); else vistos.add(k); }); } catch (e) { } };
+ir = (orig => (v, sel) => { orig(v, sel); setTimeout(rdLimpiarNotas, 50); setTimeout(rdLimpiarNotas, 1500); })(ir);
+if (C && typeof C.combinar === 'function') C.combinar = (orig => (p, P2) => { const r = orig(p, P2); try { for (const k of ['Prioridad', 'Llamado', 'Contacto', 'Responsable', 'Ocupación', 'Nivel educacional', 'Pueblo indígena', 'Nombre pueblo', 'Email', 'Observaciones']) if (!(k in r)) r[k] = p[k] == null ? '' : p[k]; } catch (e) { } return r; })(C.combinar);
 </script>
 </body></html>
