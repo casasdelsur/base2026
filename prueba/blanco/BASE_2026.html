@@ -6460,7 +6460,14 @@ VISTAS.legal = (orig => el => { const r = orig(el); const fix = () => { const i 
   if (r && r.then) return r.then(v => { fix(); return v; }); fix(); return r; })(VISTAS.legal);
 ACC.lgPlazos = (orig => b => { const i = document.querySelector('[data-lgpl="av"]'); const vacio = i && !(+i.value > 0); orig(b); if (vacio) { const L = legal(); delete L.plazos.av; L._mod = ahoraISO(); guardar(); ir('legal'); } })(ACC.lgPlazos);
 // la lista de bases se vuelve a pedir si SharePoint no respondió a la primera (evita el aviso falso de “esa base ya no está en la lista”)
-if (typeof leerBases === 'function') leerBases = (orig => async () => { let L = await orig(); for (let i = 0; i < 3 && !L.length; i++) { await new Promise(r => setTimeout(r, 1500 * (i + 1))); L = await orig(); } return L; })(leerBases);
+if (typeof leerBases === 'function') leerBases = (orig => async () => { let L = await orig(); for (let i = 0; i < 3 && !L.length; i++) { await new Promise(r => setTimeout(r, 1500 * (i + 1))); L = await orig(); }
+  if (!L.length && typeof PCA !== 'undefined' && PCA && CUENTA) { let ok = true; try { await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA }); } catch (e) { ok = false; }
+    if (!ok) { if (typeof toast === 'function') toast('Tu sesión de Microsoft venció: te llevo a entrar de nuevo'); await nubeEntrar(); throw new Error('la sesión de Microsoft venció; entra de nuevo con tu cuenta'); } }
+  return L; })(leerBases);
+// si la renovación silenciosa falla por cualquier motivo (no solo 'interacción requerida'), se pide entrar de nuevo en vez de quedar sin conexión
+if (typeof nubeToken === 'function') nubeToken = (orig => async () => { try { return await orig(); } catch (e) {
+    if (typeof msal !== 'undefined' && !(e instanceof msal.InteractionRequiredAuthError) && e && e.name !== 'NotAllowedError' && /timeout|timed_out|login_required|no_tokens|interaction|refresh_token|invalid_grant|token_renewal/i.test((e.errorCode || '') + ' ' + (e.message || ''))) { try { await PCA.acquireTokenRedirect({ scopes: SCOPES, account: CUENTA }); } catch (e2) { } }
+    throw e; } })(nubeToken);
 </script>
 <script>
 // ===== Nómina de postulantes 1.8 en Excel y antecedentes por departamento · 22-12-2026 =====
