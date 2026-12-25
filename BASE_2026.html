@@ -7260,4 +7260,199 @@ if (VISTAS.ajustes) VISTAS.ajustes = (orig => async el => { await orig(el); try 
 try { const st5 = document.createElement('style'); st5.textContent = `@media(max-width:860px){.mapa-wrap{grid-template-columns:1fr!important;height:auto!important;min-height:0!important}#mapa{height:62vh;min-height:360px}.panel-mapa{max-height:none}.leaflet-control-layers-expanded{font-size:12px;max-width:190px}}
 @media(max-width:760px){.sug .it{flex-wrap:wrap}.sug .it>div[style*="flex:1"]{min-width:65%}.sug .it .chip{font-size:11px}}`; document.head.appendChild(st5); } catch (e) { }
 </script>
+<script>
+// ======================= DEPARTAMENTOS 24-12: una vista por departamento, estado SERVIU, semáforo de 3 motivos y celular =======================
+// Lo que se marca en "Estado SERVIU" queda solo en este equipo: no se escribe en la base compartida.
+const DP_PRUEBA = /\/prueba\//.test(location.pathname); // el mismo código corre en la página oficial y en /prueba/
+const DP = {
+  tecnico: { n: 'Técnico', obs: 'Técnica', carp: 'Carpeta técnica', c: '#3b82c4', docs: ['fe', 'fs', 'cip', 'cne', 'inh', 'nexp'], ir: [['factib', 'Eléctrico'], ['formularios', 'Formularios DOM'], ['dom', 'DOM y DJ'], ['mapa', 'Mapa y rutas'], ['terreno', 'Fotos de terreno'], ['termico', 'Informe térmico']] },
+  social: { n: 'Social', obs: 'Social', carp: 'Carpeta social', c: '#e45f8f', docs: ['rsh', 'ced', 'inh'], ir: [['directorio', 'Directorio y WhatsApp'], ['nuevoTerreno', 'Nuevo postulante'], ['banco', 'Banco de postulantes']] },
+  administrativo: { n: 'Administrativo', obs: 'Administrativa', carp: 'Carpeta administrativa', c: '#d9930d', docs: ['ced', 'rsh', 'aho', 'inh'], ir: [['carpetas', 'Estado de carpetas'], ['firmas', 'Firmas'], ['calendario', 'Calendario']] },
+  legal: { n: 'Legal', obs: 'Legal', carp: 'Carpeta legal', c: '#9b59b6', docs: ['dv', 'hip', 'usu', 'av', 'pt', 'inh', 'contr'], ir: [['legal', 'Vigencias y abogado']] },
+  economico: { n: 'Económico', obs: 'Económica', carp: null, c: '#1f9d62', docs: [], ir: [['montos', 'Montos y PHR1-2'], ['economico', 'Presupuestos y APU']] },
+};
+const dpK = v => String(v).replace(/^dep_/, '');
+const DP_MENU = [['inicio', 'Inicio'], ['buscar', 'Buscar postulante'], ['cargar', 'Cargar postulante'],
+  '|Departamentos', ...Object.entries(DP).map(([k, d]) => ['dep_' + k, d.n]),
+  '|Seguimiento', ['pizarra', 'Pizarra del equipo'], ['antecedentes', 'Antecedentes'], ['obs', 'Observaciones'], ['serviu', 'Estado SERVIU'], ['cambios', 'Cambios recientes'],
+  '|Documentos', ['carpetas', 'Estado de carpetas'], ['dom', 'DOM y DJ'], ['correo', 'Correspondencia'], ['formularios', 'Formularios DOM'], ['factib', 'Eléctrico'], ['termico', 'Informe térmico'],
+  '|Terreno', ['nuevoTerreno', 'Nuevo postulante'], ['terreno', 'Fotos de terreno'], ['directorio', 'Directorio y WhatsApp'], ['mapa', 'Mapa y rutas'], ['banco', 'Banco de postulantes'],
+  '|Ajustes', ['modificar', 'Modificar'], ['firmas', 'Firmas'], ['carpetasVinc', 'Carpetas vinculadas'], ['control', 'Control'], ['calendario', 'Calendario'], ['ajustes', 'Datos y ajustes']];
+Object.assign(ICON, { dep_tecnico: ICON.dom || '', dep_social: ICON.directorio || '', dep_administrativo: ICON.carpetas || '', dep_legal: ICON.legal || '', dep_economico: ICON.economico || ICON.montos || '', serviu: ICON.control || '', cambios: ICON.calendario || '' });
+MENU.splice(0, MENU.length, ...DP_MENU);
+for (const [k, d] of Object.entries(DP)) TITULOS['dep_' + k] = 'Departamento ' + d.n.toLowerCase();
+Object.assign(TITULOS, { serviu: 'Estado ante el SERVIU', cambios: 'Cambios recientes' });
+RD_AREAS.Departamentos = '#1d6b53';
+{ let g = ''; for (const m of DP_MENU) { if (typeof m === 'string') g = m.slice(1); else RD_AREA_DE[m[0]] = g; } }
+
+// ---------- semáforo: falta, sin fecha anotada y vencido ya no se mezclan ----------
+RD_COL.sinf = '#e8833a'; RD_COL.venc = '#8e1b1b';
+rdEstado = (orig => (p, d) => { const s = orig(p, d); if (s.c !== 'rojo') return s;
+  if (/^Vencido/.test(s.t)) return Object.assign(s, { c: 'venc' });
+  return rdMan(p, d).e === 'falta' ? s : { c: 'sinf', t: 'Sin fecha ni estado anotado: revisa si está en la carpeta' }; })(rdEstado);
+const DP_LEY = [['rojo', 'falta'], ['venc', 'vencido'], ['sinf', 'sin fecha'], ['amar', 'solicitado'], ['azul', 'corrección'], ['verde', 'ok']];
+const DP_PEND = ['rojo', 'venc', 'azul', 'amar', 'sinf'];
+tareasAuto = (orig => () => { const out = orig(); try { for (const p of postulados()) for (const d of RD_DOCS()) { if (d.campo) continue; const s = rdEstado(p, d); if (s.c === 'venc' && rdMan(p, d).e) out.push({ auto: true, area: d.legal ? 'Legal' : 'Administrativa', pid: p.id, texto: d.corto + ': ' + s.t }); } } catch (e) { } return out; })(tareasAuto);
+// en Antecedentes y Legal se agregan los dos colores nuevos a los contadores y a la leyenda
+rdVistaDocs = (orig => (el, cfg) => { orig(el, cfg); const f = ST.filtros[cfg.vista] || {}; const ps0 = postulados(); const D = cfg.docs().filter(d => !f.doc || d.k === f.doc);
+  const cnt = (ps, c) => ps.reduce((a, p) => a + D.filter(d => rdEstado(p, d).c === c).length, 0); const q = rdQ(f.q); const ps = q ? ps0.filter(p => rdFamTxt(p).includes(q)) : ps0;
+  const k0 = el.querySelector('.rd-banda .rd-k'); if (k0) { k0.querySelector('span').textContent = 'en rojo · falta';
+    k0.insertAdjacentHTML('afterend', [['venc', 'vencidos al cierre'], ['sinf', 'sin fecha anotada']].map(([c, t]) => `<div class="rd-k click" style="--kc:${RD_COL[c]}" data-accion="rdColor" data-v="${c}" data-vista="${cfg.vista}"><b>${cnt(ps, c)}</b><span>${t}</span></div>`).join('')); }
+  const ley = el.querySelector('.rd-ley span'); if (ley) ley.insertAdjacentHTML('afterend', `<span><i style="background:${RD_COL.venc}"></i>VENCIDO</span><span><i style="background:${RD_COL.sinf}"></i>SIN FECHA (puede estar en la carpeta)</span>`);
+  $$('details.rd-com[data-cod]', el).forEach(x => { const L = ps.filter(p => (p.Expediente || '') === x.dataset.cod); const c = x.querySelector('.rd-cnt'); if (c && c.firstElementChild) c.firstElementChild.insertAdjacentHTML('afterend', ['venc', 'sinf'].map(k => `<span class="rd-pill"><i style="background:${RD_COL[k]}"></i>${cnt(L, k)}</span>`).join('')); }); })(rdVistaDocs);
+VISTAS.inicio = (orig => el => { orig(el); try { const S = postulados().flatMap(p => RD_DOCS().map(d => rdEstado(p, d))); const k = [...el.querySelectorAll('.rd-banda .rd-k')].find(x => /documentos en rojo/.test(x.textContent)); if (!k) return;
+  const n = c => S.filter(x => x.c === c).length; k.innerHTML = `<b>${n('rojo') + n('venc')}</b><span>documentos que faltan o vencieron</span>`; k.insertAdjacentHTML('afterend', `<div class="rd-k click" style="--kc:${RD_COL.sinf}" data-ir="antecedentes"><b>${n('sinf')}</b><span>documentos sin fecha anotada</span></div>`); } catch (e) { } })(VISTAS.inicio);
+
+// ---------- plazos: solo los hitos que vienen ----------
+const dpHitos = () => (DB.calendario || []).filter(h => h.fecha >= hoy() && !/hecho/i.test(h.estado || '')).sort((a, b) => a.fecha.localeCompare(b.fecha));
+function dpPlazo() { const h = dpHitos()[0]; if (!h) return ''; const n = dias(h.fecha); return `<div class="dp-plazo ${n <= 7 ? 'urg' : ''}" data-ir="calendario">⏰ <b>${n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : 'Faltan ' + n + ' días'}</b> · ${esc(h.hito)} · ${esc(C.fecha(h.fecha))}${h.expediente && h.expediente !== 'Todos' ? ' · ' + esc(expNombre(h.expediente)) : ''}</div>`; }
+
+// ---------- vista de un departamento ----------
+const dpDocs = d => RD_DOCS().filter(x => d.docs.includes(x.k));
+function dpPendientes(k) { const d = DP[k]; const out = []; const vistos = new Set();
+  for (const o of obsLista().filter(o => o.area === d.obs && !/Subsanada|Respondida/.test(o.estado || ''))) out.push({ o: 0, c: RD_COL.rojo, tipo: 'Observación SERVIU', t: String(o.texto || '').slice(0, 160), pid: o.pid, acc: 'data-ir="obs"', b: 'Ver' });
+  for (const t of tareasLista().filter(t => t.area === d.obs && t.estado !== 'Hecha')) out.push({ o: 1, c: d.c, tipo: 'Tarea' + (t.quien ? ' de ' + t.quien : ''), t: t.texto, pid: t.pid, acc: 'data-ir="pizarra"', b: 'Ver' });
+  for (const p of postulados().slice().sort(rdOrden)) for (const x of dpDocs(d)) { const s = rdEstado(p, x); const i = ['rojo', 'venc', 'azul', 'amar'].indexOf(s.c); if (i < 0) continue; vistos.add(p.id + x.corto); out.push({ o: 2 + i, c: RD_COL[s.c], tipo: x.corto, t: s.t, pid: p.id, acc: `data-accion="rdDoc" data-id="${p.id}" data-k="${x.k}"`, b: 'Abrir' }); }
+  if (k === 'economico') for (const p of postulados()) for (const n of rdCuadreFam(p).notas.filter(n => n[0] !== 'verde')) out.push({ o: 2, c: RD_COL[n[0]] || d.c, tipo: 'Cuadre RUKAN', t: n[1], pid: p.id, acc: `data-accion="rdCuadre" data-id="${p.id}"`, b: '⚖️ Ver' });
+  for (const t of tareasAuto().filter(t => t.area === d.obs && !t.obs && t.pid && ![...vistos].some(v => v.startsWith(t.pid) && t.texto.startsWith(v.slice(t.pid.length))))) out.push({ o: 6, c: d.c, tipo: 'Ficha', t: t.texto, pid: t.pid, acc: `data-accion="pizEditar" data-id="${t.pid}"`, b: 'Completar' });
+  return out.sort((a, b) => a.o - b.o); }
+const dpOrigen = o => /^p[aá]gina/i.test(o) ? ['Sale de la página', '#1f9d62'] : /^externo/i.test(o) ? ['Se pide afuera', '#3b82c4'] : /antecedente/i.test(o) ? ['Lo trae el postulante', '#d9930d'] : /biblioteca/i.test(o) ? ['Está en la biblioteca', '#8e6bd6'] : ['Lo hace el equipo', '#7a857e'];
+function dpVista(el, k) { const d = DP[k]; const tab = (ST.dpTab = ST.dpTab || {})[k] || 'pend'; const ps = postulados().slice().sort(rdOrden); const docs = dpDocs(d); const pend = dpPendientes(k);
+  const S = ps.flatMap(p => docs.map(x => rdEstado(p, x))); const n = c => S.filter(x => x.c === c).length; const chk = BIB_CHECK[k] || []; const tot = ST.dpTodo === k;
+  const listas = d.carp ? ps.filter(p => /Completa|Enviada/.test(p[d.carp] || '')).length : 0; const M = p => C.montos(p, P) || {};
+  sub('Todo lo de este departamento en un solo lugar. Las fichas son las mismas para todos: lo que cambies aquí lo ven las otras áreas.');
+  const kp = k === 'economico' ? [[C.uf(ps.reduce((a, p) => a + (M(p).total || 0), 0) + totalSede()), 'UF solicitadas, con la sede', d.c], [ps.filter(p => M(p).cuadre === 'OK').length + ' de ' + ps.length, 'familias cuadran con RUKAN', RD_COL.verde], [pend.length, 'pendientes', RD_COL.rojo]]
+    : [[pend.length, 'pendientes', RD_COL.rojo], [n('venc'), 'documentos vencidos', RD_COL.venc], [n('sinf'), 'documentos sin fecha', RD_COL.sinf], [listas + ' de ' + ps.length, 'carpetas listas', RD_COL.verde]];
+  const fam = p => p ? `<a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a> · ${esc(expNombre(p.Expediente))}` : 'General';
+  const pendH = () => `<div class="card"><h3>Lo pendiente del área <span class="chip">${pend.length}</span></h3>${pend.length ? `<div class="dp-lista">${pend.slice(0, tot ? 400 : 10).map(x => `<div class="dp-it" style="--c:${x.c}"><div><b>${esc(x.tipo)}</b><span>${esc(x.t)}</span><small>${fam(x.pid && porId(x.pid))}</small></div><button class="btn chico" ${x.acc}>${x.b}</button></div>`).join('')}</div>${pend.length > 10 ? `<button class="btn" style="margin-top:10px" data-accion="dpTodo" data-k="${k}">${tot ? 'Ver menos' : `Ver los ${pend.length}`}</button>` : ''}` : '<div class="dp-vacio">Nada urgente en esta área 🎉</div>'}
+      ${n('sinf') ? `<div class="aviso amar" style="margin-top:12px"><div style="flex:1"><b>${n('sinf')} documentos no tienen fecha anotada.</b> No quiere decir que falten: revisa la carpeta y anota la fecha.</div><button class="btn chico" data-accion="dpTab" data-k="${k}" data-t="fam">Ver por familia</button></div>` : ''}</div>`;
+  const famH = () => rdComunas(ps).map(([cod, L]) => { const ab = rdAbiertos('dp' + k); const SS = L.flatMap(p => docs.map(x => rdEstado(p, x))); return `<details class="rd-com" data-cod="${esc(cod)}" style="--cc:${expColor(cod)}" ${ab.has(cod) ? 'open' : ''}><summary><b>${esc(cod)} ${esc(expNombre(cod))}</b><span class="mini">${L.length} familias</span><span class="rd-cnt">${docs.length ? DP_LEY.map(([c, t]) => [c, t, SS.filter(x => x.c === c).length]).filter(x => x[2]).map(([c, t, m]) => `<span class="rd-pill" title="${t}"><i style="background:${RD_COL[c]}"></i>${m} ${t}</span>`).join('') : `<span class="rd-pill">${C.uf(L.reduce((a, p) => a + (M(p).total || 0), 0))} UF</span>`}</span></summary>
+      <div class="rd-fams">${L.map(p => `<div class="rd-fam"><div class="nom"><a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a><span class="mini">${esc(p['Tipología'] || '')} · ${esc(p.Localidad || '')}</span></div><div class="rd-docs">${docs.map(x => { const s = rdEstado(p, x); return `<span class="rd-doc ${s.c}" data-accion="rdDoc" data-id="${p.id}" data-k="${x.k}" title="${esc(x.corto + ': ' + s.t)}"><i style="background:${RD_COL[s.c]}"></i>${esc(x.corto)}</span>`; }).join('') || `<span class="rd-pill">CSR ${C.uf(M(p).csr)}</span><span class="rd-pill">MEI ${C.uf(M(p).mei)}</span><span class="rd-pill"><b>Total ${C.uf(M(p).total)} UF</b></span>`}</div>
+        <div class="fila" style="gap:4px">${d.carp ? `<span class="chip ${/Completa|Enviada/.test(p[d.carp] || '') ? 'ok' : 'warn'}">Carpeta: ${esc(p[d.carp] || 'sin dato')}</span>` : `<button class="btn chico" data-ir="econFam" data-id="${p.id}">Presupuesto</button><button class="btn chico" data-accion="rdCuadre" data-id="${p.id}">⚖️</button>`}</div></div>`).join('')}</div></details>`; }).join('');
+  const forH = () => `<div class="card"><h3>Lo que pide el check list <span class="chip">${chk.length}</span><span class="esp"></span><button class="btn chico prim" data-accion="rdDepto" data-d="${k}">Abrir correspondencia</button></h3><div class="dp-lista">${chk.map(([l, o]) => { const [t, c] = dpOrigen(o); return `<div class="dp-it" style="--c:${c}"><div><b>${esc(l)}</b><small>${esc(o)}</small></div><span class="rd-pill" style="background:${c}1f;color:${c}">${t}</span></div>`; }).join('')}</div></div>`;
+  el.innerHTML = `<div class="dp-deps">${Object.entries(DP).map(([q, x]) => `<button class="${q === k ? 'on' : ''}" style="--c:${x.c}" data-ir="dep_${q}">${x.n}</button>`).join('')}</div>${dpPlazo()}
+    <div class="rd-banda">${kp.map(([v, t, c]) => `<div class="rd-k" style="--kc:${c}"><b>${v}</b><span>${t}</span></div>`).join('')}</div>
+    <div class="dp-ir">${d.ir.map(([v, t]) => `<button class="btn" data-ir="${v}">${ic(v)}${t}</button>`).join('')}<button class="btn" data-accion="rdDepto" data-d="${k}">${ic('correo')}Correspondencia</button></div>
+    <div class="dp-tabs">${[['pend', 'Pendiente'], ['fam', 'Familias'], ['form', 'Formatos']].map(([t, x]) => `<button class="${t === tab ? 'on' : ''}" data-accion="dpTab" data-k="${k}" data-t="${t}">${x}</button>`).join('')}</div>${tab === 'fam' ? famH() : tab === 'form' ? forH() : pendH()}`;
+  { const c = $('.dp-deps', el), o = $('.dp-deps .on', el); if (c && o) c.scrollLeft = o.offsetLeft - c.offsetLeft - 60; }
+  $$('details.rd-com', el).forEach(x => x.addEventListener('toggle', () => { const a = rdAbiertos('dp' + k); x.open ? a.add(x.dataset.cod) : a.delete(x.dataset.cod); })); }
+for (const k of Object.keys(DP)) VISTAS['dep_' + k] = el => dpVista(el, k);
+ACC.dpTab = b => { (ST.dpTab = ST.dpTab || {})[b.dataset.k] = b.dataset.t; ir('dep_' + b.dataset.k); };
+ACC.dpTodo = b => { ST.dpTodo = ST.dpTodo === b.dataset.k ? '' : b.dataset.k; ir('dep_' + b.dataset.k); };
+
+// ---------- estado ante el SERVIU + simulador ----------
+const SV_K = 'pruebaServiu'; const SV_E = [['', 'Sin marcar', '#9aa39d'], ['ok', 'Aprobado', '#2e9e5b'], ['obs', 'Con observaciones', '#e0a800'], ['resp', 'Respondido', '#3b7dd8'], ['no', 'No aprobado', '#d64545']];
+const svLee = () => { try { return JSON.parse(localStorage.getItem(SV_K) || '{}'); } catch (e) { return {}; } };
+VISTAS.serviu = el => { const E = svLee(); const cae = ST.svCae = ST.svCae || new Set(); const ps = postulados().slice().sort(rdOrden); const T = p => (C.montos(p, P) || {}).total || 0; const uf = L => L.reduce((a, p) => a + T(p), 0);
+  sub('En qué está cada familia ante el SERVIU y cuánto baja el monto si alguien se cae. Marcar “se cae” es solo una simulación.');
+  const fuera = ps.filter(p => cae.has(p.id)); const cnt = c => ps.filter(p => (E[p.id] || '') === c).length;
+  el.innerHTML = `${dpPlazo()}<div class="aviso amar" style="margin-bottom:12px"><div style="flex:1"><b>Ojo:</b> por ahora, lo que marques aquí queda solo en este equipo. No cambia la base ni RUKAN.</div></div>
+    <div class="rd-banda">${SV_E.map(([c, t, co]) => `<div class="rd-k" style="--kc:${co}"><b>${cnt(c)}</b><span>${t.toLowerCase()}</span></div>`).join('')}</div>
+    <div class="card dp-sim"><h3>Si se caen las marcadas <span class="chip">${fuera.length}</span><span class="esp"></span>${fuera.length ? '<button class="btn chico" data-accion="svLimpia">Limpiar</button>' : ''}</h3>
+      <div class="dp-simr"><div><small>Hoy</small><b>${C.uf(uf(ps))} UF</b><span>${ps.length} familias</span></div><div><small>Baja</small><b style="color:${RD_COL.rojo}">${fuera.length ? '−' : ''}${C.uf(uf(fuera))} UF</b><span>${fuera.length} ${fuera.length === 1 ? 'familia' : 'familias'}</span></div><div><small>Queda</small><b style="color:${RD_COL.verde}">${C.uf(uf(ps) - uf(fuera))} UF</b><span>${ps.length - fuera.length} familias</span></div></div><div class="mini">Solo familias, sin la sede de Palena (${C.uf(totalSede())} UF).</div></div>
+    ${rdComunas(ps).map(([cod, L]) => { const f = L.filter(p => cae.has(p.id)); const ab = rdAbiertos('serviu'); return `<details class="rd-com" data-cod="${esc(cod)}" style="--cc:${expColor(cod)}" ${ab.has(cod) ? 'open' : ''}><summary><b>${esc(cod)} ${esc(expNombre(cod))}</b><span class="mini">${L.length - f.length} de ${L.length} familias · ${C.uf(uf(L) - uf(f))} UF</span><span class="rd-cnt">${SV_E.map(([c, t, co]) => [t, co, L.filter(p => (E[p.id] || '') === c).length]).filter(x => x[2]).map(([t, co, n]) => `<span class="rd-pill"><i style="background:${co}"></i>${n} ${t.toLowerCase()}</span>`).join('')}</span></summary>
+      <div class="rd-fams">${L.map(p => { const ob = obsLista().filter(o => o.pid === p.id && !/Subsanada/.test(o.estado || '')).length; return `<div class="rd-fam ${cae.has(p.id) ? 'dp-cae' : ''}"><div class="nom"><a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a><span class="mini">${esc(p['Tipología'] || '')} · ${C.uf(T(p))} UF${ob ? ` · ${ob} observaciones abiertas` : ''}</span></div>
+        <select class="btn" data-sv="${p.id}" style="border-left:6px solid ${(SV_E.find(x => x[0] === (E[p.id] || '')) || SV_E[0])[2]}">${SV_E.map(([c, t]) => `<option value="${c}" ${(E[p.id] || '') === c ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="dp-chk"><input type="checkbox" data-svc="${p.id}" ${cae.has(p.id) ? 'checked' : ''}> Se cae</label></div>`; }).join('')}</div></details>`; }).join('')}`;
+  const re = () => { const m = $('.main'); const y = m.scrollTop, w = scrollY; ir('serviu'); m.scrollTop = y; scrollTo(0, w); };
+  $$('details.rd-com', el).forEach(x => x.addEventListener('toggle', () => { const a = rdAbiertos('serviu'); x.open ? a.add(x.dataset.cod) : a.delete(x.dataset.cod); }));
+  $$('[data-sv]', el).forEach(s => s.onchange = () => { const X = svLee(); X[s.dataset.sv] = s.value; localStorage.setItem(SV_K, JSON.stringify(X)); re(); });
+  $$('[data-svc]', el).forEach(s => s.onchange = () => { s.checked ? cae.add(s.dataset.svc) : cae.delete(s.dataset.svc); re(); }); };
+ACC.svLimpia = () => { ST.svCae = new Set(); ir('serviu'); };
+
+// ---------- quién cambió qué ----------
+VISTAS.cambios = el => { sub('Los últimos 80 cambios guardados en las fichas: quién, cuándo y qué.'); const v = x => x == null || x === '' ? 'vacío' : String(x).slice(0, 60);
+  const H = (DB.historial || []).slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 80);
+  el.innerHTML = `<div class="card"><div class="dp-lista">${H.map(h => { const p = porId(h.id); return `<div class="dp-it" style="--c:#2f8f6f"><div><b>${p ? esc(C.nombre(p)) : 'Base'}</b>${(h.cambios || []).slice(0, 6).map(c => `<span>${esc(c.campo)}: ${esc(v(c.antes))} → <b>${esc(v(c.despues))}</b></span>`).join('')}<small>${esc(h.usuario || '')} · ${esc(new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(h.accion || '')}</small></div>${p ? `<button class="btn chico" data-ir="ficha" data-id="${p.id}">Ficha</button>` : ''}</div>`; }).join('') || '<div class="dp-vacio">Sin cambios todavía</div>'}</div></div>`; };
+
+// ---------- celular: las tablas anchas se leen como tarjetas ----------
+const DP_CLAVE = /^(nombre|familia|postulante|total|rukan|cuadre|estado|partida|total uf|presupuesto uf|componentes|cantidad|)$/i;
+function dpTarjetas(raiz) { for (const t of (raiz || document).querySelectorAll('#vista table.t')) { const h = t.tHead && t.tHead.rows[0]; if (!h || h.cells.length < 6) continue; const N = [...h.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+    t.classList.add('dp-cards'); const iN = N.findIndex(x => /^(nombre|familia|postulante|partida|desglose)/i.test(x)); const corta = N.length > 8;
+    for (const tr of t.querySelectorAll('tbody tr, tfoot tr')) { if (tr._dp === tr.cells.length) continue; tr._dp = tr.cells.length; if (tr.cells.length !== N.length) { tr.classList.add('dp-ancho'); continue; }
+      let ocultas = 0; [...tr.cells].forEach((c, i) => { c.dataset.l = N[i]; if (i === iN) c.classList.add('dp-nom'); else if (!N[i]) { c.classList.add('dp-acc'); if (!c.textContent.trim()) c.classList.add('dp-ico'); } else if (corta && !DP_CLAVE.test(N[i])) { c.classList.add('dp-mas'); ocultas++; } if (!c.textContent.trim() && !c.querySelector('input,select,button')) c.classList.add('dp-nada'); });
+      if (ocultas && iN >= 0 && !tr.querySelector('.dp-ver')) tr.cells[iN].insertAdjacentHTML('beforeend', '<button class="dp-ver" type="button">Ver detalle</button>'); } } }
+document.addEventListener('click', e => { const b = e.target.closest('.dp-ver'); if (!b) return; e.preventDefault(); e.stopPropagation(); const tr = b.closest('tr'); tr.classList.toggle('dp-ab'); b.textContent = tr.classList.contains('dp-ab') ? 'Ocultar detalle' : 'Ver detalle'; }, true);
+// en el teléfono las comunas de Montos parten cerradas: se abre la que se necesita
+VISTAS.montos = (orig => el => { if (innerWidth <= 760 && !ST.dpMCerr) { ST.dpMCerr = true; ST.rdMCerr = new Set(P.expedientes.map(e => e.codigo)); } orig(el); })(VISTAS.montos);
+ir = (orig => (v, s) => { orig(v, s); scrollTo(0, 0); const b = [...document.querySelectorAll('.side *')].find(x => !x.children.length && /Base en blanco/.test(x.textContent)); if (b && NUBE_PALENA && postulados().length) b.textContent = b.textContent.replace('Base en blanco', 'Provincia de Palena'); })(ir);
+let _dpT = 0; new MutationObserver(() => { cancelAnimationFrame(_dpT); _dpT = requestAnimationFrame(() => dpTarjetas()); }).observe(document.body, { childList: true, subtree: true });
+
+{ const st = document.createElement('style'); st.id = 'dp-estilos'; st.textContent = `
+.dp-deps{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.dp-deps button{flex:1 0 auto;border:1px solid #0000001a;background:#fff;border-radius:12px;padding:11px 16px;font:600 14px inherit;font-family:inherit;color:#26332c;border-bottom:4px solid var(--c);cursor:pointer}.dp-deps button.on{background:var(--c);color:#fff}
+.dp-plazo{background:#eef5ea;border-radius:12px;padding:11px 14px;margin-bottom:12px;cursor:pointer}.dp-plazo.urg{background:#fdecec;color:#8e1b1b}
+.dp-ir{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.dp-tabs{display:flex;gap:4px;background:#e6ebe6;border-radius:12px;padding:4px;margin-bottom:12px;max-width:460px}.dp-tabs button{flex:1;border:0;background:none;border-radius:9px;padding:10px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:#46534b}.dp-tabs button.on{background:#fff;color:#1d6b53;box-shadow:0 1px 4px #0002}
+.dp-lista{display:flex;flex-direction:column;gap:6px}.dp-it{display:flex;gap:12px;align-items:center;padding:10px 12px;background:#fafbfa;border-left:5px solid var(--c);border-radius:8px}.dp-it>div{flex:1;min-width:0;overflow-wrap:anywhere}.dp-it b{font-size:14px}.dp-it div>span{display:block;font-size:13px}.dp-it small{display:block;color:#5b665f;font-size:12px}.dp-it>.btn,.dp-it>.rd-pill{flex:none}.dp-vacio{padding:22px;text-align:center;color:#5b665f}
+.rd-doc.venc{background:#f6dede}.rd-doc.sinf{background:#fdf0e5}.dp-cae{opacity:.75}.dp-cae .nom a{text-decoration:line-through!important}.dp-chk{display:flex;gap:8px;align-items:center;padding:8px}.dp-chk input{width:20px;height:20px}
+.dp-sim{margin-bottom:14px}.dp-simr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}.dp-simr b{display:block;font-size:22px}.dp-simr small,.dp-simr span{color:#5b665f;font-size:12px}
+table:has(tr.rd-gx) tr.grp-cab{display:none!important}.dp-ver{display:none}.dp-prueba{background:#fff1a6;color:#5a4600;text-align:center;font-size:12px;font-weight:600;padding:4px 10px}
+@media(max-width:900px){.top{position:static!important}}
+@media(max-width:760px){
+ .top{padding:8px 10px!important;gap:6px!important}.top h1::after,.top .estado-guardado,.top .nube-chip{display:none!important}.top .estado-guardado.pend{display:flex!important;max-width:100%!important}.vista{padding-bottom:90px!important}#casita{width:42px!important;height:52px!important;left:auto!important;right:4px!important;top:auto!important;bottom:6px!important}
+ .top h1{white-space:normal!important;overflow-wrap:anywhere;min-width:0}.top>div:first-child,.top>div{min-width:0;max-width:100%}
+ #vista,#vista .card,#vista .grid>*{min-width:0;max-width:100%}#vista input,#vista select,#vista .fila>*{max-width:100%}#vista .fila{flex-wrap:wrap}#vista h3{overflow-wrap:anywhere}
+ #vista div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}table.dp-cards td.dp-ico .btn{flex:none!important;min-width:44px}table.dp-cards td[data-l^="Componentes"]{justify-content:flex-start!important}
+ .dp-simr b{font-size:16px}.dp-tabs{max-width:none}.dp-ir .btn{flex:1 1 44%;justify-content:center}.vista .btn,.vista select,.modal .btn{min-height:42px}.vista input:not([type=checkbox]),.vista select,.vista textarea,.modal input,.modal select,.modal textarea,#topBuscar input{font-size:16px!important}
+ .rd-fam{grid-template-columns:minmax(0,1fr)!important}.rd-docs{flex-wrap:wrap}.rd-doc{padding:8px 10px;font-size:13px}.rd-com>summary .rd-cnt{margin-left:0;flex-basis:100%}
+ .card>h3{flex-wrap:wrap;gap:8px}
+ table.dp-cards{display:block!important;min-width:0!important;width:100%!important}table.dp-cards thead{display:none}table.dp-cards tbody,table.dp-cards tfoot{display:block;width:100%}
+ table.dp-cards tr{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 14px;border:1px solid #0000001a;border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff;height:auto!important}
+ table.dp-cards tr[style*="display: none"]{display:none!important}
+ table.dp-cards td{display:flex!important;justify-content:space-between;align-items:center;gap:8px;border:0!important;padding:5px 0!important;font-size:15px!important;text-align:right!important;white-space:normal!important;min-width:0;max-width:none!important;position:static!important;background:none!important;overflow-wrap:anywhere}
+ table.dp-cards td[data-l]::before{content:attr(data-l);color:#5b665f;font-size:12px;text-align:left;flex:none;max-width:55%}
+ table.dp-cards td.dp-nom{grid-column:1/-1;order:-2;font-weight:700;font-size:16px!important;text-align:left!important}table.dp-cards td.dp-nom::before{display:none}
+ table.dp-cards td.dp-acc{grid-column:1/-1;order:9;flex-wrap:wrap;justify-content:flex-start}table.dp-cards td.dp-acc::before{display:none}table.dp-cards td.dp-acc .btn{flex:1 1 auto;justify-content:center}
+ table.dp-cards td.dp-nada{display:none!important}table.dp-cards tr:not(.dp-ab) td.dp-mas{display:none!important}
+ table.dp-cards td[data-l^="Componentes"],table.dp-cards td[data-l^="Justif"],table.dp-cards td[data-l="Cuadre"],table.dp-cards td[data-l="Estado"]{grid-column:1/-1;flex-wrap:wrap}
+ table.dp-cards td .chip{font-size:14px;padding:7px 11px}table.dp-cards td input.num{width:96px;min-height:40px}
+ table.dp-cards tr.dp-ancho{display:block!important;padding:9px 12px;background:#f3f7f1}table.dp-cards tr.dp-ancho td{text-align:left!important;justify-content:flex-start}
+ .dp-ver{display:inline-block;margin-left:auto;border:0;background:#eaf3ec;color:#1d6b53;border-radius:9px;padding:9px 12px;font:600 13px inherit;font-family:inherit;flex:none}
+ .tabla-wrap:has(>table.dp-cards),.tabla-scroll:has(>table.dp-cards){overflow:visible!important;max-height:none!important}
+}`; document.head.appendChild(st); }
+
+// ---------- entrar con Microsoft, sin vueltas ----------
+// Microsoft solo tiene registrada la dirección de la página oficial: la de prueba usa esa misma dirección de vuelta.
+// La página NUNCA redirige sola. Solo se entra al tocar un botón, así no puede quedar dando vueltas.
+if (location.protocol === 'https:' && window.msal) {
+  const oficial = location.origin + location.pathname.replace(/prueba\/.*$/, 'BASE_2026.html');
+  let prep = null;
+  // Oficial: una sola preparación compartida. Antes, si dos partes de la página la pedían a la vez, la segunda creía que nadie había entrado
+  // y volvía a mostrar la puerta aunque la entrada estuviera lista: ese era el bucle.
+  if (!DP_PRUEBA) nubeMsal = (orig => () => prep || (prep = orig().catch(e => { prep = null; PCA = null; throw e; })))(nubeMsal);
+  else nubeMsal = () => prep || (prep = (async () => { const c = nubeCfg();
+    PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: oficial, navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage', temporaryCacheLocation: 'localStorage', storeAuthStateInCookie: true } });
+    await PCA.initialize(); CUENTA = PCA.getActiveAccount() || PCA.getAllAccounts()[0] || null; if (CUENTA) PCA.setActiveAccount(CUENTA); return PCA; })().catch(e => { prep = null; throw e; }));
+  nubeToken = async () => { await nubeMsal(); if (!CUENTA) throw Object.assign(new Error('falta entrar con tu cuenta'), { name: 'NotAllowedError' });
+    try { return (await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA })).accessToken; }
+    catch (e) { if (navigator.onLine && !/network|fetch/i.test(String(e && (e.errorCode || e.message)))) { puerta('login'); throw Object.assign(new Error('tu sesión venció: vuelve a entrar'), { name: 'NotAllowedError' }); } throw e; } };
+  const dice = t => { const m = document.getElementById('dpMsg'); if (m) m.textContent = t; else toast(t); };
+  const codigo = e => String((e && (e.errorCode || e.name || e.message)) || 'sin detalle').slice(0, 60);
+  // La vuelta de Microsoft siempre cae en la página oficial, y es ELLA la que termina la entrada (así no hay que leer la dirección de
+  // la otra ventana, que es lo que falla en el iPhone). Las páginas comparten la sesión: aquí solo se espera a que aparezca.
+  const huella = () => Object.keys(localStorage).filter(k => /login\.windows\.net|microsoftonline|^msal\.(token|account)\.keys/i.test(k)).sort().map(k => k + localStorage.getItem(k).length + localStorage.getItem(k).slice(-40)).join('|');
+  let antes = huella(), mirando = false, w = null;
+  const mirar = async () => { if (mirando || !(w || document.getElementById('dpMsg'))) return; const h = huella(); if (h === antes) return; antes = h; mirando = true;
+    try { await nubeMsal(); const c = PCA.getActiveAccount() || PCA.getAllAccounts()[0]; if (c) { await PCA.acquireTokenSilent({ scopes: SCOPES, account: c }); CUENTA = c; PCA.setActiveAccount(c); dice('Listo, ya entraste. Abriendo la base…'); try { if (w && !w.closed) w.close(); } catch (e) { } window.SALIDA_OK = true; location.reload(); } }
+    catch (e) { console.warn('mirar sesión', e); } finally { mirando = false; } };
+  setInterval(mirar, 1000); window.addEventListener('storage', mirar); window.addEventListener('pageshow', mirar); window.addEventListener('focus', mirar); document.addEventListener('visibilitychange', mirar);
+  const irMicrosoft = async destino => { const c = nubeCfg(); rdLimpiarInteraccion(); // arma el pedido como "misma pestaña" y lo manda a la ventana o a esta pestaña
+    const app = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: oficial, navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage', temporaryCacheLocation: 'localStorage', storeAuthStateInCookie: true },
+      system: { navigationClient: { navigateInternal: async () => false, navigateExternal: async url => { destino(url); return false; } } } });
+    await app.initialize(); app.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }).catch(e => { console.warn('entrar', e); dice('No se pudo entrar (' + codigo(e) + '). Mándale este mensaje a Claude.'); }); };
+  const mismaPestana = () => irMicrosoft(url => { window.SALIDA_OK = true; location.assign(url); }).catch(e => dice('No se pudo entrar (' + codigo(e) + ').'));
+  const conVentana = () => { try { w = window.open('about:blank', 'entrarBase'); } catch (e) { w = null; } // se abre altiro: Safari la bloquea si se espera
+    if (!w) { dice('El teléfono bloqueó la ventana. Usa ' + (DP_PRUEBA ? '“Entrar en esta misma pestaña”, aquí abajo.' : 'el botón “Entrar con Microsoft”.')); return; }
+    dice('Entra con tu cuenta en la ventana que se abrió. Si al terminar no se cierra sola, ciérrala y vuelve aquí.');
+    irMicrosoft(url => { w.location.href = url; }).catch(e => { try { w.close(); } catch (x) { } dice('No se pudo entrar (' + codigo(e) + ').'); }); };
+  const entrar = DP_PRUEBA ? conVentana : mismaPestana; const otra = DP_PRUEBA ? mismaPestana : conVentana; // en la oficial, la misma pestaña vuelve sola
+  nubeEntrar = async () => entrar(); rdEntrarVentana = async () => entrar(); ACC.nubeEntrar = entrar;
+  puerta = (orig => (tipo, msg) => { orig(tipo, msg); if (tipo !== 'login' && tipo !== 'error') return; const c = $('#puerta .pt-caja'); if (!c) return; const v = $('#ptVentana', c); if (v) { const p = v.nextElementSibling; v.remove(); if (p) p.remove(); }
+    const b = $('#ptIr', c); if (b) { b.textContent = 'Entrar con Microsoft'; b.onclick = entrar; }
+    c.insertAdjacentHTML('beforeend', `<p id="dpMsg" role="status" style="color:#b03a2e;font-weight:600"></p><button class="btn" id="dpOtra" style="margin-top:8px">${DP_PRUEBA ? 'Entrar en esta misma pestaña' : 'Entrar en una ventana'}</button><p class="mini">${DP_PRUEBA ? 'Solo si la ventana no se abre. Al terminar quedas en la página oficial: vuelve a abrir el link de la prueba y ya vas a estar dentro.' : 'Solo si el botón de arriba no funciona.'}</p>`);
+    $('#dpOtra', c).onclick = otra; })(puerta);
+  bannerNube = (orig => (h, b) => { orig(h, b); const v = document.getElementById('bnVentana'); if (v) v.remove(); const x = document.getElementById('btnComp'); if (x) x.onclick = entrar; })(bannerNube);
+}
+if (DP_PRUEBA) layout = (orig => () => { orig(); const m = document.querySelector('.main'); if (m && !m.querySelector('.dp-prueba')) m.insertAdjacentHTML('afterbegin', '<div class="dp-prueba no-print">Página de prueba · las fichas son las reales: lo que guardes en ellas cambia la base</div>'); })(layout);
+if (document.querySelector('.side')) { layout(); ir(ST.vista || 'inicio', ST.sel || undefined); }
+
+</script>
 </body></html>
