@@ -7386,8 +7386,9 @@ try { const st5 = document.createElement('style'); st5.textContent = `@media(max
 @media(max-width:760px){.sug .it{flex-wrap:wrap}.sug .it>div[style*="flex:1"]{min-width:65%}.sug .it .chip{font-size:11px}}`; document.head.appendChild(st5); } catch (e) { }
 </script>
 <script>
-// ======================= PRUEBA 24-12: una vista por departamento, estado SERVIU, semáforo de 3 motivos y celular =======================
-// Lo que se marca en "Estado SERVIU" queda solo en este equipo mientras sea prueba: no se escribe en la base compartida.
+// ======================= DEPARTAMENTOS 24-12: una vista por departamento, estado SERVIU, semáforo de 3 motivos y celular =======================
+// Lo que se marca en "Estado SERVIU" queda solo en este equipo: no se escribe en la base compartida.
+const DP_PRUEBA = /\/prueba\//.test(location.pathname); // el mismo código corre en la página oficial y en /prueba/
 const DP = {
   tecnico: { n: 'Técnico', obs: 'Técnica', carp: 'Carpeta técnica', c: '#3b82c4', docs: ['fe', 'fs', 'cip', 'cne', 'inh', 'nexp'], ir: [['factib', 'Eléctrico'], ['formularios', 'Formularios DOM'], ['dom', 'DOM y DJ'], ['mapa', 'Mapa y rutas'], ['terreno', 'Fotos de terreno'], ['termico', 'Informe térmico']] },
   social: { n: 'Social', obs: 'Social', carp: 'Carpeta social', c: '#e45f8f', docs: ['rsh', 'ced', 'inh'], ir: [['directorio', 'Directorio y WhatsApp'], ['nuevoTerreno', 'Nuevo postulante'], ['banco', 'Banco de postulantes']] },
@@ -7470,7 +7471,7 @@ const svLee = () => { try { return JSON.parse(localStorage.getItem(SV_K) || '{}'
 VISTAS.serviu = el => { const E = svLee(); const cae = ST.svCae = ST.svCae || new Set(); const ps = postulados().slice().sort(rdOrden); const T = p => (C.montos(p, P) || {}).total || 0; const uf = L => L.reduce((a, p) => a + T(p), 0);
   sub('En qué está cada familia ante el SERVIU y cuánto baja el monto si alguien se cae. Marcar “se cae” es solo una simulación.');
   const fuera = ps.filter(p => cae.has(p.id)); const cnt = c => ps.filter(p => (E[p.id] || '') === c).length;
-  el.innerHTML = `${dpPlazo()}<div class="aviso amar" style="margin-bottom:12px"><div style="flex:1"><b>Prueba:</b> lo que marques aquí queda solo en este equipo. No cambia la base ni RUKAN.</div></div>
+  el.innerHTML = `${dpPlazo()}<div class="aviso amar" style="margin-bottom:12px"><div style="flex:1"><b>Ojo:</b> por ahora, lo que marques aquí queda solo en este equipo. No cambia la base ni RUKAN.</div></div>
     <div class="rd-banda">${SV_E.map(([c, t, co]) => `<div class="rd-k" style="--kc:${co}"><b>${cnt(c)}</b><span>${t.toLowerCase()}</span></div>`).join('')}</div>
     <div class="card dp-sim"><h3>Si se caen las marcadas <span class="chip">${fuera.length}</span><span class="esp"></span>${fuera.length ? '<button class="btn chico" data-accion="svLimpia">Limpiar</button>' : ''}</h3>
       <div class="dp-simr"><div><small>Hoy</small><b>${C.uf(uf(ps))} UF</b><span>${ps.length} familias</span></div><div><small>Baja</small><b style="color:${RD_COL.rojo}">${fuera.length ? '−' : ''}${C.uf(uf(fuera))} UF</b><span>${fuera.length} ${fuera.length === 1 ? 'familia' : 'familias'}</span></div><div><small>Queda</small><b style="color:${RD_COL.verde}">${C.uf(uf(ps) - uf(fuera))} UF</b><span>${ps.length - fuera.length} familias</span></div></div><div class="mini">Solo familias, sin la sede de Palena (${C.uf(totalSede())} UF).</div></div>
@@ -7533,31 +7534,35 @@ table:has(tr.rd-gx) tr.grp-cab{display:none!important}.dp-ver{display:none}.dp-p
  .tabla-wrap:has(>table.dp-cards),.tabla-scroll:has(>table.dp-cards){overflow:visible!important;max-height:none!important}
 }`; document.head.appendChild(st); }
 
-// ---------- entrar con Microsoft desde la página de prueba, sin vueltas ----------
-// Microsoft solo tiene registrada la dirección de la página oficial: la de prueba usa esa misma dirección de vuelta
-// y NUNCA redirige sola. Solo se entra al tocar un botón, así no puede quedar dando vueltas.
-if (/\/prueba\//.test(location.pathname) && window.msal) {
+// ---------- entrar con Microsoft, sin vueltas ----------
+// Microsoft solo tiene registrada la dirección de la página oficial: la de prueba usa esa misma dirección de vuelta.
+// La página NUNCA redirige sola. Solo se entra al tocar un botón, así no puede quedar dando vueltas.
+if (location.protocol === 'https:' && window.msal) {
   const oficial = location.origin + location.pathname.replace(/prueba\/.*$/, 'BASE_2026.html');
   let prep = null;
-  nubeMsal = () => prep || (prep = (async () => { const c = nubeCfg();
+  if (DP_PRUEBA) nubeMsal = () => prep || (prep = (async () => { const c = nubeCfg();
     PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: oficial, navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage', temporaryCacheLocation: 'localStorage', storeAuthStateInCookie: true } });
     await PCA.initialize(); CUENTA = PCA.getActiveAccount() || PCA.getAllAccounts()[0] || null; if (CUENTA) PCA.setActiveAccount(CUENTA); return PCA; })().catch(e => { prep = null; throw e; }));
   nubeToken = async () => { await nubeMsal(); if (!CUENTA) throw Object.assign(new Error('falta entrar con tu cuenta'), { name: 'NotAllowedError' });
     try { return (await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA })).accessToken; }
     catch (e) { if (navigator.onLine && !/network|fetch/i.test(String(e && (e.errorCode || e.message)))) { puerta('login'); throw Object.assign(new Error('tu sesión venció: vuelve a entrar'), { name: 'NotAllowedError' }); } throw e; } };
+  // segunda opción de la página oficial: sin ventana, en la misma pestaña, y solo al tocar el botón
+  const sinVentana = async () => { try { await nubeMsal(); rdLimpiarInteraccion(); window.SALIDA_OK = true; await PCA.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }); } catch (e) { window.SALIDA_OK = false; console.warn('entrar sin ventana', e); const m = document.getElementById('dpMsg'); const t = 'No se pudo entrar. Recarga la página y prueba otra vez.'; if (m) m.textContent = t; else toast(t); } };
+  const OTRA = DP_PRUEBA ? 'Entrar por la página oficial' : 'Entrar sin ventana';
   const entrar = () => { // sin esperas antes de abrir la ventana: Safari del iPhone la bloquea si no es inmediata
     const listo = r => { if (r && r.account) { CUENTA = r.account; PCA.setActiveAccount(CUENTA); window.SALIDA_OK = true; location.reload(); } };
     const falla = e => { console.warn('entrar', e); const m = document.getElementById('dpMsg'); const x = String((e && (e.errorCode || e.message)) || ''); if (/interaction_in_progress/i.test(x)) rdLimpiarInteraccion();
-      const t = /interaction_in_progress/i.test(x) ? 'Quedó un intento a medias. Ya lo limpié: toca el botón otra vez.' : /popup|empty_window/i.test(x) ? 'El teléfono bloqueó la ventana. Usa el botón de abajo, “Entrar por la página oficial”.' : /cancel/i.test(x) ? 'Cerraste la ventana antes de terminar. Toca el botón otra vez.' : 'No se pudo entrar. Prueba con “Entrar por la página oficial”.'; if (m) m.textContent = t; else toast(t); };
+      const t = /interaction_in_progress/i.test(x) ? 'Quedó un intento a medias. Ya lo limpié: toca el botón otra vez.' : /popup|empty_window/i.test(x) ? 'El teléfono bloqueó la ventana. Usa “' + OTRA + '”, aquí abajo.' : /cancel/i.test(x) ? 'Cerraste la ventana antes de terminar. Toca el botón otra vez.' : 'No se pudo entrar. Prueba con “' + OTRA + '”.'; if (m) m.textContent = t; else toast(t); };
     if (!PCA) { nubeMsal().then(() => toast('Listo, toca Entrar otra vez')).catch(falla); return; }
     try { PCA.loginPopup({ scopes: SCOPES, prompt: 'select_account' }).then(listo, falla); } catch (e) { falla(e); } };
   nubeEntrar = async () => entrar(); rdEntrarVentana = async () => entrar(); ACC.nubeEntrar = entrar;
   puerta = (orig => (tipo, msg) => { orig(tipo, msg); if (tipo !== 'login' && tipo !== 'error') return; const c = $('#puerta .pt-caja'); if (!c) return; const v = $('#ptVentana', c); if (v) { const p = v.nextElementSibling; v.remove(); if (p) p.remove(); }
     const b = $('#ptIr', c); if (b) { b.textContent = 'Entrar con Microsoft'; b.onclick = entrar; }
-    c.insertAdjacentHTML('beforeend', `<p id="dpMsg" role="status" style="color:#b03a2e;font-weight:600"></p><p class="mini">¿No se abre en tu iPhone? <a href="${esc(oficial)}">Entrar por la página oficial</a> y después vuelve a abrir esta página: ya vas a estar dentro.</p>`); })(puerta);
+    c.insertAdjacentHTML('beforeend', `<p id="dpMsg" role="status" style="color:#b03a2e;font-weight:600"></p>${DP_PRUEBA ? `<p class="mini">¿No se abre en tu iPhone? <a href="${esc(oficial)}">Entrar por la página oficial</a> y después vuelve a abrir esta página: ya vas a estar dentro.</p>` : '<button class="btn" id="dpSin" style="margin-top:8px">Entrar sin ventana</button><p class="mini">¿No se abre la ventana en tu iPhone? Usa “Entrar sin ventana”.</p>'}`);
+    const sv = $('#dpSin', c); if (sv) sv.onclick = sinVentana; })(puerta);
   bannerNube = (orig => (h, b) => { orig(h, b); const v = document.getElementById('bnVentana'); if (v) v.remove(); const x = document.getElementById('btnComp'); if (x) x.onclick = entrar; })(bannerNube);
 }
-layout = (orig => () => { orig(); const m = document.querySelector('.main'); if (m && !m.querySelector('.dp-prueba')) m.insertAdjacentHTML('afterbegin', '<div class="dp-prueba no-print">Página de prueba · las fichas son las reales: lo que guardes en ellas cambia la base</div>'); })(layout);
+if (DP_PRUEBA) layout = (orig => () => { orig(); const m = document.querySelector('.main'); if (m && !m.querySelector('.dp-prueba')) m.insertAdjacentHTML('afterbegin', '<div class="dp-prueba no-print">Página de prueba · las fichas son las reales: lo que guardes en ellas cambia la base</div>'); })(layout);
 if (document.querySelector('.side')) { layout(); ir(ST.vista || 'inicio', ST.sel || undefined); }
 
 </script>
