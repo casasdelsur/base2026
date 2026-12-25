@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BASE_2026 · Casas del Sur</title>
+<title>PRUEBA · BASE_2026 · Casas del Sur</title>
 <style>/* required styles */
 
 .leaflet-pane,
@@ -6817,5 +6817,753 @@ if (typeof VISTAS !== 'undefined' && VISTAS.firmas) VISTAS.firmas = (orig => asy
     document.querySelectorAll('.velo th').forEach(th => { if (th.textContent === 'mapa') th.textContent = 'Mapa satelital'; else if (th.textContent === 'archivo') th.textContent = 'Imagen de la familia'; });
     return r; };
 })();
+</script>
+<script>
+// ======================= REDISEÑO 23-12: la página ordenada por áreas =======================
+// Pedido de Diego (23-12): Seguimiento (Pizarra, ANTECEDENTES, LEGAL, Observaciones) · Documentos (carpetas, DOM, Correspondencia,
+// Formularios DOM, Eléctrico, Informe térmico) · Económico (Montos y PHR1-2, Presupuestos y APU) · Terreno (nuevo postulante, fotos,
+// directorio, mapa, banco) · Ajustes (Modificar, Firmas, Carpetas vinculadas, Control, Calendario, Datos y ajustes).
+// Semáforo único: ROJO falta · AMARILLO solicitado · VERDE ok · AZUL corrección (error en rol, nombre, etc.).
+// Todo lo que se marca aquí se guarda en la base compartida (DB.antec) y se junta con lo de los demás como siempre.
+
+// ---------- estilos: menos planilla, más ordenado; nada se sale de la pantalla ----------
+(() => { const st = document.createElement('style'); st.id = 'rd-estilos'; st.textContent = `
+.cmb{background:#fff1a6!important;box-shadow:0 0 0 1px #ffe36e!important;border-radius:3px}
+#lkFlot{display:none!important}
+.main,.vista{min-width:0}.vista{overflow-x:hidden}.vista .card{min-width:0;max-width:100%}.grid>*{min-width:0}
+.tabla-wrap{max-width:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+#prev{max-width:100%;overflow:auto}#prev .docx-wrapper{padding:12px!important;background:#eef2ee!important}
+.modal{max-width:min(980px,96vw)!important}.modal.rd-ancho{width:min(980px,96vw)!important}
+.side .nav-sep{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;margin-top:14px}
+.side .nav-sep::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--gc,#7fb069);flex:none}
+.side .nav-sep::after{content:'▾';margin-left:auto;opacity:.55;font-size:11px;transition:transform .2s}
+.side .nav-sep.cerrado::after{transform:rotate(-90deg)}
+.side .rd-grupo{flex:none;display:flex;flex-direction:column}.side .rd-grupo.cerrado{display:none}.side .nav{flex:none}
+.main{--area:#2f8f6f}.top h1{position:relative}.top h1::after{content:'';display:block;height:4px;width:46px;border-radius:4px;background:var(--area);margin-top:6px}
+.rd-banda{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 16px}
+.rd-k{flex:1 1 150px;min-width:130px;border-radius:16px;padding:12px 16px;background:linear-gradient(135deg,var(--kc,#2f8f6f)18,#fff 70%);border:1px solid #0000000d;box-shadow:0 2px 10px #0000000a;cursor:default}
+.rd-k b{display:block;font-size:26px;line-height:1.1;color:var(--kc,#2f8f6f)}.rd-k span{font-size:12px;color:#5b665f}
+.rd-k.click{cursor:pointer}.rd-k.click:hover{transform:translateY(-1px);box-shadow:0 6px 16px #00000014}
+.rd-graf{flex:0 0 auto;align-self:center}
+.rd-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.rd-barra input[type=search]{flex:1 1 240px;min-width:0;border-radius:999px;padding:9px 16px;border:1px solid #d6ddd6;background:#fff}
+.rd-com{border-radius:18px;margin-bottom:12px;background:#fff;border:1px solid #00000010;box-shadow:0 2px 12px #00000008;overflow:hidden}
+.rd-com>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;background:linear-gradient(90deg,var(--cc)26,#fff 60%);border-left:6px solid var(--cc)}
+.rd-com>summary::-webkit-details-marker{display:none}.rd-com>summary b{font-size:15px}.rd-com>summary .rd-cnt{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.rd-com>summary::after{content:'▾';opacity:.5;transition:transform .2s}.rd-com:not([open])>summary::after{transform:rotate(-90deg)}
+.rd-pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:#f1f3f1}
+.rd-pill i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.rd-fams{padding:6px 10px 12px;display:flex;flex-direction:column;gap:6px;overflow-x:auto}
+.rd-fam{display:grid;grid-template-columns:minmax(170px,230px) 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:#fafbfa}
+.rd-fam:hover{background:#f2f7f0}.rd-fam .nom{min-width:0}.rd-fam .nom a{font-weight:600;color:inherit;text-decoration:none}.rd-fam .nom .mini{display:block;color:#7a857e}
+.rd-docs{display:flex;flex-wrap:wrap;gap:6px}
+.rd-doc{display:inline-flex;align-items:center;gap:5px;border-radius:10px;padding:4px 9px 4px 6px;font-size:12px;cursor:pointer;border:1px solid #0000000f;background:#fff;white-space:nowrap}
+.rd-doc i{width:12px;height:12px;border-radius:50%;flex:none}.rd-doc:hover{box-shadow:0 2px 8px #00000018}
+.rd-doc.rojo{background:#fdeeee}.rd-doc.amar{background:#fff8dd}.rd-doc.verde{background:#eaf7ef}.rd-doc.azul{background:#e8f1fd}.rd-doc.gris{opacity:.55}
+.rd-doc.pronto{box-shadow:inset 0 0 0 2px #f0a64b}
+.rd-ley{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#5b665f;margin:0 0 12px}
+.rd-ley span{display:inline-flex;align-items:center;gap:5px}.rd-ley i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.rd-info{border-radius:14px;padding:12px 14px;background:#f5f8f5;border:1px solid #00000010;margin-bottom:12px}
+.rd-info .ok{color:#2e9e5b}.rd-info .mal{color:#c0392b}
+.rd-arch{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rd-arch a,.rd-arch button{font-size:12px}
+.rd-t{width:100%;border-collapse:separate;border-spacing:0 6px}.rd-t th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#6b766f;text-align:left;padding:4px 10px;font-weight:600}
+.rd-t td{background:#fafbfa;padding:9px 10px;vertical-align:middle}.rd-t td:first-child{border-radius:12px 0 0 12px}.rd-t td:last-child{border-radius:0 12px 12px 0}
+.rd-t tr.tenue td{opacity:.55}.rd-t tr.tiene td:first-child b::before{content:'✓ ';color:#2e9e5b}
+.rd-clip{border:1px dashed #b8c4bb;background:#fff;border-radius:10px;padding:3px 9px;font-size:12px;cursor:pointer}
+.rd-prevnav{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.fm-box .rd-sb{position:absolute;right:-2px;top:50%;transform:translate(100%,-50%);display:flex;gap:2px;z-index:5}
+.fm-box .rd-sb button{width:18px;height:18px;border-radius:50%;border:none;font-size:11px;line-height:18px;padding:0;cursor:pointer;color:#fff}
+.fm-box .rd-sb .si{background:#2e9e5b}.fm-box .rd-sb .ed{background:#d64545}
+.fm-box input.fm-in.rd-sug::placeholder{color:#2e7d50;opacity:.85}
+.rd-gps{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rd-vinc td .chip{white-space:nowrap}
+@media (max-width:820px){.grid.g4,.grid.g5{grid-template-columns:1fr 1fr!important}.grid.g3,.grid.g2{grid-template-columns:1fr!important}
+  .top{flex-wrap:wrap}.top #topBuscar{order:9;flex:1 1 100%}.rd-fam{grid-template-columns:1fr}.rd-k{flex-basis:44%}
+  .t td,.t th{padding:6px 7px;font-size:12px}.modal{padding:14px!important}}
+@media print{.rd-banda,.rd-barra,.side{display:none!important}}
+`; document.head.appendChild(st); })();
+
+// ---------- menú por áreas ----------
+const RD_AREAS = { Seguimiento: '#2f8f6f', Documentos: '#3b82c4', 'Económico': '#d9a400', Terreno: '#f08a4b', Ajustes: '#8e6bd6' };
+ICON.antecedentes = ICON.avisos || ICON.carpetas || '';
+ICON.nuevoTerreno = '<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><path d="M12 7v6M9 10h6"/>';
+ICON.carpetasVinc = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 14h4M12 12v4"/>';
+ICON.legal = ICON.legal || '<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>';
+const RD_MENU = [
+  ['inicio', 'Inicio'], ['buscar', 'Buscar postulante'], ['cargar', 'Cargar postulante'],
+  '|Seguimiento', ['pizarra', 'Pizarra del equipo'], ['antecedentes', 'Antecedentes'], ['legal', 'Legal'], ['obs', 'Observaciones'],
+  '|Documentos', ['carpetas', 'Estado de carpetas'], ['dom', 'DOM y DJ'], ['correo', 'Correspondencia'], ['formularios', 'Formularios DOM'], ['factib', 'Eléctrico'], ['termico', 'Informe térmico'],
+  '|Económico', ['montos', 'Montos y PHR1-2'], ['economico', 'Presupuestos y APU'],
+  '|Terreno', ['nuevoTerreno', 'Nuevo postulante'], ['terreno', 'Fotos de terreno'], ['directorio', 'Directorio y WhatsApp'], ['mapa', 'Mapa y rutas'], ['banco', 'Banco de postulantes'],
+  '|Ajustes', ['modificar', 'Modificar'], ['firmas', 'Firmas'], ['carpetasVinc', 'Carpetas vinculadas'], ['control', 'Control'], ['calendario', 'Calendario'], ['ajustes', 'Datos y ajustes'],
+];
+MENU.splice(0, MENU.length, ...RD_MENU);
+Object.assign(TITULOS, { antecedentes: 'Antecedentes', legal: 'Legal', formularios: 'Formularios DOM (dirección de obras)', factib: 'Eléctrico · solicitud de factibilidad', termico: 'Informe térmico',
+  economico: 'Presupuestos y APU', nuevoTerreno: 'Nuevo postulante en terreno', carpetasVinc: 'Carpetas vinculadas', graficos: 'Gráficos y tipologías', biblio: 'Biblioteca de documentos tipo' });
+const RD_AREA_DE = {}; { let g = ''; for (const m of RD_MENU) { if (typeof m === 'string') g = m.slice(1); else RD_AREA_DE[m[0]] = g; } }
+// las vistas antiguas que se juntaron en Antecedentes
+const RD_ALIAS = { avisos: 'antecedentes', seguimiento: 'antecedentes' };
+ir = (orig => (v, sel) => { v = RD_ALIAS[v] || v; ST.rdVistaAnt = ST.rdVistaAct; ST.rdVistaAct = v; if (v !== 'formularios') ST.rdDesdeElec = false; orig(v, sel); try { const a = RD_AREA_DE[v]; const m = document.querySelector('.main'); if (m) m.style.setProperty('--area', RD_AREAS[a] || '#2f8f6f');
+  const n = document.querySelector(`.side .nav[data-ir="${v}"]`); const g = n && n.closest('.rd-grupo'); if (g && g.classList.contains('cerrado')) { g.classList.remove('cerrado'); const s = g.previousElementSibling; if (s) s.classList.remove('cerrado'); } } catch (e) { } })(ir);
+layout = (orig => () => { orig(); try { rdAgruparMenu(); } catch (e) { console.warn(e); } })(layout);
+function rdAgruparMenu() { const side = document.querySelector('.side'); if (!side || side.querySelector('.rd-grupo')) return; const cerr = JSON.parse(localStorage.getItem('rdMenuCerrado') || '[]');
+  for (const sep of [...side.querySelectorAll('.nav-sep')]) { const nom = sep.textContent.trim(); sep.style.setProperty('--gc', RD_AREAS[nom] || '#7fb069'); const g = document.createElement('div'); g.className = 'rd-grupo';
+    let n = sep.nextElementSibling; while (n && n.classList.contains('nav')) { const sig = n.nextElementSibling; g.appendChild(n); n = sig; }
+    sep.after(g); if (cerr.includes(nom)) { g.classList.add('cerrado'); sep.classList.add('cerrado'); }
+    sep.onclick = () => { const c = !g.classList.contains('cerrado'); g.classList.toggle('cerrado', c); sep.classList.toggle('cerrado', c); const L = new Set(JSON.parse(localStorage.getItem('rdMenuCerrado') || '[]')); c ? L.add(nom) : L.delete(nom); localStorage.setItem('rdMenuCerrado', JSON.stringify([...L])); }; } }
+// Casita y otras partes nombraban "rosado": ahora lo que cambia por persona se ve en amarillo
+try { for (const k of Object.keys(NOTAS)) if (typeof NOTAS[k] === 'string') NOTAS[k] = NOTAS[k].replace(/rosado/g, 'amarillo'); for (const g of GUIA) if (g && typeof g[1] === 'string') g[1] = g[1].replace(/rosado/g, 'amarillo'); } catch (e) { }
+
+// ---------- utilidades comunes ----------
+const RD_COL = { rojo: '#d64545', amar: '#e0a800', verde: '#2e9e5b', azul: '#3b7dd8', gris: '#b9b9b9', vacio: '#d9ddd9' };
+const RD_EST = [['', 'Sin marcar'], ['falta', 'Falta (rojo)'], ['pedido', 'Solicitado (amarillo)'], ['ok', 'OK (verde)'], ['corr', 'Corrección (azul)'], ['na', 'No aplica']];
+function rdDB() { DB.antec = DB.antec || {}; const A = DB.antec; A.e = A.e || {}; A.extras = A.extras || []; A.vig = A.vig || {}; A.abog = A.abog || {}; return A; }
+JUNTAR_EXTRA.push((out, rem) => { if (!rem.antec) return; const o = (out.antec = out.antec || {}); o.e = juntarMapa(o.e, (rem.antec || {}).e); o.abog = juntarMapa(o.abog, rem.antec.abog);
+  if ((rem.antec._modCfg || '') > (o._modCfg || '')) { o.extras = rem.antec.extras || []; o.vig = rem.antec.vig || {}; o._modCfg = rem.antec._modCfg; } });
+const rdQ = s => normTxt(String(s || ''));
+const rdFamTxt = p => rdQ([C.nombre(p), C.rut(p), p.Localidad, p.Comuna, p['Rol SII'], p.Expediente, expNombre(p.Expediente)].join(' '));
+const rdOrden = (a, b) => (a.Expediente || '').localeCompare(b.Expediente || '') || (a['N° orden RUKAN'] || 999) - (b['N° orden RUKAN'] || 999);
+const rdAnt = p => { const c = carpetaDe(p); return c ? c + '/Antecedentes' : null; };
+function rdBotonesAnt(p, chico) { const c = carpetaDe(p); if (!c) return `<button class="btn ${chico ? 'chico' : ''}" data-accion="fijarCarpeta" data-id="${p.id}">${ic('carpeta')}Indicar carpeta</button>`;
+  const a = c + '/Antecedentes'; return `<a class="btn ${chico ? 'chico' : ''}" href="${esc(urlCarpeta(a))}" target="_blank" rel="noopener" title="${esc(rutaWin(a))}">${ic('carpeta')}Antecedentes</a><button class="btn ${chico ? 'chico' : ''}" data-accion="copiarRuta" data-r="${esc(rutaWin(a))}" title="Copia la ruta de la carpeta Antecedentes">Copiar ruta</button>`; }
+const rdFinSem = iso => { const [y, m] = iso.split('-').map(Number); return m <= 6 ? `${y}-06-30` : `${y}-12-31`; };
+// banda de arriba de cada área (lo que antes era Gráficos y tipologías) + resumen del postulante buscado
+function rdBanda(el, kpis, p) { const h = `<div class="rd-banda">${kpis.map(k => `<div class="rd-k ${k.acc ? 'click' : ''}" style="--kc:${k.c || '#2f8f6f'}" ${k.acc ? `data-accion="${k.acc}" ${k.data || ''}` : ''}><b>${k.v}</b><span>${k.t}</span></div>`).join('')}
+  <button class="btn chico rd-graf" data-ir="graficos" title="Gráficos y tipologías de toda la base">📊 Gráficos</button></div>${p ? rdFichaMini(p) : ''}`; el.insertAdjacentHTML('afterbegin', h); }
+function rdFichaMini(p) { const m = C.montos(p, P) || {}; const S = RD_DOCS().map(d => rdEstado(p, d)); const n = c => S.filter(x => x.c === c).length;
+  return `<div class="card fila" style="margin-bottom:14px;gap:12px;flex-wrap:wrap;border-left:6px solid ${expColor(p.Expediente)}"><div style="flex:1 1 260px;min-width:0"><b style="font-size:16px">${esc(C.nombre(p))}</b><div class="mini">${esc(C.rut(p))} · ${chipExp(p.Expediente)} · ${esc(p.Localidad || '')} · ${esc(p['Tipología'] || '')} · ${m.total ? C.uf(m.total) + ' UF' : ''}</div>
+    <div class="fila" style="gap:6px;margin-top:6px">${[['rojo', 'falta'], ['amar', 'solicitado'], ['verde', 'ok'], ['azul', 'corrección']].map(([c, t]) => `<span class="rd-pill"><i style="background:${RD_COL[c]}"></i>${n(c)} ${t}</span>`).join('')}</div></div>
+    <div class="fila" style="gap:6px;flex-wrap:wrap">${rdBotonesAnt(p, true)}<button class="btn chico" data-ir="ficha" data-id="${p.id}">Ficha</button></div></div>`; }
+// buscador propio de cada área: filtra la lista sin salir de la vista
+function rdBuscador(f, vista, ph) { return `<input type="search" id="rdQ" placeholder="${esc(ph || 'Buscar postulante: nombre, RUT, rol, localidad…')}" value="${esc(f.q || '')}" data-rdv="${vista}">`; }
+function rdEnganchar(el, f) { const q = $('#rdQ', el); if (!q) return; q.oninput = () => { f.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { const v = q.dataset.rdv; ir(v); const n = $('#rdQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 320); }; }
+const rdComunas = ps => { const G = new Map(); for (const p of ps) { const k = p.Expediente || ''; if (!G.has(k)) G.set(k, []); G.get(k).push(p); } return [...G.entries()]; };
+const rdAbiertos = k => (ST.rdAb = ST.rdAb || {})[k] = ST.rdAb[k] || new Set();
+
+// ---------- documentos de antecedentes ----------
+const RD_BASE_DOCS = [
+  { k: 'dv', corto: 'Dominio vigente', rx: /dominio|(^|[^a-z])dv([^a-z]|$)/i, tipo: 'dominio', legal: true, oblig: true },
+  { k: 'hip', corto: 'Hip. y gravámenes', rx: /hip|grav|(^|[^a-z])hyg([^a-z]|$)/i, tipo: 'gravamenes', oblig: true },
+  { k: 'usu', corto: 'Usufructo', rx: /usufruct|derecho real|prohibic/i, tipo: 'dominio', legal: true },
+  { k: 'av', corto: 'Avalúo SII', rx: /aval[uú]o|(^|[^a-z])sii([^a-z]|$)|(^|[^a-z])caf([^a-z]|$)/i, tipo: 'avaluo', legal: true, oblig: true },
+  { k: 'pt', corto: 'Plano de terreno', rx: /plano.{0,6}terreno|plano de (la )?propiedad/i, legal: true, sinVig: true },
+  { k: 'fe', corto: 'Fact. eléctrica', rx: /factib.{0,25}el[eé]ctr|saesa|edelaysen|(^|[^a-z])fe([^a-z]|$)/i, oblig: true },
+  { k: 'fs', corto: 'Fact. sanitaria / APR', rx: /(^|[^a-z])apr([^a-z]|$)|sanitari|alcantarill|agua potable/i },
+  { k: 'rsh', corto: 'Cartola RSH', rx: /(^|[^a-z])rsh([^a-z]|$)|registro social/i, tipo: 'rsh', oblig: true },
+  { k: 'ced', corto: 'Cédula', rx: /(^|[^a-z])(ci|c[eé]dula|carnet)([^a-z]|$)/i, tipo: 'cedula', oblig: true, sinVig: true },
+  { k: 'aho', corto: 'Libreta de ahorro', rx: /libreta|ahorro/i, tipo: 'ahorro' },
+  { k: 'cip', corto: 'CIP o ruralidad', rx: /(^|[^a-z])cip([^a-z]|$)|ruralidad/i, sinVig: true },
+  { k: 'cne', corto: 'CNE MOP / SERVIU', rx: /(^|[^a-z])cne([^a-z]|$)/i, sinVig: true },
+  { k: 'inh', corto: 'Inhabitabilidad', rx: /inhabit|sin vivienda/i, sinVig: true },
+  { k: 'nexp', corto: 'No expropiación', rx: /expropia/i, sinVig: true },
+  { k: 'contr', corto: 'TGR contribuciones', rx: /(^|[^a-z])tgr([^a-z]|$)|contribuc/i },
+];
+const RD_LEGAL_KS = ['dv', 'pt', 'usu', 'av'];
+function RD_DOCS() { const L = RD_BASE_DOCS.map(d => Object.assign({}, d, LEG.find(x => x.k === d.k) ? { campo: LEG.find(x => x.k === d.k).campo } : {}));
+  for (const x of rdDB().extras) L.push({ k: x.k, corto: x.corto, rx: x.rx ? new RegExp(x.rx, 'i') : null, extra: true, sinVig: !x.vig }); return L; }
+const rdMan = (p, d) => { const A = rdDB(); const m = A.e[p.id + '|' + d.k]; if (m) return m;
+  // lo marcado antes en el Tablero de avisos sigue valiendo
+  const o = (DB.avisos && DB.avisos.e && DB.avisos.e[p.id + '|' + d.k]) || null; if (!o) return {}; return { e: { listo: 'ok', pedido: 'pedido', tarde: 'pedido', falta: 'falta', na: 'na' }[o.e] || '', f: o.f, nota: o.nota }; };
+const rdEmision = (p, d) => (d.campo && p[d.campo]) || rdMan(p, d).em || '';
+function rdVig(p, d) { const m = rdMan(p, d); const v = m.vig || rdDB().vig[d.k]; if (v) return v; if (d.sinVig) return 'no'; if (d.k === 'av' && typeof avSemestral === 'function' && avSemestral()) return 'sem'; const L = LEG.find(x => x.k === d.k); return L ? String(plazoLeg(L)) : 'anual'; }
+const rdVigTxt = v => v === 'no' ? 'sin vencimiento' : v === 'anual' ? 'anual (365 días)' : v === 'sem' ? 'hasta fin del semestre' : v + ' días';
+function rdVence(f, v) { if (!f || v === 'no') return null; if (v === 'anual') return masDias(f, 365); if (v === 'sem') return rdFinSem(f); const n = +v; return n > 0 ? masDias(f, n) : null; }
+function rdEstado(p, d) { const m = rdMan(p, d); const ref = cierreLlamado() || hoy();
+  if (m.e === 'na') return { c: 'gris', t: 'No aplica' };
+  if (m.e === 'corr') return { c: 'azul', t: 'Corrección' + (m.corr ? ': ' + m.corr : '') };
+  const f = rdEmision(p, d); const v = rdVig(p, d); const ve = rdVence(f, v);
+  if (f) { if (!ve) return { c: 'verde', t: 'OK · emitido ' + ddmm(f) };
+    const margen = difDias(ve, ref); if (margen < 0) return m.e === 'pedido' ? { c: 'amar', t: `Solicitado${m.f ? ' el ' + ddmm(m.f) : ''} (el anterior venció ${ddmm(ve)})` } : { c: 'rojo', t: `Vencido: ${ddmm(ve)} (${-margen} días antes del ${cierreLlamado() ? 'cierre' : 'día de hoy'})` };
+    return { c: 'verde', t: 'En fecha hasta ' + ddmm(ve), pronto: margen <= 15 }; }
+  if (m.e === 'ok') return { c: 'verde', t: 'OK' + (m.nota ? ': ' + m.nota : '') };
+  if (m.e === 'pedido') return { c: 'amar', t: 'Solicitado' + (m.f ? ' el ' + ddmm(m.f) : '') };
+  if (m.e === 'falta') return { c: 'rojo', t: 'Falta' };
+  if (d.oblig && !(d.k === 'dv' && p['Documento terreno'] && !/dominio/i.test(p['Documento terreno']))) return { c: 'rojo', t: 'Falta' };
+  return { c: 'vacio', t: 'Sin marcar' }; }
+// la pizarra recibe lo rojo y lo azul
+if (typeof tareasAuto === 'function') tareasAuto = (orig => () => { const out = orig().filter(t => !/^(CIP o ruralidad|Inhabitabilidad|No expropiación|Deuda contribuciones|Cédula vigente|Libreta de ahorro):/.test(t.texto || ''));
+  try { for (const p of postulados()) for (const d of RD_DOCS()) { if (d.campo) continue; const s = rdEstado(p, d); if (s.c === 'azul' || (s.c === 'rojo' && rdMan(p, d).e)) out.push({ auto: true, area: d.legal ? 'Legal' : /ced|aho|rsh/.test(d.k) ? 'Administrativa' : 'Técnica', pid: p.id, texto: `${d.corto}: ${s.t}` }); } } catch (e) { } return out; })(tareasAuto);
+
+// ---------- vista ANTECEDENTES ----------
+function rdVistaDocs(el, cfg) { // cfg: {vista, docs(), titulo, sub, legal}
+  const f = ST.filtros[cfg.vista] || (ST.filtros[cfg.vista] = { q: '', doc: '', solo: false, color: '' }); const D = cfg.docs().filter(d => !f.doc || d.k === f.doc);
+  let ps = postulados().slice().sort(rdOrden); const qq = rdQ(f.q); if (qq) ps = ps.filter(p => rdFamTxt(p).includes(qq));
+  const E = new Map(ps.map(p => [p.id, D.map(d => rdEstado(p, d))])); const cuenta = c => [...E.values()].flat().filter(x => x.c === c).length;
+  if (f.solo) ps = ps.filter(p => E.get(p.id).some(x => ['rojo', 'amar', 'azul'].includes(x.c))); if (f.color) ps = ps.filter(p => E.get(p.id).some(x => x.c === f.color));
+  sub(cfg.sub); const ab = rdAbiertos(cfg.vista);
+  el.innerHTML = `<div class="rd-barra">${rdBuscador(f, cfg.vista)}<select id="rdDoc" class="btn chico"><option value="">Todos los documentos</option>${cfg.docs().map(d => `<option value="${d.k}" ${f.doc === d.k ? 'selected' : ''}>${esc(d.corto)}</option>`).join('')}</select>
+      <label class="mini"><input type="checkbox" id="rdSolo" ${f.solo ? 'checked' : ''}> solo con pendientes</label>${f.color ? `<button class="btn chico" data-accion="rdColor" data-v="" data-vista="${cfg.vista}">Ver todos los colores</button>` : ''}
+      ${cfg.legal ? '' : `<button class="btn chico" data-accion="rdExtra">＋ Agregar documento</button>`}<button class="btn chico" data-accion="rdAbrirTodo" data-vista="${cfg.vista}">Abrir / cerrar comunas</button></div>
+    <div class="rd-ley">${[['rojo', 'FALTA'], ['amar', 'SOLICITADO'], ['verde', 'OK / en fecha'], ['azul', 'CORRECCIÓN (rol, nombre…)'], ['gris', 'no aplica'], ['vacio', 'sin marcar']].map(([c, t]) => `<span><i style="background:${RD_COL[c]}"></i>${t}</span>`).join('')}<span><i style="background:#fff;box-shadow:inset 0 0 0 2px #f0a64b"></i>vence en 15 días</span></div>
+    ${rdComunas(ps).map(([cod, L]) => { const S = L.flatMap(p => E.get(p.id)); const n = c => S.filter(x => x.c === c).length; const abierto = qq || ab.has(cod) || rdComunas(ps).length === 1;
+      return `<details class="rd-com" data-cod="${esc(cod)}" style="--cc:${expColor(cod)}" ${abierto ? 'open' : ''}><summary><b>${esc(cod)} ${esc(expNombre(cod))}</b><span class="mini">${L.length} familias</span><span class="rd-cnt">${[['rojo', 'falta'], ['amar', 'solicitado'], ['verde', 'ok'], ['azul', 'corrección']].map(([c, t]) => `<span class="rd-pill" title="${t}"><i style="background:${RD_COL[c]}"></i>${n(c)}</span>`).join('')}</span></summary>
+        <div class="rd-fams">${L.map(p => `<div class="rd-fam"><div class="nom"><a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a><span class="mini">${esc(C.rut(p))}${p['Rol SII'] ? ' · rol ' + esc(p['Rol SII']) : ''}${cfg.legal && (p['Fojas / N°'] || p['Año CBR']) ? ' · ' + esc([p['Fojas / N°'], p['Año CBR'], p.CBR].filter(Boolean).join(' · ')) : ''}</span>${cfg.extraNom ? cfg.extraNom(p) : ''}</div>
+          <div class="rd-docs">${D.map((d, i) => { const s = E.get(p.id)[i]; return `<span class="rd-doc ${s.c} ${s.pronto ? 'pronto' : ''}" data-accion="rdDoc" data-id="${p.id}" data-k="${d.k}" title="${esc(d.corto + ': ' + s.t)}"><i style="background:${RD_COL[s.c]}"></i>${esc(d.corto)}</span>`; }).join('')}</div>
+          <div class="fila" style="gap:4px;flex-wrap:nowrap">${carpetaDe(p) ? `<a class="btn chico" href="${esc(urlCarpeta(rdAnt(p)))}" target="_blank" rel="noopener" title="Abrir la carpeta Antecedentes">📁</a>` : `<button class="btn chico" data-accion="fijarCarpeta" data-id="${p.id}" title="Indicar su carpeta">📁?</button>`}${cfg.accFam ? cfg.accFam(p) : ''}</div></div>`).join('')}</div></details>`; }).join('') || '<div class="card muted">Nada que mostrar con estos filtros.</div>'}
+    ${cfg.pie ? cfg.pie() : ''}`;
+  const P1 = qq && ps.length === 1 ? ps[0] : null;
+  rdBanda(el, [{ v: cuenta('rojo'), t: 'en rojo · falta o vencido', c: RD_COL.rojo, acc: 'rdColor', data: `data-v="rojo" data-vista="${cfg.vista}"` }, { v: cuenta('amar'), t: 'en amarillo · solicitado', c: RD_COL.amar, acc: 'rdColor', data: `data-v="amar" data-vista="${cfg.vista}"` },
+    { v: cuenta('verde'), t: 'en verde · ok o en fecha', c: RD_COL.verde, acc: 'rdColor', data: `data-v="verde" data-vista="${cfg.vista}"` }, { v: cuenta('azul'), t: 'en azul · corrección', c: RD_COL.azul, acc: 'rdColor', data: `data-v="azul" data-vista="${cfg.vista}"` }], P1);
+  $('#rdDoc', el).onchange = e => { f.doc = e.target.value; ir(cfg.vista); }; $('#rdSolo', el).onchange = e => { f.solo = e.target.checked; ir(cfg.vista); }; rdEnganchar(el, f);
+  $$('details.rd-com', el).forEach(d => d.addEventListener('toggle', () => { d.open ? ab.add(d.dataset.cod) : ab.delete(d.dataset.cod); })); }
+ACC.rdColor = b => { const f = ST.filtros[b.dataset.vista] || {}; f.color = f.color === b.dataset.v ? '' : b.dataset.v; ir(b.dataset.vista); };
+ACC.rdAbrirTodo = b => { const ab = rdAbiertos(b.dataset.vista); const todos = $$('details.rd-com'); const abrir = todos.some(d => !d.open); todos.forEach(d => { d.open = abrir; abrir ? ab.add(d.dataset.cod) : ab.delete(d.dataset.cod); }); };
+VISTAS.antecedentes = el => rdVistaDocs(el, { vista: 'antecedentes', docs: RD_DOCS, sub: 'Todos los documentos de antecedentes por comuna. Toca un documento para ver lo que dice, elegir su estado y su fecha; la vigencia se calcula sola contra el cierre del llamado.',
+  pie: () => `<div class="card" style="margin-top:6px"><h3>Documentos que se repiten entre departamentos</h3><div class="hint">El mismo archivo va en varias carpetas con otro número: se pide una vez y se copia con el nombre de cada departamento (al exportar el departamento se copia solo desde Antecedentes).</div>
+    <table class="rd-t"><tbody>${(typeof DOC_REPITEN !== 'undefined' ? DOC_REPITEN : []).map(([n, v]) => `<tr><td><b>${esc(n)}</b></td><td>${esc(v)}</td></tr>`).join('')}${RD_DOCS().filter(d => typeof DOC_COMUN !== 'undefined' && DOC_COMUN[d.k]).map(d => `<tr><td><b>${esc(d.corto)}</b></td><td>${esc(DOC_COMUN[d.k])}</td></tr>`).join('')}</tbody></table></div>` });
+ACC.rdExtra = () => modal(`<h3>Agregar un documento a Antecedentes</h3><div class="hint">Por ejemplo uno que pidió el SERVIU en las observaciones o que sale en la entrega modelo. Queda para todas las familias y lo ven todos.</div>
+  <label class="mini">Nombre<input id="rxN" class="btn" style="width:100%;text-align:left" placeholder="Ej. Certificado de número"></label>
+  <label class="mini">Palabra que aparece en el nombre del archivo (para encontrarlo en la carpeta)<input id="rxR" class="btn" style="width:100%;text-align:left" placeholder="Ej. numero"></label>
+  <label class="mini"><input type="checkbox" id="rxV"> vence (anual)</label>
+  ${rdDB().extras.length ? `<div class="mini" style="margin-top:8px">Agregados: ${rdDB().extras.map(x => `<span class="chip">${esc(x.corto)} <a href="#" data-rxq="${x.k}" title="Quitar">✕</a></span>`).join(' ')}</div>` : ''}
+  <div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="rxOk">Agregar</button></div>`, (m, cerrar) => {
+  $$('[data-rxq]', m).forEach(a => a.onclick = e => { e.preventDefault(); const A = rdDB(); A.extras = A.extras.filter(x => x.k !== a.dataset.rxq); A._modCfg = ahoraISO(); guardar(); cerrar(); ir(ST.vista); });
+  $('#rxOk', m).onclick = () => { const n = $('#rxN', m).value.trim(); if (!n) return toast('Escribe el nombre'); const A = rdDB(); const r = $('#rxR', m).value.trim();
+    A.extras.push({ k: 'x' + Date.now().toString(36), corto: n, rx: r ? r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : n.split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), vig: $('#rxV', m).checked ? 'anual' : '' }); A._modCfg = ahoraISO(); guardar(); cerrar(); ir(ST.vista); toast('Documento agregado'); }; });
+
+// ---------- ficha de un documento: lo que dice el archivo, estado, fechas y vigencia ----------
+const RD_RX_VIEJO = /vencid|antiguo|respaldo/i;
+async function rdArchivosDoc(p, d) { const a = rdAnt(p); if (!a || !hayNube()) return null; const L = await spListar(`${PROV_RUTA()}/${a}`);
+  return L.filter(x => !x.folder && d.rx && d.rx.test(x.name.replace(/\.[^.]+$/, ''))).map(x => ({ nombre: x.name, web: x.webUrl, mod: x.lastModifiedDateTime || '', size: x.size || 0, ruta: `${PROV_RUTA()}/${a}/${x.name}` }))
+    .sort((x, y) => (RD_RX_VIEJO.test(x.nombre) - RD_RX_VIEJO.test(y.nombre)) || ((/(^|[^a-z])act/i.test(y.nombre)) - (/(^|[^a-z])act/i.test(x.nombre))) || y.mod.localeCompare(x.mod)); }
+function rdCruce(p, r) { const out = []; const cmp = (lbl, a, b) => { if (!a) return; const ok = b != null && rdQ(a).replace(/\s/g, '') === rdQ(b).replace(/\s/g, ''); out.push(`<div><span class="${ok ? 'ok' : 'mal'}">${ok ? '✔' : '✖'}</span> <b>${esc(lbl)}</b>: en el documento <b>${esc(a)}</b>${ok ? '' : ` · en la base <b>${esc(b || 'vacío')}</b>`}</div>`); };
+  if (r._nombre) { const ok = ANT.mismoNombre(r._nombre, C.nombre(p)); out.push(`<div><span class="${ok ? 'ok' : 'mal'}">${ok ? '✔' : '✖'}</span> <b>Nombre</b>: ${esc(r._nombre)}${ok ? '' : ' · en la base ' + esc(C.nombre(p))}</div>`); }
+  if (r._rut) cmp('RUT', String(r._rut).replace(/\./g, ''), C.rut(p).replace(/\./g, ''));
+  for (const [k, v] of Object.entries(r.d || {})) if (v != null && v !== '' && typeof v !== 'object') cmp(k, String(v), p[k] != null ? String(p[k]) : null);
+  for (const [k, v] of Object.entries(r.i || {})) if (v != null && v !== '' && typeof v !== 'object' && !(k in (r.d || {}))) out.push(`<div class="mini">· ${esc(k)}: ${esc(String(v))}</div>`);
+  return out.join(''); }
+ACC.rdDoc = b => { const p = porId(b.dataset.id); const d = RD_DOCS().find(x => x.k === b.dataset.k); if (!p || !d) return; const m = rdMan(p, d); const s = rdEstado(p, d); const f0 = rdEmision(p, d); const v0 = rdVig(p, d);
+  const vista = ST.vista; const L0 = LEG.find(x => x.k === d.k);
+  modal(`<h3>${esc(d.corto)} · ${esc(C.nombre(p))}<span class="esp"></span><span class="rd-pill"><i style="background:${RD_COL[s.c]}"></i>${esc(s.t)}</span></h3>
+    <div class="rd-info" id="rdInfo"><b>Lo que dice el documento</b><div class="mini" id="rdInfoTxt">${rdAnt(p) ? (hayNube() ? 'Buscando en la carpeta Antecedentes…' : 'Entra con la cuenta de la empresa para leer la carpeta Antecedentes.') : 'No encontré su carpeta: indícala con el botón de abajo.'}</div><div class="rd-arch" id="rdArch"></div></div>
+    <div class="grid g2" style="gap:10px">
+      <label class="mini">Estado<select id="rdE" class="btn" style="width:100%">${RD_EST.map(([v, t]) => `<option value="${v}" ${(m.e || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="mini">Fecha en que se solicitó<input type="date" id="rdF" class="btn" style="width:100%" value="${m.f || ''}"></label>
+      <label class="mini">Fecha de emisión del documento<input type="date" id="rdEm" class="btn" style="width:100%" value="${f0 || ''}"></label>
+      <label class="mini">Vigencia<select id="rdV" class="btn" style="width:100%">${[...new Set([L0 ? String(plazoLeg(L0)) : '', 'anual', 'sem', '90', '180', 'no', v0].filter(Boolean))].map(v => `<option value="${v}" ${v === v0 ? 'selected' : ''}>${rdVigTxt(v)}${L0 && v === String(plazoLeg(L0)) ? ' (plazo del llamado)' : ''}</option>`).join('')}</select></label></div>
+    <div class="mini" id="rdRes" style="margin:8px 0;font-weight:600"></div>
+    <label class="mini" id="rdCorrL" style="display:${m.e === 'corr' ? 'block' : 'none'}">¿Qué hay que corregir? (rol, nombre, superficie, firma…)<input id="rdCorr" class="btn" style="width:100%;text-align:left" value="${esc(m.corr || '')}" placeholder="Ej. el rol del avalúo no calza con el del dominio"></label>
+    <label class="mini" style="display:block;margin-top:6px">Nota<input id="rdN" class="btn" style="width:100%;text-align:left" value="${esc(m.nota || '')}" placeholder="Ej. lo pidió al CBR el lunes"></label>
+    ${typeof DOC_COMUN !== 'undefined' && DOC_COMUN[d.k] ? `<div class="mini" style="margin-top:6px">Va en: <b>${esc(DOC_COMUN[d.k])}</b></div>` : ''}
+    <div class="fila" style="margin-top:10px;gap:6px;flex-wrap:wrap">${rdBotonesAnt(p, true)}</div>
+    <div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="rdOk">Guardar</button></div>`, async (mm, cerrar) => {
+    mm.classList.add('rd-ancho');
+    const res = () => { const v = $('#rdV', mm).value, f = $('#rdEm', mm).value; const ve = rdVence(f, v); const ref = cierreLlamado() || hoy(); $('#rdRes', mm).innerHTML = !f ? '<span class="muted">Sin fecha de emisión</span>' : !ve ? '<span style="color:#2e9e5b">Sin vencimiento</span>' : difDias(ve, ref) < 0 ? `<span style="color:#d64545">Vencido: vencía el ${ddmm(ve)}${cierreLlamado() ? ' (antes del cierre ' + ddmm(ref) + ')' : ''}</span>` : `<span style="color:#2e9e5b">En fecha hasta el ${ddmm(ve)}</span>`; };
+    ['#rdV', '#rdEm'].forEach(s => $(s, mm).addEventListener('change', res)); res();
+    $('#rdE', mm).onchange = e => { $('#rdCorrL', mm).style.display = e.target.value === 'corr' ? 'block' : 'none'; };
+    $('#rdOk', mm).onclick = () => { const A = rdDB(); const k = p.id + '|' + d.k; const em = $('#rdEm', mm).value; const v = $('#rdV', mm).value;
+      const nv = { e: $('#rdE', mm).value, f: $('#rdF', mm).value, nota: $('#rdN', mm).value.trim(), corr: $('#rdCorr', mm).value.trim(), vig: v !== (L0 ? String(plazoLeg(L0)) : (d.sinVig ? 'no' : 'anual')) ? v : '', quien: ST.usuario || '', _mod: ahoraISO() };
+      if (!d.campo) nv.em = em; A.e[k] = nv;
+      if (d.campo && (em || '') !== (p[d.campo] || '')) { const antes = p[d.campo]; if (em) p[d.campo] = em; else delete p[d.campo]; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: ST.usuario || 'sin nombre', accion: 'Antecedentes', cambios: [{ campo: d.campo, antes: antes ?? null, despues: em || null }] }); }
+      guardar(); cerrar(); ir(vista); };
+    // archivos de la carpeta Antecedentes y lectura del más nuevo
+    if (!rdAnt(p) || !hayNube()) return; let L; try { L = await rdArchivosDoc(p, d); } catch (e) { $('#rdInfoTxt', mm).textContent = 'No pude leer la carpeta: ' + e.message; return; }
+    if (!L || !L.length) { $('#rdInfoTxt', mm).innerHTML = `No encontré un archivo de <b>${esc(d.corto)}</b> en Antecedentes. Si ya está con otro nombre, ábrelo con el botón de la carpeta.`; return; }
+    $('#rdArch', mm).innerHTML = L.slice(0, 6).map((x, i) => `<div class="fila" style="gap:6px;flex-wrap:wrap"><span class="chip ${i ? '' : 'ok'}">${i ? 'otro' : 'el más nuevo'}</span><b class="mini" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(x.nombre)}</b><span class="mini">${esc(C.fecha(x.mod.slice(0, 10)))}</span><a class="btn chico" href="${esc(x.web)}" target="_blank" rel="noopener">👁 Ver documento</a>${/\.pdf$/i.test(x.nombre) && d.tipo ? `<button class="btn chico" data-rdleer="${i}">Leer</button>` : ''}</div>`).join('');
+    const leer = async i => { const x = L[i]; const t0 = $('#rdInfoTxt', mm); if (!t0) return; t0.textContent = 'Leyendo ' + x.nombre + '…';
+      try { if (x.size > 15e6) throw new Error('pesa más de 15 MB'); const t = await textoPDFLeg(await spBajar(x.ruta), d.tipo, s2 => { if (t0.isConnected) t0.textContent = 'Leyendo ' + x.nombre + ' · ' + s2; });
+        const r = ANT.extraer(d.tipo, t); const fe = r.fecha; if (!t0.isConnected) return;
+        t0.innerHTML = `<div style="margin:4px 0">${fe ? `Fecha de emisión que sale en el documento: <b>${ddmm(fe)}</b>${fe !== $('#rdEm', mm).value ? ` <button class="btn chico prim" id="rdUsaF">Usar esta fecha</button>` : ' <span class="ok">✔ igual a la guardada</span>'}` : 'No encontré la fecha de emisión en el texto.'}</div>${rdCruce(p, r) || '<div class="mini">No saqué otros datos para comparar con la base.</div>'}`;
+        const u = $('#rdUsaF', mm); if (u) u.onclick = () => { $('#rdEm', mm).value = fe; if (!$('#rdE', mm).value) $('#rdE', mm).value = 'ok'; res(); u.remove(); };
+      } catch (e) { if (t0.isConnected) t0.textContent = 'No pude leerlo: ' + e.message + '. Ábrelo con “Ver documento”.'; } };
+    $$('[data-rdleer]', mm).forEach(bt => bt.onclick = () => leer(+bt.dataset.rdleer));
+    if (d.tipo && /\.pdf$/i.test(L[0].nombre)) leer(0); else $('#rdInfoTxt', mm).innerHTML = 'Encontré estos archivos; ábrelos para corroborar.'; }); };
+
+// ---------- LEGAL: solo dominio vigente, plano de terreno, usufructo y avalúo SII + tablero del abogado ----------
+const RD_ABOG = [['', 'Sin revisar'], ['rev', 'En revisión'], ['ok', 'Revisado OK'], ['obs', 'Con observación']];
+const RD_ABOG_COL = { '': '#b9b9b9', rev: '#e0a800', ok: '#2e9e5b', obs: '#3b7dd8' };
+const rdLegalDocs = () => RD_DOCS().filter(d => RD_LEGAL_KS.includes(d.k));
+VISTAS.legal = el => { const cierre = cierreLlamado(); const Ls = LEG.filter(d => ['dv', 'usu', 'av'].includes(d.k));
+  rdVistaDocs(el, { vista: 'legal', docs: rdLegalDocs, legal: true, sub: 'Departamento legal: dominio vigente, plano de terreno, usufructo y avalúo SII. Factibilidades y cartolas están en Antecedentes.',
+    extraNom: p => { const a = rdDB().abog[p.id] || {}; return `<span class="rd-pill" style="margin-top:4px;background:${RD_ABOG_COL[a.e || '']}22" title="${esc(a.nota || '')}"><i style="background:${RD_ABOG_COL[a.e || '']}"></i>Abogado: ${esc((RD_ABOG.find(x => x[0] === (a.e || '')) || [])[1])}${a.f ? ' · ' + ddmm(a.f) : ''}</span>${typeof propAjeno === 'function' && propAjeno(p) ? ` <span class="rd-pill" style="margin-top:4px" title="${esc(p['Autorización propietario'] || '')}">Terreno de ${esc(p['Propietario terreno'])} · ${p['Autorización propietario'] ? 'autorización ✓' : '<b style="color:#d64545">falta autorización</b>'}</span>` : ''}`; },
+    accFam: p => `<button class="btn chico" data-accion="rdAbog" data-id="${p.id}" title="Tablero del abogado: estado y notas">⚖️</button>`,
+    pie: () => `<details class="rd-com" style="--cc:#8e6bd6"><summary><b>Cierre del llamado y plazos</b><span class="mini">${cierre ? 'cierre ' + ddmm(cierre) : 'sin fecha de cierre: se compara con hoy'}</span></summary><div style="padding:12px 16px">
+      <div class="fila" style="gap:8px;flex-wrap:wrap"><label class="mini">Cierre del llamado <input type="date" id="lgCierre" class="btn" value="${cierre || ''}"></label><button class="btn chico prim" data-accion="lgCierre">Guardar cierre</button></div>
+      <table class="rd-t"><thead><tr><th>Documento</th><th>Plazo (días desde la emisión)</th><th>Emitido desde</th></tr></thead><tbody>${Ls.map(d => `<tr><td><b>${esc(d.corto)}</b></td><td><input class="num btn" data-lgpl="${d.k}" value="${plazoLeg(d)}" style="width:90px"></td><td>${ddmm(masDias(cierre || hoy(), -plazoLeg(d)))}</td></tr>`).join('')}</tbody></table>
+      <div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn chico prim" data-accion="lgPlazos">Guardar plazos</button><button class="btn chico" data-accion="lgExcel">${ic('excel')}Excel de vigencias</button>${typeof ACC.lgLeerCarpetas === 'function' ? '<button class="btn chico" data-accion="lgLeerCarpetas">Leer fechas desde las carpetas (CBR y SII)</button>' : ''}</div></div></details>` });
+  const n = postulados().filter(p => !(rdDB().abog[p.id] || {}).e).length;
+  if (typeof ACC.lgLeerCarpetas === 'function') el.querySelector('.rd-banda').insertAdjacentHTML('afterend', `<div class="aviso lg-leer" style="margin-bottom:12px">${ic('leer')}<div style="flex:1"><b>Fechas desde los certificados del CBR y del SII.</b> <span class="mini">Leo el dominio vigente, hipotecas y gravámenes y el avalúo de cada carpeta y te muestro lo encontrado antes de guardar. ${n} familias sin revisión del abogado.</span></div><button class="btn prim chico" data-accion="lgLeerCarpetas">Leer desde las carpetas</button></div>`); };
+ACC.rdAbog = b => { const p = porId(b.dataset.id); if (!p) return; const a = rdDB().abog[p.id] || {};
+  modal(`<h3>⚖️ Revisión del abogado · ${esc(C.nombre(p))}</h3><div class="hint">Lo que marques aquí lo ve todo el equipo en Legal. Los cuatro documentos se marcan tocándolos en la lista.</div>
+    <div class="grid g2" style="gap:10px"><label class="mini">Estado<select id="abE" class="btn" style="width:100%">${RD_ABOG.map(([v, t]) => `<option value="${v}" ${(a.e || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="mini">Fecha<input type="date" id="abF" class="btn" style="width:100%" value="${a.f || hoy()}"></label></div>
+    <label class="mini" style="display:block;margin-top:8px">Notas del abogado<textarea id="abN" class="btn" style="width:100%;min-height:90px;text-align:left">${esc(a.nota || p['Notas legal'] || '')}</textarea></label>
+    <div class="mini" style="margin-top:6px">${esc([p['Fojas / N°'] && 'Fojas/N° ' + p['Fojas / N°'], p['Año CBR'] && 'año ' + p['Año CBR'], p.CBR, p['Rol SII'] && 'rol ' + p['Rol SII'], p['Propietario terreno'] && 'propietario ' + p['Propietario terreno']].filter(Boolean).join(' · '))}</div>
+    <div class="fila" style="margin-top:10px;gap:6px;flex-wrap:wrap">${rdBotonesAnt(p, true)}${carpetaDe(p) ? `<a class="btn chico" href="${esc(urlCarpeta(carpetaDe(p) + '/0_LEGAL'))}" target="_blank" rel="noopener">${ic('carpeta')}0_LEGAL</a>` : ''}</div>
+    <div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="abOk">Guardar</button></div>`, (m, cerrar) => {
+    $('#abOk', m).onclick = () => { const nota = $('#abN', m).value.trim(); rdDB().abog[p.id] = { e: $('#abE', m).value, f: $('#abF', m).value, nota, quien: ST.usuario || '', _mod: ahoraISO() };
+      if (nota !== (p['Notas legal'] || '')) { p['Notas legal'] = nota; p._mod = ahoraISO(); } guardar(); cerrar(); ir('legal'); }; }); };
+// antes la pestaña Legal llevaba la carpeta y la autorización del propietario: se mantienen en la ficha (no se pierde nada)
+
+// ---------- TERRENO: nuevo postulante con datos breves, GPS y tareas ----------
+const rdTerreno = () => (DB.terrenoNuevos = DB.terrenoNuevos || []);
+JUNTAR_EXTRA.push((out, rem) => { if (!rem.terrenoNuevos) return; const M = new Map((out.terrenoNuevos || []).map(x => [x.id, x])); for (const x of rem.terrenoNuevos) { const a = M.get(x.id); if (!a || (x._mod || '') > (a._mod || '')) M.set(x.id, x); } out.terrenoNuevos = [...M.values()]; });
+const rdCoords = t => { const s = String(t || ''); let m = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || s.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/); return m ? { lat: +m[1], lon: +m[2] } : null; };
+VISTAS.nuevoTerreno = el => { const L = rdTerreno().filter(x => !x.pasado).sort((a, b) => (b._mod || '').localeCompare(a._mod || ''));
+  sub('Primeros datos en terreno: anótalos breve, toma la ubicación y deja tareas. Después pasa a Cargar postulante y arrastra fotos de cédula, títulos, etc. para que se llene el resto solo.');
+  el.innerHTML = `<div class="grid g2" style="align-items:start"><div class="card"><h3>${ic('nuevoTerreno')} Datos nuevo postulante</h3>
+    <div class="grid g2" style="gap:10px">
+      <label class="mini">Nombre completo<input id="ntN" class="btn" style="width:100%;text-align:left" placeholder="Nombres y apellidos"></label>
+      <label class="mini">RUT<input id="ntR" class="btn" style="width:100%;text-align:left" placeholder="12.345.678-9"></label>
+      <label class="mini">Rol SII<input id="ntRol" class="btn" style="width:100%;text-align:left" placeholder="Ej. 123-45"></label>
+      <label class="mini">Teléfono<input id="ntT" class="btn" style="width:100%;text-align:left" placeholder="+56 9…"></label>
+      <label class="mini">Comuna<input id="ntC" class="btn" style="width:100%;text-align:left" list="ntCL"><datalist id="ntCL">${P.expedientes.map(e => `<option value="${esc(e.comuna || expNombre(e.codigo))}">`).join('')}</datalist></label>
+      <label class="mini">Localidad / sector<input id="ntL" class="btn" style="width:100%;text-align:left"></label>
+      <label class="mini">Agua y alcantarillado<select id="ntS" class="btn" style="width:100%"><option value="">Sin dato</option><option>APR</option><option>RS (resolución sanitaria: pozo)</option><option>Red urbana</option></select></label>
+      <label class="mini">Terreno<select id="ntD" class="btn" style="width:100%"><option value="">Sin dato</option><option>Dominio a su nombre</option><option>Usufructo o derecho real de uso</option><option>Posesión efectiva</option><option>Comodato / de un familiar</option></select></label></div>
+    <div class="rd-gps" style="margin-top:10px"><button class="btn chico prim" id="ntGps">📍 Tomar mi ubicación (GPS)</button><input id="ntLL" class="btn" style="flex:1 1 220px;text-align:left" placeholder="o pega el link de Google Maps, WhatsApp o maps.me"><span class="mini" id="ntLLtxt"></span></div>
+    <label class="mini" style="display:block;margin-top:10px">Tareas (una por línea)<textarea id="ntTa" class="btn" style="width:100%;min-height:70px;text-align:left" placeholder="Pedir dominio vigente al CBR&#10;Volver con la libreta de ahorro"></textarea></label>
+    <label class="mini" style="display:block;margin-top:6px">Notas<textarea id="ntNo" class="btn" style="width:100%;min-height:50px;text-align:left"></textarea></label>
+    <div class="fila" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn prim" id="ntOk">${ic('check')}Guardar</button><button class="btn" id="ntCargar">Guardar y pasar a Cargar postulante</button></div>
+    <div class="mini" style="margin-top:6px">Sin señal se guarda en este equipo y sube sola cuando vuelve la conexión.</div></div>
+    <div class="card"><h3>Anotados en terreno <span class="chip">${L.length}</span></h3>${L.map(x => `<div class="rd-fam" style="grid-template-columns:1fr auto"><div class="nom"><b>${esc(x.nombre || 'Sin nombre')}</b><span class="mini">${esc([x.rut, x.comuna, x.localidad, x.rol && 'rol ' + x.rol, x.san].filter(Boolean).join(' · '))}</span>
+        ${x.lat ? `<a class="mini" href="https://www.google.com/maps?q=${x.lat},${x.lon}" target="_blank" rel="noopener">📍 ${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}</a>` : '<span class="mini muted">sin ubicación</span>'}${(x.tareas || []).length ? `<div class="mini">☐ ${x.tareas.map(esc).join(' · ☐ ')}</div>` : ''}</div>
+        <div class="fila" style="gap:4px;flex-wrap:wrap">${telBotones(x.tel)}<button class="btn chico prim" data-accion="ntPasar" data-id="${x.id}">Pasar a Cargar</button><button class="btn chico" data-accion="ntBanco" data-id="${x.id}" title="Al banco de postulantes">Banco</button><button class="btn chico peligro" data-accion="ntQuitar" data-id="${x.id}">✕</button></div></div>`).join('') || '<div class="muted">Todavía nadie. Lo que anotes aparece aquí para todo el equipo.</div>'}</div></div>`;
+  let ll = null; const pinta = () => { $('#ntLLtxt', el).textContent = ll ? `📍 ${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}` : ''; };
+  $('#ntGps', el).onclick = () => { if (!navigator.geolocation) return toast('Este equipo no tiene GPS'); toast('Buscando tu ubicación…'); navigator.geolocation.getCurrentPosition(pos => { ll = { lat: pos.coords.latitude, lon: pos.coords.longitude }; pinta(); }, e => toast('No pude tomar la ubicación: ' + e.message), { enableHighAccuracy: true, timeout: 20000 }); };
+  $('#ntLL', el).oninput = e => { const c = rdCoords(e.target.value); if (c) { ll = c; pinta(); } };
+  const guardarNT = () => { const nombre = $('#ntN', el).value.trim(); if (!nombre && !$('#ntR', el).value.trim()) { toast('Escribe al menos el nombre o el RUT'); return null; }
+    const x = { id: nuevoId('t'), nombre, rut: $('#ntR', el).value.trim(), rol: $('#ntRol', el).value.trim(), tel: $('#ntT', el).value.trim(), comuna: $('#ntC', el).value.trim(), localidad: $('#ntL', el).value.trim(), san: $('#ntS', el).value, terreno: $('#ntD', el).value,
+      lat: ll ? ll.lat : null, lon: ll ? ll.lon : null, tareas: $('#ntTa', el).value.split('\n').map(s => s.trim()).filter(Boolean), notas: $('#ntNo', el).value.trim(), usuario: ST.usuario || '', fecha: hoy(), _mod: ahoraISO() };
+    rdTerreno().push(x); try { for (const t of x.tareas) tareasLista().push({ id: nuevoId('t'), area: 'Terreno', texto: `${x.nombre || x.rut}: ${t}`, pid: null, quien: '', estado: 'Pendiente', fecha: hoy(), autor: ST.usuario || '', _mod: ahoraISO() }); } catch (e) { }
+    guardar(); toast('Guardado'); return x; };
+  $('#ntOk', el).onclick = () => { if (guardarNT()) ir('nuevoTerreno'); }; $('#ntCargar', el).onclick = () => { const x = guardarNT(); if (x) ACC.ntPasar({ dataset: { id: x.id } }); }; };
+ACC.ntPasar = b => { const x = rdTerreno().find(y => y.id === b.dataset.id); if (!x) return; const partes = (x.nombre || '').split(/\s+/).filter(Boolean); const [rut, dv] = String(x.rut || '').replace(/\./g, '').split('-');
+  const datos = { Estado: 'Postulado', MEI: 'Sí', 'Req. arquitectónico RA (UF)': 0, 'Discapacidad (UF)': 0, 'Enviado al SERVIU': 'No', 'Fecha postulación': hoy(), Nombres: partes.slice(0, Math.max(1, partes.length - 2)).join(' '), 'Apellido paterno': partes.length > 2 ? partes[partes.length - 2] : (partes[1] || ''), 'Apellido materno': partes.length > 2 ? partes[partes.length - 1] : '',
+    'RUT (sin DV)': rut ? +rut.replace(/\D/g, '') || '' : '', DV: dv || '', 'Rol SII': x.rol || '', Teléfono: x.tel || '', Comuna: x.comuna || '', Localidad: x.localidad || '', Latitud: x.lat || '', Longitud: x.lon || '', Observaciones: [x.notas, x.san && 'Agua: ' + x.san, x.terreno && 'Terreno: ' + x.terreno].filter(Boolean).join(' · ') };
+  if (/^RS|pozo/i.test(x.san || '')) datos['Solución sanitaria'] = Object.keys(P.sanitaria || {}).find(k => /pozo|rs/i.test(k)) || ''; else if (/APR/.test(x.san || '')) datos['Solución sanitaria'] = Object.keys(P.sanitaria || {}).find(k => /apr/i.test(k)) || '';
+  if (/usufruct/i.test(x.terreno || '')) datos['Documento terreno'] = 'Usufructo o derecho real de uso'; else if (/dominio/i.test(x.terreno || '')) datos['Documento terreno'] = 'Dominio vigente';
+  for (const k of Object.keys(datos)) if (datos[k] === '') delete datos[k];
+  ST.form = { id: '_nuevo', datos, origen: Object.fromEntries(Object.keys(datos).map(k => [k, 'Terreno'])), docs: [] }; x.pasado = ahoraISO(); x._mod = ahoraISO(); guardar(); ir('cargar'); toast('Datos de terreno puestos: arrastra los documentos para completar'); };
+ACC.ntBanco = b => { const x = rdTerreno().find(y => y.id === b.dataset.id); if (!x) return; banco().push({ id: nuevoId('b'), origen: 'terreno', nombre: x.nombre, rut: x.rut, tel: x.tel, comuna: x.comuna, localidad: x.localidad, notas: [x.notas, ...(x.tareas || [])].filter(Boolean).join(' · '), checks: {}, fecha: hoy(), usuario: ST.usuario, _mod: ahoraISO() }); x.pasado = ahoraISO(); x._mod = ahoraISO(); guardar(); toast('Pasado al banco de postulantes'); ir('nuevoTerreno'); };
+ACC.ntQuitar = b => { const L = rdTerreno(); const i = L.findIndex(y => y.id === b.dataset.id); if (i < 0) return; L[i].pasado = ahoraISO(); L[i]._mod = ahoraISO(); L[i].quitado = true; guardar(); ir('nuevoTerreno'); };
+
+// ---------- AJUSTES: carpetas vinculadas (quedan guardadas para todos, no hay que vincular de nuevo) ----------
+const rdVinc = () => (DB.carpetasVinc = DB.carpetasVinc || {});
+JUNTAR_EXTRA.push((out, rem) => { out.carpetasVinc = juntarMapa(out.carpetasVinc, rem.carpetasVinc); });
+// firmas y agentes son de la empresa (Provincia de Palena), aunque la base esté en otra carpeta
+const rdEmp = () => (typeof BIB_EMPRESA === 'string' ? BIB_EMPRESA.split('/').slice(0, -1).join('/') : PROV_RUTA());
+const rdWebDe = ruta => { const w = nubeCfg().web || ''; const i = w.indexOf('/Documentos%20compartidos/'); return i < 0 || !ruta ? '#' : w.slice(0, i) + '/Documentos%20compartidos/' + ruta.split('/').map(encodeURIComponent).join('/'); };
+function rdCarpetasNecesarias() { const pr = PROV_RUTA(); const L = [
+  ['base', 'Base de datos (BASE_2026 datos.json)', (nubeCfg().ruta || '').split('/').slice(0, -1).join('/')], ['biblio', 'Biblioteca de formatos (1 - BASE DE DATOS)', typeof BIB_RAIZ === 'function' ? BIB_RAIZ() : pr + '/1 - BASE DE DATOS'],
+  ['ejemplos', 'Ejemplos de correspondencia', (typeof BIB_RAIZ === 'function' ? BIB_RAIZ() : pr + '/1 - BASE DE DATOS') + '/EJEMPLOS'], ['firmas', 'Firmas digitales', rdEmp() + '/6 - Firmas digitales'], ['agentes', 'Agentes y skill madre', rdEmp() + '/AGENTES']];
+  for (const e of P.expedientes) { const cm = CARP_COMUNA(e.comuna || expNombre(e.codigo)); if (cm && !L.some(x => x[2] === pr + '/' + cm)) L.push(['com_' + cm, 'Carpetas de postulantes · ' + cm, pr + '/' + cm]); }
+  return L; }
+async function rdRutaDeLink(url) { const enc = 'u!' + btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-'); const r = await gfetch(`/shares/${enc}/driveItem?$select=id,name,parentReference,folder,webUrl`);
+  if (!r.ok) throw new Error('no encontré esa carpeta (' + r.status + ')'); const it = await r.json(); if (!it.folder) throw new Error('el link no es una carpeta'); const pr = it.parentReference || {};
+  const base = decodeURIComponent((pr.path || '').replace(/^\/drives?\/[^/]*\/root:?\/?/, '').replace(/^\/drive\/root:?\/?/, '')); return { ruta: (base ? base + '/' : '') + it.name, web: it.webUrl, driveId: pr.driveId }; }
+VISTAS.carpetasVinc = el => { const V = rdVinc(); const L = rdCarpetasNecesarias(); const otras = Object.entries(V).filter(([k, v]) => v && v.propia);
+  sub('Las carpetas con las que trabaja la página. Se revisan solas; si alguna falta, pega su link de SharePoint y queda guardada para siempre y para todo el equipo.');
+  el.innerHTML = `<div class="card"><h3>${ic('carpetasVinc')} Carpetas que usa la página</h3><table class="rd-t rd-vinc"><thead><tr><th>Carpeta</th><th>Dónde está</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${[...L.map(([k, n, ruta]) => ({ k, n, ruta: (V[k] && V[k].ruta) || ruta, web: V[k] && V[k].web })), ...otras.map(([k, v]) => ({ k, n: v.nombre, ruta: v.ruta, web: v.web, propia: true }))].map(x => `<tr data-vk="${esc(x.k)}"><td><b>${esc(x.n)}</b></td><td class="mini" style="word-break:break-word">${esc(x.ruta || '')}</td><td class="rd-est"><span class="chip">revisando…</span></td>
+      <td><div class="fila" style="gap:4px;flex-wrap:nowrap"><a class="btn chico" target="_blank" rel="noopener" href="${esc(x.web || rdWebDe(x.ruta))}">Abrir</a><button class="btn chico" data-accion="rdVincLink" data-k="${esc(x.k)}" data-n="${esc(x.n)}">Cambiar link</button>${x.propia ? `<button class="btn chico peligro" data-accion="rdVincQuitar" data-k="${esc(x.k)}">✕</button>` : ''}</div></td></tr>`).join('')}</tbody></table>
+    <div class="fila" style="margin-top:10px"><button class="btn chico prim" data-accion="rdVincLink" data-k="" data-n="">＋ Vincular otra carpeta</button></div></div>
+    <div class="card" style="margin-top:14px"><h3>${ic('firmas')} Firmas</h3><div class="hint">Las firmas se traen solas desde <b>6 - Firmas digitales</b>. Para elegir quién firma cada cosa y las profesionales sociales, abre Firmas.</div><button class="btn chico" data-ir="firmas">Abrir Firmas</button></div>`;
+  if (!hayNube()) { $$('.rd-est', el).forEach(t => t.innerHTML = '<span class="chip">entra con tu cuenta para revisar</span>'); return; }
+  $$('tr[data-vk]', el).forEach(async tr => { const ruta = tr.children[1].textContent; try { await spListar(ruta); tr.querySelector('.rd-est').innerHTML = '<span class="chip ok">✓ vinculada</span>'; } catch (e) { tr.querySelector('.rd-est').innerHTML = '<span class="chip mal">no la encuentro: pega su link</span>'; } }); };
+ACC.rdVincLink = b => modal(`<h3>${b.dataset.n ? 'Link de ' + esc(b.dataset.n) : 'Vincular otra carpeta'}</h3>${b.dataset.k ? '' : '<label class="mini">Nombre<input id="vkN" class="btn" style="width:100%;text-align:left" placeholder="Ej. Respuestas a observaciones"></label>'}
+  <label class="mini">Link de la carpeta en SharePoint (cópialo de la barra del navegador)<input id="vkL" class="btn" style="width:100%;text-align:left" placeholder="https://casasdelsur.sharepoint.com/…"></label>
+  <div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="vkOk">Guardar</button></div>`, (m, cerrar) => { $('#vkOk', m).onclick = async () => { const url = $('#vkL', m).value.trim(); if (!/^https:\/\/[^/]+\.sharepoint\.com\//i.test(url)) return toast('Pega el link de SharePoint (https://…sharepoint.com/…)');
+    try { const r = await rdRutaDeLink(url); const k = b.dataset.k || 'p' + Date.now().toString(36); rdVinc()[k] = Object.assign({ ruta: r.ruta, web: r.web, _mod: ahoraISO(), quien: ST.usuario || '' }, b.dataset.k ? {} : { propia: true, nombre: $('#vkN', m).value.trim() || r.ruta.split('/').pop() }); guardar(); cerrar(); ir('carpetasVinc'); toast('Carpeta guardada para todos'); } catch (e) { toast('No se pudo: ' + e.message); } }; });
+ACC.rdVincQuitar = b => { const V = rdVinc(); if (V[b.dataset.k]) { V[b.dataset.k] = { _mod: ahoraISO(), quitada: true }; guardar(); } ir('carpetasVinc'); };
+
+// ---------- DOCUMENTOS: Formularios DOM con sugerencias ✓ / ✎, Eléctrico ----------
+const rdEsElec = t => t && /factib|el[eé]ctric|saesa|edelaysen/i.test(t.nombre);
+VISTAS.formularios = (orig => async el => {
+  // en Formularios DOM no se abre la factibilidad eléctrica (esa vive en Eléctrico)
+  try { if (typeof asegurarFormTipo === 'function') await asegurarFormTipo(); } catch (e) { }
+  if (!ST.rdFmTodos && !ST.rdDesdeElec && ST.rdVistaAnt !== 'formularios') { const sel = formsLista().find(x => x.nombre === ST.formSel); if (!sel || rdEsElec(sel)) { const d0 = formsLista().find(x => !rdEsElec(x)); if (d0) ST.formSel = d0.nombre; } }
+  await orig(el);
+  const lista = $$('.plantilla[data-accion="fmSel"]', el); let ocultos = 0;
+  if (!ST.rdFmTodos) for (const d of lista) { const t = formsLista().find(x => x.nombre === d.dataset.n); if (t && rdEsElec(t) && d.dataset.n !== ST.formSel) { d.style.display = 'none'; ocultos++; } }
+  if (lista.length && (ocultos || ST.rdFmTodos)) lista[lista.length - 1].insertAdjacentHTML('afterend', `<div class="mini" style="margin-top:8px">${ST.rdFmTodos ? '' : `Se muestran solo los formularios de la DOM. `}<a href="#" data-accion="rdFmTodos">${ST.rdFmTodos ? 'Mostrar solo los de la DOM' : `Ver los otros ${ocultos}`}</a> · la factibilidad está en <a href="#" data-ir="factib">Eléctrico</a></div>`);
+  // sugerencias de la base: ✓ verde para aprobar, ✎ rojo para escribir otra cosa
+  $$('#fmPaginas .fm-box.fm-man', el).forEach(bx => { const i = bx.querySelector('input.fm-in'); if (!i || i.value || !i.placeholder) return; i.classList.add('rd-sug');
+    const s = document.createElement('div'); s.className = 'rd-sb'; s.innerHTML = '<button class="si" title="Aprobar la sugerencia">✓</button><button class="ed" title="Escribir otra cosa">✎</button>'; bx.appendChild(s);
+    s.addEventListener('mousedown', e => e.stopPropagation());
+    s.querySelector('.si').onclick = e => { e.stopPropagation(); i.value = i.placeholder; i.dispatchEvent(new Event('change')); s.remove(); i.classList.remove('rd-sug'); };
+    s.querySelector('.ed').onclick = e => { e.stopPropagation(); i.placeholder = ''; i.classList.remove('rd-sug'); s.remove(); i.focus(); }; }); })(VISTAS.formularios);
+if (ACC.faVer) ACC.faVer = (orig => (...a) => { ST.rdDesdeElec = true; return orig(...a); })(ACC.faVer);
+if (ACC.faExport) ACC.faExport = (orig => (...a) => { ST.rdDesdeElec = true; return orig(...a); })(ACC.faExport);
+ACC.rdFmTodos = (b, e) => { if (e) e.preventDefault(); ST.rdFmTodos = !ST.rdFmTodos; ir('formularios'); };
+VISTAS.factib = (orig => async el => { await orig(el); try { const d = LEG.find(x => x.k === 'fe'); const ps = postulados(); const S = ps.map(p => estadoLeg(d, p[d.campo], p));
+  rdBanda(el, [{ v: ps.filter(p => /^FV/i.test(p['N° poste (placa)'] || '') || (!p['N° poste (placa)'] && /^s/i.test(p['Fotovoltaico'] || ''))).length, t: 'fotovoltaico (sin poste)', c: '#d9a400' }, { v: ps.filter(p => p['N° poste (placa)'] && !/^FV/i.test(p['N° poste (placa)'])).length, t: 'con N° de poste', c: '#3b82c4' },
+    { v: S.filter(s => s.e === 'mal').length, t: 'factibilidades vencidas', c: RD_COL.rojo, acc: 'avIrFe' }, { v: S.filter(s => s.e === 'ok').length, t: 'factibilidades en fecha', c: RD_COL.verde }]); } catch (e) { } })(VISTAS.factib);
+ACC.avIrFe = () => { ST.filtros.antecedentes = Object.assign(ST.filtros.antecedentes || {}, { doc: 'fe', solo: true }); ir('antecedentes'); };
+
+// ---------- ECONÓMICO: montos por comuna, buscador y revisión del cuadre por subsidio ----------
+VISTAS.montos = (orig => el => { orig(el); const f = ST.filtros.rdMontos || (ST.filtros.rdMontos = { q: '' }); const ps = postulados(); const M = p => C.montos(p, P) || {};
+  const malos = ps.filter(p => M(p).cuadre && M(p).cuadre !== 'OK');
+  rdBanda(el, [{ v: C.uf(ps.reduce((a, p) => a + (M(p).total || 0), 0) + totalSede()), t: 'UF solicitadas en total', c: '#d9a400' }, { v: ps.filter(p => M(p).cuadre === 'OK').length, t: 'familias que cuadran con RUKAN', c: RD_COL.verde },
+    { v: malos.length, t: 'no cuadran o sin RUKAN', c: RD_COL.rojo, acc: 'rdCuadreLista' }, { v: P.expedientes.length, t: 'expedientes', c: '#3b82c4' }]);
+  const tb = el.querySelector('.tabla-wrap table.t tbody'); if (!tb) return; const card = tb.closest('.card');
+  card.querySelector('h3').insertAdjacentHTML('afterend', `<div class="rd-barra" style="margin-top:8px"><input type="search" id="rdMQ" placeholder="Buscar en el listado: nombre, RUT, localidad…" value="${esc(f.q)}"><span class="mini">Toca la fila de una comuna para abrirla o cerrarla · ⚖️ revisa el cuadre de cada familia</span></div>`);
+  const filas = [...tb.querySelectorAll('tr[data-id]')]; let exAnt = null; const cerr = ST.rdMCerr = ST.rdMCerr || new Set();
+  for (const tr of filas) { const p = porId(tr.dataset.id); if (!p) continue; tr.dataset.exp = p.Expediente || ''; tr.dataset.q = rdFamTxt(p);
+    const td = tr.lastElementChild; td.insertAdjacentHTML('beforeend', ` <button class="btn chico" data-accion="rdCuadre" data-id="${p.id}" title="Ver el cuadre por subsidio">⚖️</button>`);
+    if (tr.dataset.exp !== exAnt) { exAnt = tr.dataset.exp; const n = filas.filter(x => { const q = porId(x.dataset.id); return q && (q.Expediente || '') === exAnt; }).length;
+      tr.insertAdjacentHTML('beforebegin', `<tr class="rd-gx" data-gx="${esc(exAnt)}" style="cursor:pointer;background:${expColor(exAnt)}22"><td colspan="${tr.children.length}" style="border-left:6px solid ${expColor(exAnt)};font-weight:700">${cerr.has(exAnt) ? '▸' : '▾'} ${esc(exAnt)} ${esc(expNombre(exAnt))} <span class="mini" style="font-weight:400">· ${n} familias</span></td></tr>`); } }
+  const aplicar = () => { const q = rdQ(f.q); for (const tr of filas) tr.style.display = (q ? !tr.dataset.q.includes(q) : cerr.has(tr.dataset.exp)) ? 'none' : ''; };
+  tb.querySelectorAll('tr.rd-gx').forEach(g => g.addEventListener('click', e => { e.stopPropagation(); const x = g.dataset.gx; cerr.has(x) ? cerr.delete(x) : cerr.add(x); g.firstElementChild.innerHTML = g.firstElementChild.innerHTML.replace(/^[▸▾]/, cerr.has(x) ? '▸' : '▾'); aplicar(); }));
+  $('#rdMQ', el).oninput = e => { f.q = e.target.value; aplicar(); }; aplicar(); })(VISTAS.montos);
+document.addEventListener('click', e => { const b = e.target.closest('[data-accion="rdCuadre"]'); if (b && b.closest('tr[data-ir]')) { e.stopPropagation(); e.preventDefault(); ACC.rdCuadre(b); } }, true);
+function rdCuadreFam(p) { const m = C.montos(p, P) || {}; const e = C.exp(P, p.Expediente) || {}; const notas = [];
+  if (m.rukan == null) notas.push(['amar', 'Falta escribir el total de la carátula RUKAN (Modificar › Total carátula RUKAN).']);
+  else if (Math.abs(m.rukan - m.total) > 0.5) { const d = C.r2(m.rukan - m.total); notas.push(['rojo', `RUKAN dice ${C.uf(m.rukan)} UF y la base calcula ${C.uf(m.total)} UF: diferencia ${d > 0 ? '+' : ''}${C.uf(d)} UF.`]);
+    for (const [v, t] of [[m.mt, 'mejoramiento de terreno'], [m.san, 'solución sanitaria'], [m.fv, 'fotovoltaico'], [m.disc, 'discapacidad'], [m.ahMin, 'ahorro'], [m.mei, 'MEI']]) if (v && Math.abs(Math.abs(d) - v) < 0.6) notas.push(['azul', `La diferencia es igual a ${t} (${C.uf(v)} UF): revisa si en RUKAN quedó marcado igual.`]);
+    if (e.factor && m.factor && Math.abs(m.factor - e.factor) > 0.01) notas.push(['azul', `El factor usado (${C.n(m.factor, 1)}) no es el del expediente (${C.n(e.factor, 1)}).`]); }
+  else notas.push(['verde', 'Cuadra con RUKAN.']);
+  if (/Sí/i.test(p.Fotovoltaico || '') && !m.fv) notas.push(['azul', 'Dice fotovoltaico pero no suma las 120 UF.']);
+  return { m, e, notas }; }
+ACC.rdCuadre = b => { const p = porId(b.dataset.id); if (!p) return; const { m, notas } = rdCuadreFam(p); const z = v => v ? C.uf(v) : '–';
+  modal(`<h3>⚖️ Cuadre por subsidio · ${esc(C.nombre(p))}</h3><div class="hint">${chipExp(p.Expediente)} · ${esc(p['Tipología'] || '')}${m.rc ? ' + recinto complementario' : ''} · zona ${esc(m.zona || '')} · factor ${C.n(m.factor, 1)}</div>
+    <table class="rd-t"><thead><tr><th>Concepto</th><th class="n">CSR</th><th class="n">MEI</th><th class="n">Total</th></tr></thead><tbody>
+      <tr><td>Subsidio base con factor</td><td class="n">${z(m.baseCF)}</td><td class="n">${z((m.mei || 0) - 3 > 0 ? (m.mei || 0) - 3 : m.mei)}</td><td class="n"><b>${z((m.baseCF || 0) + Math.max(0, (m.mei || 0) - 3))}</b></td></tr>
+      <tr><td>Complementarios (terreno ${z(m.mt)} · sanitaria ${z(m.san)} · FV ${z(m.fv)} · discapacidad ${z(m.disc)})</td><td class="n">${z((m.mt || 0) + (m.san || 0) + (m.fv || 0) + (m.disc || 0))}</td><td class="n">–</td><td class="n">${z((m.mt || 0) + (m.san || 0) + (m.fv || 0) + (m.disc || 0))}</td></tr>
+      <tr><td>Ahorro del postulante</td><td class="n">${z(m.ahMin)}</td><td class="n">–</td><td class="n">${z(m.ahMin)}</td></tr>
+      <tr><td>Ahorro exento (aporte MINVU)</td><td class="n">–</td><td class="n">${m.mei ? '3' : '–'}</td><td class="n">${m.mei ? '3' : '–'}</td></tr>
+      <tr><td><b>Total base</b></td><td class="n"><b>${z(m.csr)}</b></td><td class="n"><b>${z(m.mei)}</b></td><td class="n"><b>${z(m.total)}</b></td></tr>
+      <tr><td><b>Carátula RUKAN</b></td><td></td><td></td><td class="n"><b>${m.rukan == null ? 's/n' : C.uf(m.rukan)}</b></td></tr></tbody></table>
+    <div style="margin-top:10px">${notas.map(([c, t]) => `<div class="rd-pill" style="display:flex;border-radius:10px;padding:8px 12px;margin-bottom:6px;background:${RD_COL[c]}1f"><i style="background:${RD_COL[c]}"></i>${esc(t)}</div>`).join('')}</div>
+    <div class="pie"><button class="btn" data-ir="modificar" data-id="${p.id}" data-cerrar>Corregir en Modificar</button><button class="btn prim" data-cerrar>Listo</button></div>`); };
+ACC.rdCuadreLista = () => { const L = postulados().map(p => ({ p, r: rdCuadreFam(p) })).filter(x => x.r.notas.some(n => n[0] !== 'verde')).sort((a, b) => rdOrden(a.p, b.p));
+  modal(`<h3>Familias que no cuadran o sin RUKAN <span class="chip mal">${L.length}</span></h3><div class="tabla-wrap" style="max-height:60vh"><table class="rd-t"><tbody>${L.map(x => `<tr><td><b>${esc(C.nombre(x.p))}</b><div class="mini">${chipExp(x.p.Expediente)}</div></td><td class="mini">${x.r.notas.filter(n => n[0] !== 'verde').map(n => esc(n[1])).join('<br>')}</td><td><button class="btn chico" data-accion="rdCuadre" data-id="${x.p.id}">⚖️</button></td></tr>`).join('') || '<tr><td>Todas cuadran.</td></tr>'}</tbody></table></div><div class="pie"><button class="btn prim" data-cerrar>Cerrar</button></div>`); };
+VISTAS.economico = (orig => async el => { await orig(el); try { const ps = postulados(); const M = p => C.montos(p, P) || {};
+  rdBanda(el, [{ v: C.uf(ps.reduce((a, p) => a + (M(p).csr || 0), 0)), t: 'UF CSR (vivienda)', c: '#d9a400' }, { v: C.uf(ps.reduce((a, p) => a + (M(p).mei || 0), 0)), t: 'UF MEI (entorno)', c: '#7fb069' }, { v: ps.length, t: 'familias', c: '#3b82c4' }]); } catch (e) { } })(VISTAS.economico);
+
+// ---------- CORRESPONDENCIA: listado de formatos del departamento (4 columnas), clip, ejemplos, biblioteca adentro y vista previa ----------
+const rdGuia = () => (DB.correoGuia = DB.correoGuia || {});
+JUNTAR_EXTRA.push((out, rem) => { out.correoGuia = juntarMapa(out.correoGuia, rem.correoGuia); });
+const rdCodDoc = s => { const m = String(s).match(/^\s*(\d+(?:[.,]\d+)*)/); return m ? m[1].replace(',', '.') : ''; };
+const RD_GEN = new Set(['check', 'list', 'generico', 'docx', 'eett', 'pagina', 'segun', 'caso', 'rural', 'urbano', 'formato', 'para', 'con', 'del', 'los', 'las']);
+const rdPal = s => rdQ(s).split(' ').filter(w => w.length >= 3 && !RD_GEN.has(w));
+const rdCodTpl = n => { const m = String(n).match(/^\s*(\d+(?:[.,]\d+)*)/); return m ? m[1].replace(',', '.') : ''; };
+function rdPlantillaDe(k, lbl, origen) { const g = rdGuia()[k + '|' + lbl] || {}; const T = DB.plantillas || [];
+  if (g.fmt) { const t = T.find(x => x.nombre === g.fmt); if (t) return t; }
+  const t0 = T.find(t => t.check === lbl); if (t0) return t0;
+  const o = String(origen || ''); if (!/^p[aá]gina/i.test(o)) return null;
+  const txt = o.replace(/^p[aá]gina:\s*/i, ''); const cods = (txt.match(/\b\d+(?:\.\d+)*\b/g) || []); const pal = new Set([...rdPal(txt), ...rdPal(lbl.replace(/^\s*[\d.,]+\s*/, ''))]);
+  const cand = T.filter(t => !t.depto || t.depto === k);
+  // 1) el código del formato aparece en la línea del check list (3.3, 4.3, 3.12.2…) y comparte alguna palabra (o el código tiene punto)
+  let t = cand.find(t => { const c = rdCodTpl(t.nombre); if (!c || !cods.includes(c)) return false; const w = rdPal(t.nombre.replace(/^\s*[\d.,]+\s*[-.]?\s*/, '').replace(/\.docx$/i, '')); return c.includes('.') || w.some(x => pal.has(x)); });
+  // 2) sin código: el nombre del formato está escrito en la línea (PHR N°1, PHR N°2…)
+  if (!t) t = cand.find(t => { const base = rdQ(t.nombre.replace(/\.docx$/i, '').replace(/gen[eé]rico/i, '')).trim(); return base.length >= 5 && rdQ(txt).includes(base); });
+  return t || null; }
+async function rdBibLista(k) { ST.rdBib = ST.rdBib || {}; if (ST.rdBib[k]) return ST.rdBib[k]; const out = []; const raiz = BIB_RAIZ() + '/' + BIB_DEPTO[k];
+  const rec = async (ruta, prof) => { let L; try { L = await spListar(ruta); } catch (e) { return; } for (const x of L) { const r = ruta + '/' + x.name; if (x.folder) { if (prof < 3 && !/respaldo|antigu/i.test(x.name)) await rec(r, prof + 1); } else if (/\.(docx|pdf|doc|xlsx|rtf)$/i.test(x.name) && !/^~\$/.test(x.name)) out.push({ nombre: x.name, ruta: r, web: x.webUrl }); } };
+  await rec(raiz, 0); return (ST.rdBib[k] = out); }
+VISTAS.correo = (orig => async el => { const gen = (ST.rdCorreoGen = (ST.rdCorreoGen || 0) + 1); el.style.visibility = 'hidden'; // no mostrar el armado a medias (antes se veía el formato antiguo y luego saltaba)
+  try { await orig(el); } finally { if (gen === ST.rdCorreoGen) setTimeout(() => { el.style.visibility = ''; }, 0); } if (gen !== ST.rdCorreoGen) return; try {
+  $$('#rdFmt', el).forEach(x => x.remove());
+  // lo que cambia por persona ahora se ve en amarillo
+  el.querySelectorAll('.hint, .mini, h3').forEach(n => { if (/rosado/.test(n.innerHTML) && !n.querySelector('input,select,button')) n.innerHTML = n.innerHTML.replace(/rosado/g, 'amarillo'); });
+  const k = ST.deptoCorreo; const cab = el.querySelector('[title^="Cada departamento"]'); const ancla = (cab && cab.closest('.card')) || el.firstElementChild; if (!ancla) return;
+  const chk = (typeof BIB_CHECK !== 'undefined' && k && BIB_CHECK[k]) || null;
+  const caja = document.createElement('div'); caja.className = 'card'; caja.style.margin = '0 0 16px'; caja.id = 'rdFmt';
+  if (!chk) { caja.innerHTML = `<h3>📋 Formatos por departamento</h3><div class="hint">Elige tu departamento arriba y aquí sale la lista de lo que pide su check list: en verde y negrita lo que ya tiene formato cargado, en tenue lo que falta (con un clip para adjuntarlo), con un ejemplo y las instrucciones al lado.</div><div class="fila" style="gap:6px;flex-wrap:wrap">${Object.keys(BIB_CHECK || {}).map(d => `<button class="btn chico" data-accion="rdDepto" data-d="${d}">${esc(deptoNom(d))}</button>`).join('')}</div>`; }
+  else { const G = rdGuia(); const filas = chk.map(([lbl, origen]) => { const t = rdPlantillaDe(k, lbl, origen); const g = G[k + '|' + lbl] || {}; return { lbl, origen, t, g }; }); const n = filas.filter(x => x.t).length; const nPag = filas.filter(x => x.t || /^p[aá]gina/i.test(x.origen)).length;
+    caja.innerHTML = `<h3>📋 Formatos de ${esc(deptoNom(k))} <span class="chip ${n >= nPag ? 'ok' : ''}">${n} de ${nPag} con formato</span><span class="esp"></span><button class="btn chico" data-accion="rdFmtToggle">${ST.rdFmtCerrado ? 'Mostrar' : 'Ocultar'}</button></h3>
+      <div ${ST.rdFmtCerrado ? 'hidden' : ''}><div class="rd-barra"><input type="search" id="rdBibQ" placeholder="Buscar en la biblioteca de ${esc(deptoNom(k))} (Enter)…"><button class="btn chico" data-ir="biblio">Biblioteca completa</button></div><div id="rdBibRes"></div>
+      <div class="tabla-wrap"><table class="rd-t"><thead><tr><th>Documento</th><th>Formato (original vacío)</th><th>Ejemplo</th><th>Instrucciones</th></tr></thead><tbody>
+      ${filas.map((x, i) => `<tr class="${x.t ? 'tiene' : 'tenue'}"><td><b>${esc(x.lbl)}</b><div class="mini">${esc(x.origen)}</div></td>
+        <td>${x.t ? `<a href="#" data-accion="rdUsarTpl" data-n="${esc(x.t.nombre)}" title="Usar esta plantilla">${esc(x.t.nombre)}</a>` : `<label class="rd-clip">📎 Adjuntar formato<input type="file" accept=".docx" hidden data-rdfmt="${i}"></label>`}</td>
+        <td>${x.g.ej ? `<a href="${esc(x.g.ej.web || '#')}" target="_blank" rel="noopener">👁 ${esc(x.g.ej.nombre)}</a> <a href="#" class="mini" data-rdejq="${i}" title="Quitar ejemplo">✕</a>` : `<label class="rd-clip">📎 Adjuntar ejemplo<input type="file" hidden data-rdej="${i}"></label>`}</td>
+        <td><div class="mini" style="white-space:pre-wrap">${esc(x.g.instr || '')}</div><button class="btn chico" data-rdin="${i}">✎ ${x.g.instr ? 'Editar' : 'Escribir'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    const guardaG = (i, cambio) => { const key = k + '|' + filas[i].lbl; G[key] = Object.assign({}, G[key] || {}, cambio, { _mod: ahoraISO(), quien: ST.usuario || '' }); guardar(); ir('correo'); };
+    $$('[data-rdfmt]', caja).forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const i = +inp.dataset.rdfmt; await guardarPlantilla(f.name, f, true); const t = (DB.plantillas || []).find(x => x.nombre === f.name); if (t) { t.depto = k; t.check = filas[i].lbl; }
+      if (hayNube()) { try { await spSubir(`${BIB_RAIZ()}/${BIB_DEPTO[k]}/${f.name}`, f); } catch (e) { console.warn(e); } } guardaG(i, { fmt: f.name }); toast('Formato adjuntado: ya está en la lista de plantillas'); });
+    $$('[data-rdej]', caja).forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const i = +inp.dataset.rdej; if (!hayNube()) return toast('Entra con la cuenta de la empresa para subir el ejemplo');
+      try { const r = await conEspera('Subiendo el ejemplo…', () => spSubir(`${BIB_RAIZ()}/EJEMPLOS/${BIB_DEPTO[k]}/${f.name}`, f)); if (r) guardaG(i, { ej: { nombre: f.name, web: r.webUrl, ruta: `${BIB_RAIZ()}/EJEMPLOS/${BIB_DEPTO[k]}/${f.name}` } }); } catch (e) { toast('No se pudo subir: ' + e.message); } });
+    $$('[data-rdejq]', caja).forEach(a => a.onclick = e => { e.preventDefault(); guardaG(+a.dataset.rdejq, { ej: null }); });
+    $$('[data-rdin]', caja).forEach(bt => bt.onclick = () => { const i = +bt.dataset.rdin; modal(`<h3>Instrucciones · ${esc(filas[i].lbl)}</h3><div class="hint">Cómo se llena, de dónde sale cada dato, qué revisar. Las ve todo el equipo.</div><textarea id="inT" class="btn" style="width:100%;min-height:160px;text-align:left">${esc(filas[i].g.instr || '')}</textarea><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="inOk">Guardar</button></div>`, (m, c) => { $('#inOk', m).onclick = () => { c(); guardaG(i, { instr: $('#inT', m).value.trim() }); }; }); });
+    const bq = $('#rdBibQ', caja); if (bq) bq.onkeydown = async e => { if (e.key !== 'Enter') return; e.preventDefault(); const q = rdQ(bq.value); const R = $('#rdBibRes', caja); if (!hayNube()) return toast('Entra con la cuenta de la empresa para buscar en la biblioteca'); R.innerHTML = '<div class="mini">Buscando…</div>';
+      const L = (await rdBibLista(k)).filter(x => !q || q.split(' ').every(w => rdQ(x.nombre).includes(w))).slice(0, 12);
+      R.innerHTML = L.length ? `<div class="rd-info">${L.map((x, j) => `<div class="fila" style="gap:6px;flex-wrap:wrap;margin-bottom:4px"><b class="mini" style="flex:1 1 200px;min-width:0">${esc(x.nombre)}</b><a class="btn chico" href="${esc(x.web)}" target="_blank" rel="noopener">👁 Ver</a><select class="btn chico" data-bibd="${j}"><option value="">Vincular a…</option>${filas.map((f2, i) => `<option value="${i}">${esc(f2.lbl.slice(0, 50))}</option>`).join('')}</select><select class="btn chico" data-bibt="${j}"><option value="ej">como ejemplo</option>${/\.docx$/i.test(x.nombre) ? '<option value="fmt">como formato</option>' : ''}</select><button class="btn chico prim" data-bibok="${j}">Vincular</button></div>`).join('')}</div>` : '<div class="mini">No encontré nada con esas palabras.</div>';
+      $$('[data-bibok]', R).forEach(bt => bt.onclick = async () => { const j = +bt.dataset.bibok; const x = L[j]; const i = $(`[data-bibd="${j}"]`, R).value; const tipo = $(`[data-bibt="${j}"]`, R).value; if (i === '') return toast('Elige a qué documento lo vinculas');
+        if (tipo === 'fmt') { const buf = await conEspera('Bajando el formato…', () => spBajar(x.ruta)); if (!buf) return; await guardarPlantilla(x.nombre, new Blob([buf]), true); const t = (DB.plantillas || []).find(y => y.nombre === x.nombre); if (t) { t.depto = k; t.check = filas[+i].lbl; t.ruta = x.ruta; t.biblioteca = true; } guardaG(+i, { fmt: x.nombre }); }
+        else guardaG(+i, { ej: { nombre: x.nombre, web: x.web, ruta: x.ruta } }); toast('Vinculado'); }); }; }
+  // la tarjeta va arriba y a lo ancho (antes quedaba debajo de la lista larga de plantillas)
+  let top = ancla; while (top.parentElement && top.parentElement !== el) top = top.parentElement; caja.style.gridColumn = '1 / -1'; if (top.parentElement === el && top !== ancla) top.insertAdjacentElement('beforebegin', caja); else ancla.insertAdjacentElement('afterend', caja);
+  const h3c = caja.querySelector('h3'); if (chk && h3c && typeof DEPTOS !== 'undefined') h3c.insertAdjacentHTML('afterend', `<div class="fila" style="gap:6px;flex-wrap:wrap;margin:0 0 10px">${DEPTOS.map(([d, t]) => `<button class="btn chico ${k === d ? 'prim' : ''}" data-accion="rdDepto" data-d="${d}">${esc(t)}</button>`).join('')}</div>`);
+  const l1 = el.querySelector('.plantilla'); if (l1 && l1.parentNode) { l1.parentNode.style.maxHeight = '62vh'; l1.parentNode.style.overflowY = 'auto'; }
+  // vista previa: pasar de una familia marcada a otra antes de exportar, y que la hoja quepa sin moverse las firmas
+  const pv = $('#prev'); if (pv && !$('.rd-prevnav', el)) { const sel = selCorreo(); if (sel.length > 1) pv.insertAdjacentHTML('beforebegin', `<div class="rd-prevnav"><button class="btn chico" data-accion="rdPrev" data-d="-1">◀ Anterior</button><span class="mini">Revisa cada familia marcada antes de exportar (${sel.length})</span><button class="btn chico" data-accion="rdPrev" data-d="1">Siguiente ▶</button></div>`); }
+} catch (e) { console.warn('rediseño correspondencia', e); } finally { el.style.visibility = ''; } })(VISTAS.correo);
+ACC.rdDepto = b => { ST.deptoCorreo = b.dataset.d; try { localStorage.setItem('deptoCorreo', b.dataset.d); } catch (e) { } ir('correo'); };
+ACC.rdFmtToggle = () => { ST.rdFmtCerrado = !ST.rdFmtCerrado; ir('correo'); };
+ACC.rdUsarTpl = (b, e) => { if (e) e.preventDefault(); ST.plantillaSel = b.dataset.n; ir('correo'); };
+ACC.rdPrev = b => { const L = selCorreo(); if (!L.length) return; let i = L.findIndex(p => p.id === ST.correoVer); i = (i + (+b.dataset.d) + L.length) % L.length; previaCorreo(L[i].id); };
+previaCorreo = (orig => async pid => { const pr = orig(pid); try { const pv0 = $('#prev'); const hh = pv0 && pv0.previousElementSibling; if (hh) hh.innerHTML = hh.innerHTML.replace(/rosado/g, 'amarillo'); } catch (e) { } await pr; try { const pv = $('#prev'); if (!pv) return; const h3 = pv.previousElementSibling && pv.previousElementSibling.classList.contains('rd-prevnav') ? pv.previousElementSibling.previousElementSibling : pv.previousElementSibling;
+  if (h3) h3.innerHTML = h3.innerHTML.replace(/rosado/g, 'amarillo');
+  const w = pv.querySelector('.docx-wrapper'); const s = w && w.querySelector('section'); if (w && s) { w.style.zoom = ''; const r = (pv.clientWidth - 28) / s.offsetWidth; if (r < 1 && r > 0.2) w.style.zoom = r.toFixed(3); } } catch (e) { } })(previaCorreo);
+
+// ---------- bases: crear (ya estaba), cambiar nombre y quitar de la lista, siempre con respaldo ----------
+async function rdRespaldoBases(L) { const r = RUTA_BASES.ruta.replace(/[^/]+$/, '') + '_respaldos/bases ' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
+  const x = await gfetch(`/drives/${RUTA_BASES.driveId}/root:/${r.split('/').map(encodeURIComponent).join('/')}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bases: L, _respaldo: new Date().toISOString() }, null, 1) }); if (!x.ok) throw new Error('no pude guardar el respaldo (' + x.status + ')'); }
+async function rdRespaldoDatos(b) { const enc = s => s.split('/').map(encodeURIComponent).join('/'); const r = await gfetch(`/drives/${b.driveId}/root:/${enc(b.ruta)}:/content`); if (r.status === 404) return; if (!r.ok) throw new Error('no pude leer la base (' + r.status + ')');
+  const txt = await r.text(); const dir = b.ruta.replace(/[^/]+$/, '') + '_RESPALDOS/'; const nom = 'BASE_2026 datos (antes de quitarla ' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ').json';
+  const w = await gfetch(`/drives/${b.driveId}/root:/${enc(dir + nom)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: txt }); if (!w.ok) throw new Error('no pude respaldar la base (' + w.status + ')'); }
+pintarBasesExtra = (orig => async d => { await orig(d); const ops = $('.pt-ops', d); if (!ops) return; const L = await leerBases();
+  $$('[data-base]', ops).forEach(b => { const x = L.find(y => y.id === b.dataset.base); if (!x) return; const w = document.createElement('div'); w.style.cssText = 'display:flex;gap:4px;justify-content:flex-end;margin:-4px 0 6px';
+    w.innerHTML = `<button class="btn chico" data-rdbn="${esc(x.id)}" title="Cambiar el nombre">✎ Nombre</button><button class="btn chico peligro" data-rdbq="${esc(x.id)}" title="Quitar de la lista (se guarda un respaldo)">🗑 Quitar</button>`; b.after(w); });
+  $$('[data-rdbn]', ops).forEach(bt => bt.onclick = async () => { const L2 = await leerBases(); const x = L2.find(y => y.id === bt.dataset.rdbn); if (!x) return; const n = prompt('Nuevo nombre de la base', x.nombre); if (!n || !n.trim() || n.trim() === x.nombre) return;
+    try { await rdRespaldoBases(L2); x.nombre = n.trim(); x.renombrada = new Date().toISOString(); await guardarBases(L2); toast('Nombre cambiado (quedó un respaldo de la lista)'); puerta('elegir'); } catch (e) { toast('No se pudo: ' + e.message); } });
+  $$('[data-rdbq]', ops).forEach(bt => bt.onclick = async () => { const L2 = await leerBases(); const x = L2.find(y => y.id === bt.dataset.rdbq); if (!x) return; const n = prompt(`Para quitar "${x.nombre}" escribe su nombre. Se guarda un respaldo de sus datos en su carpeta (_RESPALDOS) y el archivo no se borra.`); if (!n || n.trim() !== x.nombre) return toast('No se quitó');
+    try { await rdRespaldoDatos(x); await rdRespaldoBases(L2); await guardarBases(L2.filter(y => y.id !== x.id)); toast('Base quitada de la lista: sus datos quedaron respaldados'); puerta('elegir'); } catch (e) { toast('No se pudo: ' + e.message); } }); })(pintarBasesExtra);
+
+// ---------- celular: sin vueltas infinitas al iniciar sesión ----------
+const RD_LOOP = 'rdIntentosLogin';
+const rdIntentos = () => { try { return JSON.parse(localStorage.getItem(RD_LOOP) || '[]').filter(t => Date.now() - t < 180000); } catch (e) { return []; } };
+const rdMarcaIntento = () => { const a = rdIntentos(); a.push(Date.now()); localStorage.setItem(RD_LOOP, JSON.stringify(a)); return a.length; };
+// MSAL deja a veces una "interacción en curso" pegada (un redirect que no terminó): se limpia solo ese estado, nunca los tokens
+function rdLimpiarInteraccion() { let n = 0; for (const st of [localStorage, sessionStorage]) { try { for (const k of Object.keys(st)) if (/^msal\./i.test(k) && /interaction[._]status|\.request\.(params|state|origin|correlationId)|\.urlHash/i.test(k)) { st.removeItem(k); n++; } } catch (e) { } }
+  try { document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(k => /^msal\..*(interaction|request)/i.test(k)).forEach(k => { document.cookie = k + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'; n++; }); } catch (e) { } return n; }
+let rdVentanaAbierta = false;
+async function rdEntrarVentana(reintento) { if (rdVentanaAbierta) return; rdVentanaAbierta = true;
+  try { await nubeMsal(); // termina primero cualquier redirect pendiente (handleRedirectPromise)
+    if (CUENTA) { try { await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA }); localStorage.removeItem(RD_LOOP); toast('Ya estás conectado a SharePoint como ' + (CUENTA.username || 'tu cuenta')); if (typeof hayNube === 'function' && !hayNube()) { window.SALIDA_OK = true; location.reload(); } return; } catch (e) { } }
+    const r = await PCA.loginPopup({ scopes: SCOPES, prompt: 'select_account' }); if (r && r.account) { CUENTA = r.account; PCA.setActiveAccount(CUENTA); localStorage.removeItem(RD_LOOP); window.SALIDA_OK = true; location.reload(); } }
+  catch (e) { const txt = ((e && e.errorCode) || '') + ' ' + ((e && (e.errorMessage || e.message)) || '');
+    if (!reintento && /interaction_in_progress|Interaction is currently in progress/i.test(txt)) { rdLimpiarInteraccion(); rdVentanaAbierta = false; return rdEntrarVentana(true); }
+    if (/user_cancelled|popup_window_error|empty_window_error/i.test(txt)) toast('Se cerró la ventana de Microsoft o el navegador la bloqueó. Permite ventanas emergentes para esta página y prueba otra vez.');
+    else toast('No se pudo entrar en ventana. Cierra otras pestañas de la base, recarga la página y prueba otra vez.'); console.warn('entrar en ventana', e); }
+  finally { rdVentanaAbierta = false; } }
+nubeEntrar = (orig => async () => { if (rdIntentos().length >= 2) return rdEntrarVentana(); rdMarcaIntento(); return orig(); })(nubeEntrar);
+nubeToken = async () => { await nubeMsal(); if (!CUENTA) throw Object.assign(new Error('falta entrar con tu cuenta'), { name: 'NotAllowedError' });
+  try { const t = (await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA })).accessToken; if (rdIntentos().length) localStorage.removeItem(RD_LOOP); return t; }
+  catch (e) { if (e instanceof msal.InteractionRequiredAuthError) { if (rdIntentos().length >= 2) throw Object.assign(new Error('la sesión venció: toca “Entrar en una ventana”'), { name: 'NotAllowedError' }); rdMarcaIntento(); await PCA.acquireTokenRedirect({ scopes: SCOPES, account: CUENTA }); } throw e; } };
+puerta = (orig => (tipo, msg) => { orig(tipo, msg); if (tipo !== 'login' && tipo !== 'error') return; const d = $('#puerta'); const c = d && $('.pt-caja', d); if (!c || $('#ptVentana', c)) return;
+  c.insertAdjacentHTML('beforeend', `<button class="btn" id="ptVentana" style="margin-top:8px">Entrar en una ventana</button><p class="mini">Si en el celular vuelve una y otra vez a esta pantalla, usa “Entrar en una ventana”${rdIntentos().length >= 2 ? ' (ya lo intentó varias veces seguidas)' : ''}.</p>`);
+  $('#ptVentana', c).onclick = rdEntrarVentana; })(puerta);
+if (typeof bannerNube === 'function') bannerNube = (orig => (html, btn) => { orig(html, btn); try { const b = document.getElementById('bannerComp'); if (b && !b.querySelector('#bnVentana')) b.insertAdjacentHTML('beforeend', ' <button class="btn chico" id="bnVentana">Entrar en una ventana</button>'); const v = document.getElementById('bnVentana'); if (v) v.onclick = rdEntrarVentana; } catch (e) { } })(bannerNube);
+
+// ---------- Inicio: accesos a las áreas nuevas ----------
+VISTAS.inicio = (orig => el => { orig(el); try { if (!postulados().length) return; const S = postulados().flatMap(p => RD_DOCS().map(d => rdEstado(p, d)));
+  el.insertAdjacentHTML('afterbegin', `<div class="rd-banda">${[['antecedentes', S.filter(x => x.c === 'rojo').length, 'documentos en rojo en Antecedentes', RD_COL.rojo], ['antecedentes', S.filter(x => x.c === 'azul').length, 'correcciones pendientes', RD_COL.azul], ['legal', postulados().filter(p => !(rdDB().abog[p.id] || {}).e).length, 'familias sin revisión del abogado', '#8e6bd6'], ['montos', postulados().filter(p => (C.montos(p, P) || {}).cuadre !== 'OK').length, 'montos por cuadrar con RUKAN', '#d9a400']].map(([v, n, t, c]) => `<div class="rd-k click" style="--kc:${c}" data-ir="${v}"><b>${n}</b><span>${t}</span></div>`).join('')}</div>`); } catch (e) { } })(VISTAS.inicio);
+// la vista de Gráficos sigue existiendo (se abre desde el botón 📊 de cada área)
+if (VISTAS.graficos) VISTAS.graficos = (orig => el => { orig(el); el.insertAdjacentHTML('afterbegin', '<div class="fila" style="margin-bottom:10px"><button class="btn chico" onclick="history.length>1?history.back():null" data-ir="inicio">← Volver</button></div>'); })(VISTAS.graficos);
+
+// ---------- arreglos 23-12 noche: notas de uso una sola vez y campos que faltaban al combinar ----------
+if (typeof notaVista === 'function') notaVista = (orig => (el, v) => { if (!el) return; const ya = el.querySelectorAll(`.nota-uso [data-v="${v}"]`); if (ya.length) { [...ya].slice(1).forEach(b => b.closest('.nota-uso').remove()); return; } orig(el, v); })(notaVista);
+const rdLimpiarNotas = () => { try { const vistos = new Set(); document.querySelectorAll('.nota-uso [data-accion="notaCerrar"]').forEach(b => { const k = b.dataset.v; if (vistos.has(k)) b.closest('.nota-uso').remove(); else vistos.add(k); }); } catch (e) { } };
+ir = (orig => (v, sel) => { orig(v, sel); setTimeout(rdLimpiarNotas, 50); setTimeout(rdLimpiarNotas, 1500); })(ir);
+if (C && typeof C.combinar === 'function') C.combinar = (orig => (p, P2) => { const r = orig(p, P2); try { for (const k of ['Prioridad', 'Llamado', 'Contacto', 'Responsable', 'Ocupación', 'Nivel educacional', 'Pueblo indígena', 'Nombre pueblo', 'Email', 'Observaciones']) if (!(k in r)) r[k] = p[k] == null ? '' : p[k]; } catch (e) { } return r; })(C.combinar);
+// la lista del buscador de Inicio quedaba tapada por las tarjetas de abajo
+try { const st = document.createElement('style'); st.textContent = `.card:has(#busInicio){overflow:visible!important;position:relative;z-index:40}#busInicio{position:relative;z-index:40}`; document.head.appendChild(st); } catch (e) { }
+// gráficos: solo números enteros en los ejes (evita "$1 $1 $0" y "0,5 carpetas")
+try {
+  const chOrig = window.chart;
+  if (typeof chOrig === 'function') window.chart = function (canvas, cfg) {
+    try { if (window.Chart && Chart.defaults.scales && Chart.defaults.scales.linear) Chart.defaults.scales.linear.ticks.precision = 0; } catch (e) { }
+    return chOrig.apply(this, arguments);
+  };
+  try { chart = window.chart; } catch (e) { }
+} catch (e) { }
+// Casita más chica para que no tape botones (Excel, encabezados de tabla)
+try { const st2 = document.createElement('style'); st2.textContent = `#casita{width:64px!important;height:80px!important;opacity:.92}@media(max-width:760px){#casita{width:50px!important;height:62px!important}}`; document.head.appendChild(st2); } catch (e) { }
+// cualquier buscador: su lista va por encima de mapas, tarjetas y tablas
+try { const st3 = document.createElement('style'); st3.textContent = `.buscador:focus-within{position:relative;z-index:1200}.buscador .sug{z-index:1200}.card:has(.buscador:focus-within),.fila:has(.buscador:focus-within){overflow:visible!important;position:relative;z-index:1200}`; document.head.appendChild(st3); } catch (e) { }
+// listas desplegables sin dos opciones en blanco seguidas
+const rdBlancosDobles = () => { try { document.querySelectorAll('.main select').forEach(s => { const bl = [...s.options].filter(o => o.value === '' && !o.textContent.trim()); if (bl.length > 1) { const keep = bl.find(o => o.selected) || bl[0]; bl.forEach(o => { if (o !== keep) o.remove(); }); } }); } catch (e) { } };
+ir = (orig => (v, sel) => { orig(v, sel); setTimeout(rdBlancosDobles, 80); setTimeout(rdBlancosDobles, 1600); })(ir);
+// Firmas: la tabla de firmas de la oficina no se sale del recuadro
+try { const st4 = document.createElement('style'); st4.textContent = `.main table select{max-width:230px;text-overflow:ellipsis}`; document.head.appendChild(st4); } catch (e) { }
+// Control: "Antecedentes por revisar o vencidos" cuenta con el mismo semáforo de Antecedentes y los textos no se cortan
+if (VISTAS.control) VISTAS.control = (orig => async el => { await orig(el); try {
+  el.querySelectorAll('td').forEach(td => { td.style.whiteSpace = 'normal'; });
+  const S = postulados().map(p => RD_DOCS().map(d => rdEstado(p, d)));
+  const n = S.filter(L => L.some(x => x.c === 'rojo' || x.c === 'azul')).length;
+  const fila = [...el.querySelectorAll('tr')].find(tr => /Antecedentes por revisar o vencidos/.test(tr.textContent));
+  if (fila) { const b = fila.querySelector('td span, td b, td'); const cel = fila.cells[0]; const chip = cel && (cel.querySelector('span') || cel);
+    if (chip) chip.textContent = n; if (n && cel) { cel.querySelectorAll('span').forEach(s => { s.style.background = '#fde3e1'; s.style.color = '#b3261e'; }); fila.style.cursor = 'pointer'; fila.onclick = () => ir('antecedentes'); }
+    const txt = fila.cells[1] && fila.cells[1].querySelector('span, small, .mini'); if (txt) txt.textContent = 'Familias con documentos en rojo (falta o vencido) o en azul (corrección). Toca para ir a Antecedentes.'; }
+} catch (e) { } })(VISTAS.control);
+// Datos y ajustes: el avalúo vence por semestre (no por días), como lo calcula el semáforo
+if (VISTAS.ajustes) VISTAS.ajustes = (orig => async el => { await orig(el); try {
+  [...el.querySelectorAll('label')].forEach(l => { if (/aval[uú]o fiscal/i.test(l.textContent) && l.querySelector('input')) { const i = l.querySelector('input'); i.disabled = true; i.style.display = 'none'; if (!l.querySelector('.rd-sem')) l.insertAdjacentHTML('beforeend', '<div class="mini rd-sem" style="padding:8px 0">Vence al terminar el semestre (enero-junio / julio-diciembre)</div>'); } });
+} catch (e) { } })(VISTAS.ajustes);
+// celular: el mapa ocupa todo el ancho (antes quedaba como una franja angosta) y la lista del buscador se lee bien
+try { const st5 = document.createElement('style'); st5.textContent = `@media(max-width:860px){.mapa-wrap{grid-template-columns:1fr!important;height:auto!important;min-height:0!important}#mapa{height:62vh;min-height:360px}.panel-mapa{max-height:none}.leaflet-control-layers-expanded{font-size:12px;max-width:190px}}
+@media(max-width:760px){.sug .it{flex-wrap:wrap}.sug .it>div[style*="flex:1"]{min-width:65%}.sug .it .chip{font-size:11px}}`; document.head.appendChild(st5); } catch (e) { }
+</script>
+<script>
+// ======================= DEPARTAMENTOS 24-12: una vista por departamento, estado SERVIU, semáforo de 3 motivos y celular =======================
+// Lo que se marca en "Estado SERVIU" queda solo en este equipo: no se escribe en la base compartida.
+const DP_PRUEBA = /\/prueba\//.test(location.pathname); // el mismo código corre en la página oficial y en /prueba/
+const DP = {
+  tecnico: { n: 'Técnico', obs: 'Técnica', carp: 'Carpeta técnica', c: '#3b82c4', docs: ['fe', 'fs', 'cip', 'cne', 'inh', 'nexp'], ir: [['factib', 'Eléctrico'], ['formularios', 'Formularios DOM'], ['dom', 'DOM y DJ'], ['mapa', 'Mapa y rutas'], ['terreno', 'Fotos de terreno'], ['termico', 'Informe térmico']] },
+  social: { n: 'Social', obs: 'Social', carp: 'Carpeta social', c: '#e45f8f', docs: ['rsh', 'ced', 'inh'], ir: [['directorio', 'Directorio y WhatsApp'], ['nuevoTerreno', 'Nuevo postulante'], ['banco', 'Banco de postulantes']] },
+  administrativo: { n: 'Administrativo', obs: 'Administrativa', carp: 'Carpeta administrativa', c: '#d9930d', docs: ['ced', 'rsh', 'aho', 'inh'], ir: [['carpetas', 'Estado de carpetas'], ['firmas', 'Firmas'], ['calendario', 'Calendario']] },
+  legal: { n: 'Legal', obs: 'Legal', carp: 'Carpeta legal', c: '#9b59b6', docs: ['dv', 'hip', 'usu', 'av', 'pt', 'inh', 'contr'], ir: [['legal', 'Vigencias y abogado']] },
+  economico: { n: 'Económico', obs: 'Económica', carp: null, c: '#1f9d62', docs: [], ir: [['montos', 'Montos y PHR1-2'], ['economico', 'Presupuestos y APU']] },
+};
+const dpK = v => String(v).replace(/^dep_/, '');
+const DP_MENU = [['inicio', 'Inicio'], ['buscar', 'Buscar postulante'], ['cargar', 'Cargar postulante'],
+  '|Departamentos', ...Object.entries(DP).map(([k, d]) => ['dep_' + k, d.n]),
+  '|Seguimiento', ['pizarra', 'Pizarra del equipo'], ['antecedentes', 'Antecedentes'], ['obs', 'Observaciones'], ['serviu', 'Estado SERVIU'], ['cambios', 'Cambios recientes'],
+  '|Documentos', ['carpetas', 'Estado de carpetas'], ['dom', 'DOM y DJ'], ['correo', 'Correspondencia'], ['formularios', 'Formularios DOM'], ['factib', 'Eléctrico'], ['termico', 'Informe térmico'],
+  '|Terreno', ['nuevoTerreno', 'Nuevo postulante'], ['terreno', 'Fotos de terreno'], ['directorio', 'Directorio y WhatsApp'], ['mapa', 'Mapa y rutas'], ['banco', 'Banco de postulantes'],
+  '|Ajustes', ['modificar', 'Modificar'], ['firmas', 'Firmas'], ['carpetasVinc', 'Carpetas vinculadas'], ['control', 'Control'], ['calendario', 'Calendario'], ['ajustes', 'Datos y ajustes']];
+Object.assign(ICON, { dep_tecnico: ICON.dom || '', dep_social: ICON.directorio || '', dep_administrativo: ICON.carpetas || '', dep_legal: ICON.legal || '', dep_economico: ICON.economico || ICON.montos || '', serviu: ICON.control || '', cambios: ICON.calendario || '' });
+MENU.splice(0, MENU.length, ...DP_MENU);
+for (const [k, d] of Object.entries(DP)) TITULOS['dep_' + k] = 'Departamento ' + d.n.toLowerCase();
+Object.assign(TITULOS, { serviu: 'Estado ante el SERVIU', cambios: 'Cambios recientes' });
+RD_AREAS.Departamentos = '#1d6b53';
+{ let g = ''; for (const m of DP_MENU) { if (typeof m === 'string') g = m.slice(1); else RD_AREA_DE[m[0]] = g; } }
+
+// ---------- semáforo: falta, sin fecha anotada y vencido ya no se mezclan ----------
+RD_COL.sinf = '#e8833a'; RD_COL.venc = '#8e1b1b';
+rdEstado = (orig => (p, d) => { const s = orig(p, d); if (s.c !== 'rojo') return s;
+  if (/^Vencido/.test(s.t)) return Object.assign(s, { c: 'venc' });
+  return rdMan(p, d).e === 'falta' ? s : { c: 'sinf', t: 'Sin fecha ni estado anotado: revisa si está en la carpeta' }; })(rdEstado);
+const DP_LEY = [['rojo', 'falta'], ['venc', 'vencido'], ['sinf', 'sin fecha'], ['amar', 'solicitado'], ['azul', 'corrección'], ['verde', 'ok']];
+const DP_PEND = ['rojo', 'venc', 'azul', 'amar', 'sinf'];
+tareasAuto = (orig => () => { const out = orig(); try { for (const p of postulados()) for (const d of RD_DOCS()) { if (d.campo) continue; const s = rdEstado(p, d); if (s.c === 'venc' && rdMan(p, d).e) out.push({ auto: true, area: d.legal ? 'Legal' : 'Administrativa', pid: p.id, texto: d.corto + ': ' + s.t }); } } catch (e) { } return out; })(tareasAuto);
+// en Antecedentes y Legal se agregan los dos colores nuevos a los contadores y a la leyenda
+rdVistaDocs = (orig => (el, cfg) => { orig(el, cfg); const f = ST.filtros[cfg.vista] || {}; const ps0 = postulados(); const D = cfg.docs().filter(d => !f.doc || d.k === f.doc);
+  const cnt = (ps, c) => ps.reduce((a, p) => a + D.filter(d => rdEstado(p, d).c === c).length, 0); const q = rdQ(f.q); const ps = q ? ps0.filter(p => rdFamTxt(p).includes(q)) : ps0;
+  const k0 = el.querySelector('.rd-banda .rd-k'); if (k0) { k0.querySelector('span').textContent = 'en rojo · falta';
+    k0.insertAdjacentHTML('afterend', [['venc', 'vencidos al cierre'], ['sinf', 'sin fecha anotada']].map(([c, t]) => `<div class="rd-k click" style="--kc:${RD_COL[c]}" data-accion="rdColor" data-v="${c}" data-vista="${cfg.vista}"><b>${cnt(ps, c)}</b><span>${t}</span></div>`).join('')); }
+  const ley = el.querySelector('.rd-ley span'); if (ley) ley.insertAdjacentHTML('afterend', `<span><i style="background:${RD_COL.venc}"></i>VENCIDO</span><span><i style="background:${RD_COL.sinf}"></i>SIN FECHA (puede estar en la carpeta)</span>`);
+  $$('details.rd-com[data-cod]', el).forEach(x => { const L = ps.filter(p => (p.Expediente || '') === x.dataset.cod); const c = x.querySelector('.rd-cnt'); if (c && c.firstElementChild) c.firstElementChild.insertAdjacentHTML('afterend', ['venc', 'sinf'].map(k => `<span class="rd-pill"><i style="background:${RD_COL[k]}"></i>${cnt(L, k)}</span>`).join('')); }); })(rdVistaDocs);
+VISTAS.inicio = (orig => el => { orig(el); try { const S = postulados().flatMap(p => RD_DOCS().map(d => rdEstado(p, d))); const k = [...el.querySelectorAll('.rd-banda .rd-k')].find(x => /documentos en rojo/.test(x.textContent)); if (!k) return;
+  const n = c => S.filter(x => x.c === c).length; k.innerHTML = `<b>${n('rojo') + n('venc')}</b><span>documentos que faltan o vencieron</span>`; k.insertAdjacentHTML('afterend', `<div class="rd-k click" style="--kc:${RD_COL.sinf}" data-ir="antecedentes"><b>${n('sinf')}</b><span>documentos sin fecha anotada</span></div>`); } catch (e) { } })(VISTAS.inicio);
+
+// ---------- plazos: solo los hitos que vienen ----------
+const dpHitos = () => (DB.calendario || []).filter(h => h.fecha >= hoy() && !/hecho/i.test(h.estado || '')).sort((a, b) => a.fecha.localeCompare(b.fecha));
+function dpPlazo() { const h = dpHitos()[0]; if (!h) return ''; const n = dias(h.fecha); return `<div class="dp-plazo ${n <= 7 ? 'urg' : ''}" data-ir="calendario">⏰ <b>${n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : 'Faltan ' + n + ' días'}</b> · ${esc(h.hito)} · ${esc(C.fecha(h.fecha))}${h.expediente && h.expediente !== 'Todos' ? ' · ' + esc(expNombre(h.expediente)) : ''}</div>`; }
+
+// ---------- vista de un departamento ----------
+const dpDocs = d => RD_DOCS().filter(x => d.docs.includes(x.k));
+function dpPendientes(k) { const d = DP[k]; const out = []; const vistos = new Set();
+  for (const o of obsLista().filter(o => o.area === d.obs && !/Subsanada|Respondida/.test(o.estado || ''))) out.push({ o: 0, c: RD_COL.rojo, tipo: 'Observación SERVIU', t: String(o.texto || '').slice(0, 160), pid: o.pid, acc: 'data-ir="obs"', b: 'Ver' });
+  for (const t of tareasLista().filter(t => t.area === d.obs && t.estado !== 'Hecha')) out.push({ o: 1, c: d.c, tipo: 'Tarea' + (t.quien ? ' de ' + t.quien : ''), t: t.texto, pid: t.pid, acc: 'data-ir="pizarra"', b: 'Ver' });
+  for (const p of postulados().slice().sort(rdOrden)) for (const x of dpDocs(d)) { const s = rdEstado(p, x); const i = ['rojo', 'venc', 'azul', 'amar'].indexOf(s.c); if (i < 0) continue; vistos.add(p.id + x.corto); out.push({ o: 2 + i, c: RD_COL[s.c], tipo: x.corto, t: s.t, pid: p.id, acc: `data-accion="rdDoc" data-id="${p.id}" data-k="${x.k}"`, b: 'Abrir' }); }
+  if (k === 'economico') for (const p of postulados()) for (const n of rdCuadreFam(p).notas.filter(n => n[0] !== 'verde')) out.push({ o: 2, c: RD_COL[n[0]] || d.c, tipo: 'Cuadre RUKAN', t: n[1], pid: p.id, acc: `data-accion="rdCuadre" data-id="${p.id}"`, b: '⚖️ Ver' });
+  for (const t of tareasAuto().filter(t => t.area === d.obs && !t.obs && t.pid && ![...vistos].some(v => v.startsWith(t.pid) && t.texto.startsWith(v.slice(t.pid.length))))) out.push({ o: 6, c: d.c, tipo: 'Ficha', t: t.texto, pid: t.pid, acc: `data-accion="pizEditar" data-id="${t.pid}"`, b: 'Completar' });
+  return out.sort((a, b) => a.o - b.o); }
+const dpOrigen = o => /^p[aá]gina/i.test(o) ? ['Sale de la página', '#1f9d62'] : /^externo/i.test(o) ? ['Se pide afuera', '#3b82c4'] : /antecedente/i.test(o) ? ['Lo trae el postulante', '#d9930d'] : /biblioteca/i.test(o) ? ['Está en la biblioteca', '#8e6bd6'] : ['Lo hace el equipo', '#7a857e'];
+function dpVista(el, k) { const d = DP[k]; const tab = (ST.dpTab = ST.dpTab || {})[k] || 'pend'; const ps = postulados().slice().sort(rdOrden); const docs = dpDocs(d); const pend = dpPendientes(k);
+  const S = ps.flatMap(p => docs.map(x => rdEstado(p, x))); const n = c => S.filter(x => x.c === c).length; const chk = BIB_CHECK[k] || []; const tot = ST.dpTodo === k;
+  const listas = d.carp ? ps.filter(p => /Completa|Enviada/.test(p[d.carp] || '')).length : 0; const M = p => C.montos(p, P) || {};
+  sub('Todo lo de este departamento en un solo lugar. Las fichas son las mismas para todos: lo que cambies aquí lo ven las otras áreas.');
+  const kp = k === 'economico' ? [[C.uf(ps.reduce((a, p) => a + (M(p).total || 0), 0) + totalSede()), 'UF solicitadas, con la sede', d.c], [ps.filter(p => M(p).cuadre === 'OK').length + ' de ' + ps.length, 'familias cuadran con RUKAN', RD_COL.verde], [pend.length, 'pendientes', RD_COL.rojo]]
+    : [[pend.length, 'pendientes', RD_COL.rojo], [n('venc'), 'documentos vencidos', RD_COL.venc], [n('sinf'), 'documentos sin fecha', RD_COL.sinf], [listas + ' de ' + ps.length, 'carpetas listas', RD_COL.verde]];
+  const fam = p => p ? `<a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a> · ${esc(expNombre(p.Expediente))}` : 'General';
+  const pendH = () => `<div class="card"><h3>Lo pendiente del área <span class="chip">${pend.length}</span></h3>${pend.length ? `<div class="dp-lista">${pend.slice(0, tot ? 400 : 10).map(x => `<div class="dp-it" style="--c:${x.c}"><div><b>${esc(x.tipo)}</b><span>${esc(x.t)}</span><small>${fam(x.pid && porId(x.pid))}</small></div><button class="btn chico" ${x.acc}>${x.b}</button></div>`).join('')}</div>${pend.length > 10 ? `<button class="btn" style="margin-top:10px" data-accion="dpTodo" data-k="${k}">${tot ? 'Ver menos' : `Ver los ${pend.length}`}</button>` : ''}` : '<div class="dp-vacio">Nada urgente en esta área 🎉</div>'}
+      ${n('sinf') ? `<div class="aviso amar" style="margin-top:12px"><div style="flex:1"><b>${n('sinf')} documentos no tienen fecha anotada.</b> No quiere decir que falten: revisa la carpeta y anota la fecha.</div><button class="btn chico" data-accion="dpTab" data-k="${k}" data-t="fam">Ver por familia</button></div>` : ''}</div>`;
+  const famH = () => rdComunas(ps).map(([cod, L]) => { const ab = rdAbiertos('dp' + k); const SS = L.flatMap(p => docs.map(x => rdEstado(p, x))); return `<details class="rd-com" data-cod="${esc(cod)}" style="--cc:${expColor(cod)}" ${ab.has(cod) ? 'open' : ''}><summary><b>${esc(cod)} ${esc(expNombre(cod))}</b><span class="mini">${L.length} familias</span><span class="rd-cnt">${docs.length ? DP_LEY.map(([c, t]) => [c, t, SS.filter(x => x.c === c).length]).filter(x => x[2]).map(([c, t, m]) => `<span class="rd-pill" title="${t}"><i style="background:${RD_COL[c]}"></i>${m} ${t}</span>`).join('') : `<span class="rd-pill">${C.uf(L.reduce((a, p) => a + (M(p).total || 0), 0))} UF</span>`}</span></summary>
+      <div class="rd-fams">${L.map(p => `<div class="rd-fam"><div class="nom"><a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a><span class="mini">${esc(p['Tipología'] || '')} · ${esc(p.Localidad || '')}</span></div><div class="rd-docs">${docs.map(x => { const s = rdEstado(p, x); return `<span class="rd-doc ${s.c}" data-accion="rdDoc" data-id="${p.id}" data-k="${x.k}" title="${esc(x.corto + ': ' + s.t)}"><i style="background:${RD_COL[s.c]}"></i>${esc(x.corto)}</span>`; }).join('') || `<span class="rd-pill">CSR ${C.uf(M(p).csr)}</span><span class="rd-pill">MEI ${C.uf(M(p).mei)}</span><span class="rd-pill"><b>Total ${C.uf(M(p).total)} UF</b></span>`}</div>
+        <div class="fila" style="gap:4px">${d.carp ? `<span class="chip ${/Completa|Enviada/.test(p[d.carp] || '') ? 'ok' : 'warn'}">Carpeta: ${esc(p[d.carp] || 'sin dato')}</span>` : `<button class="btn chico" data-ir="econFam" data-id="${p.id}">Presupuesto</button><button class="btn chico" data-accion="rdCuadre" data-id="${p.id}">⚖️</button>`}</div></div>`).join('')}</div></details>`; }).join('');
+  const forH = () => `<div class="card"><h3>Lo que pide el check list <span class="chip">${chk.length}</span><span class="esp"></span><button class="btn chico prim" data-accion="rdDepto" data-d="${k}">Abrir correspondencia</button></h3><div class="dp-lista">${chk.map(([l, o]) => { const [t, c] = dpOrigen(o); return `<div class="dp-it" style="--c:${c}"><div><b>${esc(l)}</b><small>${esc(o)}</small></div><span class="rd-pill" style="background:${c}1f;color:${c}">${t}</span></div>`; }).join('')}</div></div>`;
+  el.innerHTML = `<div class="dp-deps">${Object.entries(DP).map(([q, x]) => `<button class="${q === k ? 'on' : ''}" style="--c:${x.c}" data-ir="dep_${q}">${x.n}</button>`).join('')}</div>${dpPlazo()}
+    <div class="rd-banda">${kp.map(([v, t, c]) => `<div class="rd-k" style="--kc:${c}"><b>${v}</b><span>${t}</span></div>`).join('')}</div>
+    <div class="dp-ir">${d.ir.map(([v, t]) => `<button class="btn" data-ir="${v}">${ic(v)}${t}</button>`).join('')}<button class="btn" data-accion="rdDepto" data-d="${k}">${ic('correo')}Correspondencia</button></div>
+    <div class="dp-tabs">${[['pend', 'Pendiente'], ['fam', 'Familias'], ['form', 'Formatos']].map(([t, x]) => `<button class="${t === tab ? 'on' : ''}" data-accion="dpTab" data-k="${k}" data-t="${t}">${x}</button>`).join('')}</div>${tab === 'fam' ? famH() : tab === 'form' ? forH() : pendH()}`;
+  { const c = $('.dp-deps', el), o = $('.dp-deps .on', el); if (c && o) c.scrollLeft = o.offsetLeft - c.offsetLeft - 60; }
+  $$('details.rd-com', el).forEach(x => x.addEventListener('toggle', () => { const a = rdAbiertos('dp' + k); x.open ? a.add(x.dataset.cod) : a.delete(x.dataset.cod); })); }
+for (const k of Object.keys(DP)) VISTAS['dep_' + k] = el => dpVista(el, k);
+ACC.dpTab = b => { (ST.dpTab = ST.dpTab || {})[b.dataset.k] = b.dataset.t; ir('dep_' + b.dataset.k); };
+ACC.dpTodo = b => { ST.dpTodo = ST.dpTodo === b.dataset.k ? '' : b.dataset.k; ir('dep_' + b.dataset.k); };
+
+// ---------- estado ante el SERVIU + simulador ----------
+const SV_K = 'pruebaServiu'; const SV_E = [['', 'Sin marcar', '#9aa39d'], ['ok', 'Aprobado', '#2e9e5b'], ['obs', 'Con observaciones', '#e0a800'], ['resp', 'Respondido', '#3b7dd8'], ['no', 'No aprobado', '#d64545']];
+const svLee = () => { try { return JSON.parse(localStorage.getItem(SV_K) || '{}'); } catch (e) { return {}; } };
+VISTAS.serviu = el => { const E = svLee(); const cae = ST.svCae = ST.svCae || new Set(); const ps = postulados().slice().sort(rdOrden); const T = p => (C.montos(p, P) || {}).total || 0; const uf = L => L.reduce((a, p) => a + T(p), 0);
+  sub('En qué está cada familia ante el SERVIU y cuánto baja el monto si alguien se cae. Marcar “se cae” es solo una simulación.');
+  const fuera = ps.filter(p => cae.has(p.id)); const cnt = c => ps.filter(p => (E[p.id] || '') === c).length;
+  el.innerHTML = `${dpPlazo()}<div class="aviso amar" style="margin-bottom:12px"><div style="flex:1"><b>Ojo:</b> por ahora, lo que marques aquí queda solo en este equipo. No cambia la base ni RUKAN.</div></div>
+    <div class="rd-banda">${SV_E.map(([c, t, co]) => `<div class="rd-k" style="--kc:${co}"><b>${cnt(c)}</b><span>${t.toLowerCase()}</span></div>`).join('')}</div>
+    <div class="card dp-sim"><h3>Si se caen las marcadas <span class="chip">${fuera.length}</span><span class="esp"></span>${fuera.length ? '<button class="btn chico" data-accion="svLimpia">Limpiar</button>' : ''}</h3>
+      <div class="dp-simr"><div><small>Hoy</small><b>${C.uf(uf(ps))} UF</b><span>${ps.length} familias</span></div><div><small>Baja</small><b style="color:${RD_COL.rojo}">${fuera.length ? '−' : ''}${C.uf(uf(fuera))} UF</b><span>${fuera.length} ${fuera.length === 1 ? 'familia' : 'familias'}</span></div><div><small>Queda</small><b style="color:${RD_COL.verde}">${C.uf(uf(ps) - uf(fuera))} UF</b><span>${ps.length - fuera.length} familias</span></div></div><div class="mini">Solo familias, sin la sede de Palena (${C.uf(totalSede())} UF).</div></div>
+    ${rdComunas(ps).map(([cod, L]) => { const f = L.filter(p => cae.has(p.id)); const ab = rdAbiertos('serviu'); return `<details class="rd-com" data-cod="${esc(cod)}" style="--cc:${expColor(cod)}" ${ab.has(cod) ? 'open' : ''}><summary><b>${esc(cod)} ${esc(expNombre(cod))}</b><span class="mini">${L.length - f.length} de ${L.length} familias · ${C.uf(uf(L) - uf(f))} UF</span><span class="rd-cnt">${SV_E.map(([c, t, co]) => [t, co, L.filter(p => (E[p.id] || '') === c).length]).filter(x => x[2]).map(([t, co, n]) => `<span class="rd-pill"><i style="background:${co}"></i>${n} ${t.toLowerCase()}</span>`).join('')}</span></summary>
+      <div class="rd-fams">${L.map(p => { const ob = obsLista().filter(o => o.pid === p.id && !/Subsanada/.test(o.estado || '')).length; return `<div class="rd-fam ${cae.has(p.id) ? 'dp-cae' : ''}"><div class="nom"><a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a><span class="mini">${esc(p['Tipología'] || '')} · ${C.uf(T(p))} UF${ob ? ` · ${ob} observaciones abiertas` : ''}</span></div>
+        <select class="btn" data-sv="${p.id}" style="border-left:6px solid ${(SV_E.find(x => x[0] === (E[p.id] || '')) || SV_E[0])[2]}">${SV_E.map(([c, t]) => `<option value="${c}" ${(E[p.id] || '') === c ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="dp-chk"><input type="checkbox" data-svc="${p.id}" ${cae.has(p.id) ? 'checked' : ''}> Se cae</label></div>`; }).join('')}</div></details>`; }).join('')}`;
+  const re = () => { const m = $('.main'); const y = m.scrollTop, w = scrollY; ir('serviu'); m.scrollTop = y; scrollTo(0, w); };
+  $$('details.rd-com', el).forEach(x => x.addEventListener('toggle', () => { const a = rdAbiertos('serviu'); x.open ? a.add(x.dataset.cod) : a.delete(x.dataset.cod); }));
+  $$('[data-sv]', el).forEach(s => s.onchange = () => { const X = svLee(); X[s.dataset.sv] = s.value; localStorage.setItem(SV_K, JSON.stringify(X)); re(); });
+  $$('[data-svc]', el).forEach(s => s.onchange = () => { s.checked ? cae.add(s.dataset.svc) : cae.delete(s.dataset.svc); re(); }); };
+ACC.svLimpia = () => { ST.svCae = new Set(); ir('serviu'); };
+
+// ---------- quién cambió qué ----------
+VISTAS.cambios = el => { sub('Los últimos 80 cambios guardados en las fichas: quién, cuándo y qué.'); const v = x => x == null || x === '' ? 'vacío' : String(x).slice(0, 60);
+  const H = (DB.historial || []).slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 80);
+  el.innerHTML = `<div class="card"><div class="dp-lista">${H.map(h => { const p = porId(h.id); return `<div class="dp-it" style="--c:#2f8f6f"><div><b>${p ? esc(C.nombre(p)) : 'Base'}</b>${(h.cambios || []).slice(0, 6).map(c => `<span>${esc(c.campo)}: ${esc(v(c.antes))} → <b>${esc(v(c.despues))}</b></span>`).join('')}<small>${esc(h.usuario || '')} · ${esc(new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(h.accion || '')}</small></div>${p ? `<button class="btn chico" data-ir="ficha" data-id="${p.id}">Ficha</button>` : ''}</div>`; }).join('') || '<div class="dp-vacio">Sin cambios todavía</div>'}</div></div>`; };
+
+// ---------- celular: las tablas anchas se leen como tarjetas ----------
+const DP_CLAVE = /^(nombre|familia|postulante|total|rukan|cuadre|estado|partida|total uf|presupuesto uf|componentes|cantidad|)$/i;
+function dpTarjetas(raiz) { for (const t of (raiz || document).querySelectorAll('#vista table.t')) { const h = t.tHead && t.tHead.rows[0]; if (!h || h.cells.length < 6) continue; const N = [...h.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+    t.classList.add('dp-cards'); const iN = N.findIndex(x => /^(nombre|familia|postulante|partida|desglose)/i.test(x)); const corta = N.length > 8;
+    for (const tr of t.querySelectorAll('tbody tr, tfoot tr')) { if (tr._dp === tr.cells.length) continue; tr._dp = tr.cells.length; if (tr.cells.length !== N.length) { tr.classList.add('dp-ancho'); continue; }
+      let ocultas = 0; [...tr.cells].forEach((c, i) => { c.dataset.l = N[i]; if (i === iN) c.classList.add('dp-nom'); else if (!N[i]) { c.classList.add('dp-acc'); if (!c.textContent.trim()) c.classList.add('dp-ico'); } else if (corta && !DP_CLAVE.test(N[i])) { c.classList.add('dp-mas'); ocultas++; } if (!c.textContent.trim() && !c.querySelector('input,select,button')) c.classList.add('dp-nada'); });
+      if (ocultas && iN >= 0 && !tr.querySelector('.dp-ver')) tr.cells[iN].insertAdjacentHTML('beforeend', '<button class="dp-ver" type="button">Ver detalle</button>'); } } }
+document.addEventListener('click', e => { const b = e.target.closest('.dp-ver'); if (!b) return; e.preventDefault(); e.stopPropagation(); const tr = b.closest('tr'); tr.classList.toggle('dp-ab'); b.textContent = tr.classList.contains('dp-ab') ? 'Ocultar detalle' : 'Ver detalle'; }, true);
+// en el teléfono las comunas de Montos parten cerradas: se abre la que se necesita
+VISTAS.montos = (orig => el => { if (innerWidth <= 760 && !ST.dpMCerr) { ST.dpMCerr = true; ST.rdMCerr = new Set(P.expedientes.map(e => e.codigo)); } orig(el); })(VISTAS.montos);
+ir = (orig => (v, s) => { orig(v, s); scrollTo(0, 0); const b = [...document.querySelectorAll('.side *')].find(x => !x.children.length && /Base en blanco/.test(x.textContent)); if (b && NUBE_PALENA && postulados().length) b.textContent = b.textContent.replace('Base en blanco', 'Provincia de Palena'); })(ir);
+let _dpT = 0; new MutationObserver(() => { cancelAnimationFrame(_dpT); _dpT = requestAnimationFrame(() => dpTarjetas()); }).observe(document.body, { childList: true, subtree: true });
+
+{ const st = document.createElement('style'); st.id = 'dp-estilos'; st.textContent = `
+.dp-deps{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.dp-deps button{flex:1 0 auto;border:1px solid #0000001a;background:#fff;border-radius:12px;padding:11px 16px;font:600 14px inherit;font-family:inherit;color:#26332c;border-bottom:4px solid var(--c);cursor:pointer}.dp-deps button.on{background:var(--c);color:#fff}
+.dp-plazo{background:#eef5ea;border-radius:12px;padding:11px 14px;margin-bottom:12px;cursor:pointer}.dp-plazo.urg{background:#fdecec;color:#8e1b1b}
+.dp-ir{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.dp-tabs{display:flex;gap:4px;background:#e6ebe6;border-radius:12px;padding:4px;margin-bottom:12px;max-width:460px}.dp-tabs button{flex:1;border:0;background:none;border-radius:9px;padding:10px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:#46534b}.dp-tabs button.on{background:#fff;color:#1d6b53;box-shadow:0 1px 4px #0002}
+.dp-lista{display:flex;flex-direction:column;gap:6px}.dp-it{display:flex;gap:12px;align-items:center;padding:10px 12px;background:#fafbfa;border-left:5px solid var(--c);border-radius:8px}.dp-it>div{flex:1;min-width:0;overflow-wrap:anywhere}.dp-it b{font-size:14px}.dp-it div>span{display:block;font-size:13px}.dp-it small{display:block;color:#5b665f;font-size:12px}.dp-it>.btn,.dp-it>.rd-pill{flex:none}.dp-vacio{padding:22px;text-align:center;color:#5b665f}
+.rd-doc.venc{background:#f6dede}.rd-doc.sinf{background:#fdf0e5}.dp-cae{opacity:.75}.dp-cae .nom a{text-decoration:line-through!important}.dp-chk{display:flex;gap:8px;align-items:center;padding:8px}.dp-chk input{width:20px;height:20px}
+.dp-sim{margin-bottom:14px}.dp-simr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}.dp-simr b{display:block;font-size:22px}.dp-simr small,.dp-simr span{color:#5b665f;font-size:12px}
+table:has(tr.rd-gx) tr.grp-cab{display:none!important}.dp-ver{display:none}.dp-prueba{background:#fff1a6;color:#5a4600;text-align:center;font-size:12px;font-weight:600;padding:4px 10px}
+@media(max-width:900px){.top{position:static!important}}
+@media(max-width:760px){
+ .top{padding:8px 10px!important;gap:6px!important}.top h1::after,.top .estado-guardado,.top .nube-chip{display:none!important}.top .estado-guardado.pend{display:flex!important;max-width:100%!important}.vista{padding-bottom:90px!important}#casita{width:42px!important;height:52px!important;left:auto!important;right:4px!important;top:auto!important;bottom:6px!important}
+ .top h1{white-space:normal!important;overflow-wrap:anywhere;min-width:0}.top>div:first-child,.top>div{min-width:0;max-width:100%}
+ #vista,#vista .card,#vista .grid>*{min-width:0;max-width:100%}#vista input,#vista select,#vista .fila>*{max-width:100%}#vista .fila{flex-wrap:wrap}#vista h3{overflow-wrap:anywhere}
+ #vista div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}table.dp-cards td.dp-ico .btn{flex:none!important;min-width:44px}table.dp-cards td[data-l^="Componentes"]{justify-content:flex-start!important}
+ .dp-simr b{font-size:16px}.dp-tabs{max-width:none}.dp-ir .btn{flex:1 1 44%;justify-content:center}.vista .btn,.vista select,.modal .btn{min-height:42px}.vista input:not([type=checkbox]),.vista select,.vista textarea,.modal input,.modal select,.modal textarea,#topBuscar input{font-size:16px!important}
+ .rd-fam{grid-template-columns:minmax(0,1fr)!important}.rd-docs{flex-wrap:wrap}.rd-doc{padding:8px 10px;font-size:13px}.rd-com>summary .rd-cnt{margin-left:0;flex-basis:100%}
+ .card>h3{flex-wrap:wrap;gap:8px}
+ table.dp-cards{display:block!important;min-width:0!important;width:100%!important}table.dp-cards thead{display:none}table.dp-cards tbody,table.dp-cards tfoot{display:block;width:100%}
+ table.dp-cards tr{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 14px;border:1px solid #0000001a;border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff;height:auto!important}
+ table.dp-cards tr[style*="display: none"]{display:none!important}
+ table.dp-cards td{display:flex!important;justify-content:space-between;align-items:center;gap:8px;border:0!important;padding:5px 0!important;font-size:15px!important;text-align:right!important;white-space:normal!important;min-width:0;max-width:none!important;position:static!important;background:none!important;overflow-wrap:anywhere}
+ table.dp-cards td[data-l]::before{content:attr(data-l);color:#5b665f;font-size:12px;text-align:left;flex:none;max-width:55%}
+ table.dp-cards td.dp-nom{grid-column:1/-1;order:-2;font-weight:700;font-size:16px!important;text-align:left!important}table.dp-cards td.dp-nom::before{display:none}
+ table.dp-cards td.dp-acc{grid-column:1/-1;order:9;flex-wrap:wrap;justify-content:flex-start}table.dp-cards td.dp-acc::before{display:none}table.dp-cards td.dp-acc .btn{flex:1 1 auto;justify-content:center}
+ table.dp-cards td.dp-nada{display:none!important}table.dp-cards tr:not(.dp-ab) td.dp-mas{display:none!important}
+ table.dp-cards td[data-l^="Componentes"],table.dp-cards td[data-l^="Justif"],table.dp-cards td[data-l="Cuadre"],table.dp-cards td[data-l="Estado"]{grid-column:1/-1;flex-wrap:wrap}
+ table.dp-cards td .chip{font-size:14px;padding:7px 11px}table.dp-cards td input.num{width:96px;min-height:40px}
+ table.dp-cards tr.dp-ancho{display:block!important;padding:9px 12px;background:#f3f7f1}table.dp-cards tr.dp-ancho td{text-align:left!important;justify-content:flex-start}
+ .dp-ver{display:inline-block;margin-left:auto;border:0;background:#eaf3ec;color:#1d6b53;border-radius:9px;padding:9px 12px;font:600 13px inherit;font-family:inherit;flex:none}
+ .tabla-wrap:has(>table.dp-cards),.tabla-scroll:has(>table.dp-cards){overflow:visible!important;max-height:none!important}
+}`; document.head.appendChild(st); }
+
+// ---------- entrar con Microsoft, sin vueltas ----------
+// Microsoft solo tiene registrada la dirección de la página oficial: la de prueba usa esa misma dirección de vuelta.
+// La página NUNCA redirige sola. Solo se entra al tocar un botón, así no puede quedar dando vueltas.
+if (location.protocol === 'https:' && window.msal) {
+  const oficial = location.origin + location.pathname.replace(/prueba\/.*$/, 'BASE_2026.html');
+  let prep = null;
+  if (DP_PRUEBA) nubeMsal = () => prep || (prep = (async () => { const c = nubeCfg();
+    PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: oficial, navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage', temporaryCacheLocation: 'localStorage', storeAuthStateInCookie: true } });
+    await PCA.initialize(); CUENTA = PCA.getActiveAccount() || PCA.getAllAccounts()[0] || null; if (CUENTA) PCA.setActiveAccount(CUENTA); return PCA; })().catch(e => { prep = null; throw e; }));
+  nubeToken = async () => { await nubeMsal(); if (!CUENTA) throw Object.assign(new Error('falta entrar con tu cuenta'), { name: 'NotAllowedError' });
+    try { return (await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA })).accessToken; }
+    catch (e) { if (navigator.onLine && !/network|fetch/i.test(String(e && (e.errorCode || e.message)))) { puerta('login'); throw Object.assign(new Error('tu sesión venció: vuelve a entrar'), { name: 'NotAllowedError' }); } throw e; } };
+  // segunda opción de la página oficial: sin ventana, en la misma pestaña, y solo al tocar el botón
+  const sinVentana = async () => { try { await nubeMsal(); rdLimpiarInteraccion(); window.SALIDA_OK = true; await PCA.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }); } catch (e) { window.SALIDA_OK = false; console.warn('entrar sin ventana', e); const m = document.getElementById('dpMsg'); const t = 'No se pudo entrar. Recarga la página y prueba otra vez.'; if (m) m.textContent = t; else toast(t); } };
+  const OTRA = DP_PRUEBA ? 'Entrar por la página oficial' : 'Entrar sin ventana';
+  const entrar = () => { // sin esperas antes de abrir la ventana: Safari del iPhone la bloquea si no es inmediata
+    const listo = r => { if (r && r.account) { CUENTA = r.account; PCA.setActiveAccount(CUENTA); window.SALIDA_OK = true; location.reload(); } };
+    const falla = e => { console.warn('entrar', e); const m = document.getElementById('dpMsg'); const x = String((e && (e.errorCode || e.message)) || ''); if (/interaction_in_progress/i.test(x)) rdLimpiarInteraccion();
+      const t = /interaction_in_progress/i.test(x) ? 'Quedó un intento a medias. Ya lo limpié: toca el botón otra vez.' : /popup|empty_window/i.test(x) ? 'El teléfono bloqueó la ventana. Usa “' + OTRA + '”, aquí abajo.' : /cancel/i.test(x) ? 'Cerraste la ventana antes de terminar. Toca el botón otra vez.' : 'No se pudo entrar. Prueba con “' + OTRA + '”.'; if (m) m.textContent = t; else toast(t); };
+    if (!PCA) { nubeMsal().then(() => toast('Listo, toca Entrar otra vez')).catch(falla); return; }
+    try { PCA.loginPopup({ scopes: SCOPES, prompt: 'select_account' }).then(listo, falla); } catch (e) { falla(e); } };
+  nubeEntrar = async () => entrar(); rdEntrarVentana = async () => entrar(); ACC.nubeEntrar = entrar;
+  puerta = (orig => (tipo, msg) => { orig(tipo, msg); if (tipo !== 'login' && tipo !== 'error') return; const c = $('#puerta .pt-caja'); if (!c) return; const v = $('#ptVentana', c); if (v) { const p = v.nextElementSibling; v.remove(); if (p) p.remove(); }
+    const b = $('#ptIr', c); if (b) { b.textContent = 'Entrar con Microsoft'; b.onclick = entrar; }
+    c.insertAdjacentHTML('beforeend', `<p id="dpMsg" role="status" style="color:#b03a2e;font-weight:600"></p>${DP_PRUEBA ? `<p class="mini">¿No se abre en tu iPhone? <a href="${esc(oficial)}">Entrar por la página oficial</a> y después vuelve a abrir esta página: ya vas a estar dentro.</p>` : '<button class="btn" id="dpSin" style="margin-top:8px">Entrar sin ventana</button><p class="mini">¿No se abre la ventana en tu iPhone? Usa “Entrar sin ventana”.</p>'}`);
+    const sv = $('#dpSin', c); if (sv) sv.onclick = sinVentana; })(puerta);
+  bannerNube = (orig => (h, b) => { orig(h, b); const v = document.getElementById('bnVentana'); if (v) v.remove(); const x = document.getElementById('btnComp'); if (x) x.onclick = entrar; })(bannerNube);
+}
+if (DP_PRUEBA) layout = (orig => () => { orig(); const m = document.querySelector('.main'); if (m && !m.querySelector('.dp-prueba')) m.insertAdjacentHTML('afterbegin', '<div class="dp-prueba no-print">Página de prueba · las fichas son las reales: lo que guardes en ellas cambia la base</div>'); })(layout);
+if (document.querySelector('.side')) { layout(); ir(ST.vista || 'inicio', ST.sel || undefined); }
+
 </script>
 </body></html>
