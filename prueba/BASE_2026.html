@@ -7540,26 +7540,40 @@ table:has(tr.rd-gx) tr.grp-cab{display:none!important}.dp-ver{display:none}.dp-p
 if (location.protocol === 'https:' && window.msal) {
   const oficial = location.origin + location.pathname.replace(/prueba\/.*$/, 'BASE_2026.html');
   let prep = null;
-  if (DP_PRUEBA) nubeMsal = () => prep || (prep = (async () => { const c = nubeCfg();
+  // Oficial: una sola preparación compartida. Antes, si dos partes de la página la pedían a la vez, la segunda creía que nadie había entrado
+  // y volvía a mostrar la puerta aunque la entrada estuviera lista: ese era el bucle.
+  if (!DP_PRUEBA) nubeMsal = (orig => () => prep || (prep = orig().catch(e => { prep = null; PCA = null; throw e; })))(nubeMsal);
+  else nubeMsal = () => prep || (prep = (async () => { const c = nubeCfg();
     PCA = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: oficial, navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage', temporaryCacheLocation: 'localStorage', storeAuthStateInCookie: true } });
     await PCA.initialize(); CUENTA = PCA.getActiveAccount() || PCA.getAllAccounts()[0] || null; if (CUENTA) PCA.setActiveAccount(CUENTA); return PCA; })().catch(e => { prep = null; throw e; }));
   nubeToken = async () => { await nubeMsal(); if (!CUENTA) throw Object.assign(new Error('falta entrar con tu cuenta'), { name: 'NotAllowedError' });
     try { return (await PCA.acquireTokenSilent({ scopes: SCOPES, account: CUENTA })).accessToken; }
     catch (e) { if (navigator.onLine && !/network|fetch/i.test(String(e && (e.errorCode || e.message)))) { puerta('login'); throw Object.assign(new Error('tu sesión venció: vuelve a entrar'), { name: 'NotAllowedError' }); } throw e; } };
-  // segunda opción de la página oficial: sin ventana, en la misma pestaña, y solo al tocar el botón
-  const sinVentana = async () => { try { await nubeMsal(); rdLimpiarInteraccion(); window.SALIDA_OK = true; await PCA.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }); } catch (e) { window.SALIDA_OK = false; console.warn('entrar sin ventana', e); const m = document.getElementById('dpMsg'); const t = 'No se pudo entrar. Recarga la página y prueba otra vez.'; if (m) m.textContent = t; else toast(t); } };
-  const OTRA = DP_PRUEBA ? 'Entrar por la página oficial' : 'Entrar sin ventana';
-  const entrar = () => { // sin esperas antes de abrir la ventana: Safari del iPhone la bloquea si no es inmediata
-    const listo = r => { if (r && r.account) { CUENTA = r.account; PCA.setActiveAccount(CUENTA); window.SALIDA_OK = true; location.reload(); } };
-    const falla = e => { console.warn('entrar', e); const m = document.getElementById('dpMsg'); const x = String((e && (e.errorCode || e.message)) || ''); if (/interaction_in_progress/i.test(x)) rdLimpiarInteraccion();
-      const t = /interaction_in_progress/i.test(x) ? 'Quedó un intento a medias. Ya lo limpié: toca el botón otra vez.' : /popup|empty_window/i.test(x) ? 'El teléfono bloqueó la ventana. Usa “' + OTRA + '”, aquí abajo.' : /cancel/i.test(x) ? 'Cerraste la ventana antes de terminar. Toca el botón otra vez.' : 'No se pudo entrar. Prueba con “' + OTRA + '”.'; if (m) m.textContent = t; else toast(t); };
-    if (!PCA) { nubeMsal().then(() => toast('Listo, toca Entrar otra vez')).catch(falla); return; }
-    try { PCA.loginPopup({ scopes: SCOPES, prompt: 'select_account' }).then(listo, falla); } catch (e) { falla(e); } };
+  const dice = t => { const m = document.getElementById('dpMsg'); if (m) m.textContent = t; else toast(t); };
+  const codigo = e => String((e && (e.errorCode || e.name || e.message)) || 'sin detalle').slice(0, 60);
+  // La vuelta de Microsoft siempre cae en la página oficial, y es ELLA la que termina la entrada (así no hay que leer la dirección de
+  // la otra ventana, que es lo que falla en el iPhone). Las páginas comparten la sesión: aquí solo se espera a que aparezca.
+  const huella = () => Object.keys(localStorage).filter(k => /login\.windows\.net|microsoftonline|^msal\.(token|account)\.keys/i.test(k)).sort().map(k => k + localStorage.getItem(k).length + localStorage.getItem(k).slice(-40)).join('|');
+  let antes = huella(), mirando = false, w = null;
+  const mirar = async () => { if (mirando || !(w || document.getElementById('dpMsg'))) return; const h = huella(); if (h === antes) return; antes = h; mirando = true;
+    try { await nubeMsal(); const c = PCA.getActiveAccount() || PCA.getAllAccounts()[0]; if (c) { await PCA.acquireTokenSilent({ scopes: SCOPES, account: c }); CUENTA = c; PCA.setActiveAccount(c); dice('Listo, ya entraste. Abriendo la base…'); try { if (w && !w.closed) w.close(); } catch (e) { } window.SALIDA_OK = true; location.reload(); } }
+    catch (e) { console.warn('mirar sesión', e); } finally { mirando = false; } };
+  setInterval(mirar, 1000); window.addEventListener('storage', mirar); window.addEventListener('pageshow', mirar); window.addEventListener('focus', mirar); document.addEventListener('visibilitychange', mirar);
+  const irMicrosoft = async destino => { const c = nubeCfg(); rdLimpiarInteraccion(); // arma el pedido como "misma pestaña" y lo manda a la ventana o a esta pestaña
+    const app = new msal.PublicClientApplication({ auth: { clientId: c.clientId, authority: 'https://login.microsoftonline.com/' + c.tenantId, redirectUri: oficial, navigateToLoginRequestUrl: false }, cache: { cacheLocation: 'localStorage', temporaryCacheLocation: 'localStorage', storeAuthStateInCookie: true },
+      system: { navigationClient: { navigateInternal: async () => false, navigateExternal: async url => { destino(url); return false; } } } });
+    await app.initialize(); app.loginRedirect({ scopes: SCOPES, prompt: 'select_account' }).catch(e => { console.warn('entrar', e); dice('No se pudo entrar (' + codigo(e) + '). Mándale este mensaje a Claude.'); }); };
+  const mismaPestana = () => irMicrosoft(url => { window.SALIDA_OK = true; location.assign(url); }).catch(e => dice('No se pudo entrar (' + codigo(e) + ').'));
+  const conVentana = () => { try { w = window.open('about:blank', 'entrarBase'); } catch (e) { w = null; } // se abre altiro: Safari la bloquea si se espera
+    if (!w) { dice('El teléfono bloqueó la ventana. Usa ' + (DP_PRUEBA ? '“Entrar en esta misma pestaña”, aquí abajo.' : 'el botón “Entrar con Microsoft”.')); return; }
+    dice('Entra con tu cuenta en la ventana que se abrió. Si al terminar no se cierra sola, ciérrala y vuelve aquí.');
+    irMicrosoft(url => { w.location.href = url; }).catch(e => { try { w.close(); } catch (x) { } dice('No se pudo entrar (' + codigo(e) + ').'); }); };
+  const entrar = DP_PRUEBA ? conVentana : mismaPestana; const otra = DP_PRUEBA ? mismaPestana : conVentana; // en la oficial, la misma pestaña vuelve sola
   nubeEntrar = async () => entrar(); rdEntrarVentana = async () => entrar(); ACC.nubeEntrar = entrar;
   puerta = (orig => (tipo, msg) => { orig(tipo, msg); if (tipo !== 'login' && tipo !== 'error') return; const c = $('#puerta .pt-caja'); if (!c) return; const v = $('#ptVentana', c); if (v) { const p = v.nextElementSibling; v.remove(); if (p) p.remove(); }
     const b = $('#ptIr', c); if (b) { b.textContent = 'Entrar con Microsoft'; b.onclick = entrar; }
-    c.insertAdjacentHTML('beforeend', `<p id="dpMsg" role="status" style="color:#b03a2e;font-weight:600"></p>${DP_PRUEBA ? `<p class="mini">¿No se abre en tu iPhone? <a href="${esc(oficial)}">Entrar por la página oficial</a> y después vuelve a abrir esta página: ya vas a estar dentro.</p>` : '<button class="btn" id="dpSin" style="margin-top:8px">Entrar sin ventana</button><p class="mini">¿No se abre la ventana en tu iPhone? Usa “Entrar sin ventana”.</p>'}`);
-    const sv = $('#dpSin', c); if (sv) sv.onclick = sinVentana; })(puerta);
+    c.insertAdjacentHTML('beforeend', `<p id="dpMsg" role="status" style="color:#b03a2e;font-weight:600"></p><button class="btn" id="dpOtra" style="margin-top:8px">${DP_PRUEBA ? 'Entrar en esta misma pestaña' : 'Entrar en una ventana'}</button><p class="mini">${DP_PRUEBA ? 'Solo si la ventana no se abre. Al terminar quedas en la página oficial: vuelve a abrir el link de la prueba y ya vas a estar dentro.' : 'Solo si el botón de arriba no funciona.'}</p>`);
+    $('#dpOtra', c).onclick = otra; })(puerta);
   bannerNube = (orig => (h, b) => { orig(h, b); const v = document.getElementById('bnVentana'); if (v) v.remove(); const x = document.getElementById('btnComp'); if (x) x.onclick = entrar; })(bannerNube);
 }
 if (DP_PRUEBA) layout = (orig => () => { orig(); const m = document.querySelector('.main'); if (m && !m.querySelector('.dp-prueba')) m.insertAdjacentHTML('afterbegin', '<div class="dp-prueba no-print">Página de prueba · las fichas son las reales: lo que guardes en ellas cambia la base</div>'); })(layout);
