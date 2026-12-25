@@ -1,6 +1,6 @@
 // BASE_2026: copia de la página en el navegador para poder abrirla sin señal (terreno).
 // Con señal siempre trae la versión nueva; sin señal usa la última copia. Los datos NO van aquí (van en la base del navegador y en SharePoint).
-const CACHE = 'base2026-v3';
+const CACHE = 'base2026-v4';
 const BASICOS = ['./BASE_2026.html', './index.html', '../BASE_2026_formularios.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(BASICOS.map(u => c.add(u).catch(() => null))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
