@@ -662,6 +662,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		print-color-adjust: exact;
 		}
 	}
+
+/* ===== 28-12 noche: PC liviano ===== */
+.mf-pw.luz-rojo .pin{border-color:#ff5a4e!important}.mf-pw.luz-amar .pin{border-color:#ffd23f!important}
+.mf-tab details{border-top:1px solid #e3e8e5}.mf-tab summary{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;list-style:none;font-size:13px}.mf-tab summary::-webkit-details-marker{display:none}.mf-tab summary::before{content:"›";color:#7b877f;width:8px}.mf-tab details[open]>summary::before{transform:rotate(90deg)}.mf-tab summary .dot{width:9px;height:9px;border-radius:50%;flex:none}.mf-tab summary small{color:#7b877f}.mf-tab .esp{flex:1}.mf-res{font-size:12px;color:#2f8f55}.mf-res.luz-rojo{color:#c0372c}.mf-res.luz-amar{color:#9a6b00}.mf-res.luz-gris{color:#6b766f}
+.mf-vol{border:0;background:none;padding:6px 0;min-height:32px;color:#1F5A43;font:inherit;font-size:13px;cursor:pointer}
+/* la página se mueve completa (barra en el borde de la ventana), no dentro de una caja */
+@media (min-width:901px){.vista{overflow-x:clip!important;overflow-y:visible!important;flex:none}.main>.vista{margin-inline:auto}}
+.mf-li.luz-verde .mf-cn{color:#2f8f55}
+/* monitores grandes: más ancho y mapa más alto */
+@media (min-width:1800px){.main>.vista{max-width:1880px}.mapa-wrap #mapa{height:clamp(520px,70vh,900px)!important}}
+/* con mouse: sin desenfoques ni aro giratorio, que obligaban a redibujar todo el tiempo */
+@media (hover:hover) and (pointer:fine){*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.pres::before{animation:none!important}.top{background:var(--fondo)}}
 </style>
 <style id="estilo-original">:root{
   --verde:#0f3b2e; --verde2:#14513f; --verde3:#1d6b53; --lima:#b6d33c; --lima2:#e8f3c2;
@@ -7923,7 +7935,8 @@ const DQ_OBJ = { tecnico: 'técnico', social: 'social', administrativo: 'adminis
 const dqS = () => ST.dq || (ST.dq = { com: {}, fam: {}, tab: {}, q: {}, solo: false, arch: {}, err: {}, bib: {}, bab: new Set() });
 const dqN = s => C.norm(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const dqLimpio = s => String(s).replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim();
-const dqCod = s => { const m = String(s).match(/^\s*(?:MEI\s+)?(\d+(?:\s*[.,]\s*(?:\d+|[A-Za-z](?!\p{L})))*)/iu); return m ? m[1].replace(/\s+/g, '').replace(/,/g, '.').replace(/\.([A-Za-z])/g, '$1').toUpperCase() : ''; };
+const _dqCodM = new Map(); const dqCod = s => { let v = _dqCodM.get(s); if (v === undefined) _dqCodM.set(s, v = dqCod0(s)); return v; };
+const dqCod0 = s => { const m = String(s).match(/^\s*(?:MEI\s+)?(\d+(?:\s*[.,]\s*(?:\d+|[A-Za-z](?!\p{L})))*)/iu); return m ? m[1].replace(/\s+/g, '').replace(/,/g, '.').replace(/\.([A-Za-z])/g, '$1').toUpperCase() : ''; };
 // documentos que van en más de un departamento: el primero es el área que lo sube y las demás ven el mismo archivo y estado
 const DQ_COMP = [['social|ci', 'administrativo|ci', 'legal|ci'], ['social|rsh', 'administrativo|rsh'], ['social|at2', 'legal|at2'], ['tecnico|phr61', 'social|phr61'], ['economico|phr1', 'tecnico|phr1', 'social|phr1'], ['administrativo|djp', 'legal|djp'], ['administrativo|nomina', 'social|nomina'], ['administrativo|sinviv', 'legal|sinviv']];
 let _dqGr = null;
@@ -7934,7 +7947,8 @@ const dqDeOtra = (k, id) => { const a = dqSoc(k, id).o.split('|')[0]; return a !
 const dqG = (clave, v) => { const G = rdGuia(); if (v === undefined) return G[clave] || {}; G[clave] = Object.assign({}, G[clave] || {}, v, { _mod: ahoraISO(), quien: ST.usuario || '' }); _dqGr = null; guardar(); return G[clave]; };
 
 // ---------- la lista de documentos de un área, con los nombres que le puso el equipo ----------
-const dqOrd = n => { const c = dqCod(n); if (!c) return [9999]; return c.split('.').flatMap(x => { const m = x.match(/^(\d+)([A-Z]?)$/); return m ? [+m[1], m[2] ? m[2].charCodeAt(0) - 64 : 0] : [0]; }); };
+const _dqOrdM = new Map(); const dqOrd = n => { let v = _dqOrdM.get(n); if (v === undefined) _dqOrdM.set(n, v = dqOrd0(n)); return v; };
+const dqOrd0 = n => { const c = dqCod(n); if (!c) return [9999]; return c.split('.').flatMap(x => { const m = x.match(/^(\d+)([A-Z]?)$/); return m ? [+m[1], m[2] ? m[2].charCodeAt(0) - 64 : 0] : [0]; }); };
 const dqCmp = (a, b) => { if (!!a.o.mei !== !!b.o.mei) return a.o.mei ? 1 : -1; const x = dqOrd(a.nombre), y = dqOrd(b.nombre); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? -1) - (y[i] ?? -1); if (d) return d; } return a.i - b.i; };
 function dqDocs(k, quitados) { const G = rdGuia(); const pre = 'dq|' + k + '|'; const L = DQ_DOCS[k].map(([id, base, origen, o], i) => ({ id, base, origen, o, i, g: G[pre + id] || {} }));
   for (const [c, g] of Object.entries(G)) if (c.startsWith(pre) && g.nuevo) L.push({ id: c.slice(pre.length), base: g.nombre, origen: 'Lo agregó el equipo', o: {}, i: 900 + L.length, g });
@@ -8472,14 +8486,14 @@ function mfDep(p, k) {
 const mfPeor = L => L.some(x => x.c === 'rojo') ? 'rojo' : L.some(x => x.c === 'amar') ? 'amar' : L.length && L.every(x => x.c === 'gris') ? 'gris' : 'verde';
 const mfLuz = p => { const F = ST.mapaF || {}; return mfPeor((F.dep && DP[F.dep] ? [F.dep] : Object.keys(DP)).map(k => mfDep(p, k))); };
 const mfPasa = p => !(ST.mapaF && ST.mapaF.pend) || mfLuz(p) !== 'verde';
-const mfPin = p => `<div class="mf-pw luz-${mfLuz(p)}"><i class="mf-ring"></i><div class="pin ${ST.mapaSel === p.id ? 'sel' : ''}" style="background:${expColor(p.Expediente)}"></div></div>`;
+const mfPin = p => `<div class="mf-pw luz-${mfLuz(p)}"><div class="pin ${ST.mapaSel === p.id ? 'sel' : ''}" style="background:${expColor(p.Expediente)}"></div></div>`;
 const MF_TXT = { rojo: 'Tiene pendientes', amar: 'Hay documentos solicitados', verde: 'Al día', gris: 'Sin datos todavía' };
 
 function mfPanel(p) {
   const K = Object.keys(DP); const D = K.map(k => [k, mfDep(p, k)]); const pc = Math.floor(D.reduce((a, [, x]) => a + x.pc, 0) / D.length); const c = mfPeor(D.map(x => x[1])); const m = rzM(p) || {};
   const uni = L => { const v = new Set(); return L.filter(([, n]) => !v.has(n) && v.add(n)); }; const R = uni(D.flatMap(([k, x]) => x.R.map(n => [k, n]))), A = uni(D.flatMap(([k, x]) => x.A.map(n => [k, n]))); const mas = R.length + A.length - Math.min(R.length, 4) - Math.min(A.length, 2);
   const lugar = [p.Localidad, p.Comuna].filter(Boolean).join(', ');
-  return `<div class="mf-ficha">
+  return `<div class="mf-ficha"><button class="mf-vol" data-accion="mfVolver">‹ Volver al tablero</button>
     <div class="mf-cab"><div class="avatar mf-avt" style="background:${expColor(p.Expediente)}">${ini(p)}</div><div class="mf-nom"><b>${esc(C.nombre(p))}</b><small>${esc([C.rut(p), lugar].filter(x => x && String(x).trim()).join(' · '))}</small></div></div>
     <div class="mf-tags">${chipExp(p.Expediente)}${p['Tipología'] ? `<span class="chip">${esc(rzTip(p))}</span>` : ''}${m.total ? `<span class="chip mf-uf">${C.uf(m.total)} UF</span>` : ''}</div>
     <div class="mf-estado luz-${c}"><span class="mf-dot"></span><b>${MF_TXT[c]}</b><span class="esp"></span><b class="mf-pc">${pc}%</b></div>
@@ -8509,10 +8523,17 @@ function mfBarra(el) {
   $('#mfDep', el).onchange = e => { F.dep = e.target.value; re(); };
   if (!ST.mapaSel) mfPortada();
 }
-function mfPortada() { const pm = $('#panelMapa'); if (!pm) return; const F = ST.mapaF || {}; const ks = F.dep && DP[F.dep] ? [F.dep] : Object.keys(DP);
-  const L = postulados().filter(p => p.Latitud && p.Longitud).map(p => { const D = ks.map(k => mfDep(p, k)); return { p, c: mfPeor(D), n: new Set(D.flatMap(x => x.c === 'rojo' && !x.R.length ? ['_'] : x.R)).size, a: new Set(D.flatMap(x => x.A)).size }; }).filter(x => x.c !== 'verde').sort((a, b) => (b.n - a.n) || (b.a - a.a)).slice(0, 7);
-  pm.innerHTML = `<div class="mf-intro"><h3>Toca un punto del mapa</h3><p>Verás su ficha breve, cuánto lleva en cada departamento y qué le falta. Los puntos con luz que gira tienen algo pendiente.</p>
-    ${L.length ? `<h4>Con más pendientes${F.dep ? ' en ' + esc(DP[F.dep].n) : ''}</h4>${L.map(x => `<button class="mf-li luz-${x.c}" data-accion="mfIr" data-id="${x.p.id}"><span class="mf-dot"></span><span class="mf-dn"><b>${esc(C.nombre(x.p))}</b><small>${esc(expNombre(x.p.Expediente))}</small></span><span class="mf-cn">${x.n ? x.n + (x.n === 1 ? ' falta' : ' faltan') : x.a + ' solicitado' + (x.a === 1 ? '' : 's')}</span></button>`).join('')}` : '<p class="mf-ok">Todos al día.</p>'}</div>`; }
+function mfPortada() { const pm = $('#panelMapa'); if (!pm) return; const F = ST.mapaF || {}; const ks = F.dep && DP[F.dep] ? [F.dep] : Object.keys(DP); const vis = ST.mapaVis || {};
+  const L = postulados().filter(p => p.Latitud && p.Longitud).map(p => { const D = ks.map(k => mfDep(p, k)); return { p, c: mfPeor(D), n: new Set(D.flatMap(x => x.c === 'rojo' && !x.R.length ? ['_'] : x.R)).size, a: new Set(D.flatMap(x => x.A)).size }; });
+  const peso = x => ({ rojo: 3, amar: 2, gris: 1 }[x.c] || 0);
+  const est = x => x.c === 'verde' ? 'al día' : x.c === 'gris' ? 'sin datos' : x.n ? x.n + (x.n === 1 ? ' falta' : ' faltan') : x.a + ' solicitado' + (x.a === 1 ? '' : 's');
+  const G = P.expedientes.filter(e => vis[e.codigo] !== false).map(e => { const X = L.filter(x => x.p.Expediente === e.codigo).sort((a, b) => peso(b) - peso(a) || b.n - a.n || C.nombre(a.p).localeCompare(C.nombre(b.p))); return { e, X, m: X.filter(x => x.c !== 'verde').length }; }).filter(g => g.X.length);
+  const ab = ST.mfAb || (ST.mfAb = new Set());
+  pm.innerHTML = `<div class="mf-intro"><h3>Toca un punto del mapa</h3><p>O elige un nombre en el tablero.</p>
+    <div class="mf-tab">${G.map(g => `<details data-e="${esc(g.e.codigo)}" ${ab.has(String(g.e.codigo)) ? 'open' : ''}><summary><span class="dot" style="background:${expColor(g.e.codigo)}"></span><b>${esc(expNombre(g.e.codigo))}</b><small>${g.X.length}</small><span class="esp"></span><span class="mf-res luz-${g.m ? mfPeor(g.X) : 'verde'}">${g.m ? g.m + (g.m === 1 ? ' pendiente' : ' pendientes') : 'al día'}</span></summary>
+      ${g.X.map(x => `<button class="mf-li luz-${x.c}" data-accion="mfIr" data-id="${x.p.id}"><span class="mf-dot"></span><span class="mf-dn"><b>${esc(C.nombre(x.p))}</b></span><span class="mf-cn">${est(x)}</span></button>`).join('')}</details>`).join('')}</div></div>`;
+  for (const d of pm.querySelectorAll('.mf-tab details')) d.ontoggle = () => d.open ? ab.add(d.dataset.e) : ab.delete(d.dataset.e); }
+ACC.mfVolver = () => { ST.mapaSel = null; $$('.mf-pw .pin.sel').forEach(x => x.classList.remove('sel')); mfPortada(); };
 VISTAS.mapa = (orig => el => { orig(el); try { mfBarra(el); } catch (e) { console.warn(e); } })(VISTAS.mapa);
 
 // ---------- avisos resumidos a la derecha en cada departamento (y botón en el teléfono) ----------
