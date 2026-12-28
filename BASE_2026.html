@@ -2824,7 +2824,7 @@ VISTAS.mapa = el => {
   <div class="mapa-wrap"><div id="mapa"></div><div class="card panel-mapa" id="panelMapa"><h3>Elige una vivienda</h3><div class="muted">Pincha un punto del mapa o búscala arriba. Verás los km y el tiempo aproximado desde Palena, Chaitén, Futaleufú y Lemuy, con las indicaciones para llegar.</div>
     <div class="mini" style="margin-top:16px">Las etiquetas blancas son las bases desde donde se calculan las distancias. Km y tiempos son aproximados por la red de caminos principal; para la ruta exacta usa el botón de Google Maps (solo se mandan coordenadas).</div></div></div>`;
   if (!window.L) { $('#mapa').innerHTML = '<div class="vacio-grande" style="color:#aaa">No se pudo cargar el mapa.</div>'; return; }
-  const map = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: false }); window._mapa = map;
+  const map = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: false, scrollWheelZoom: false }); window._mapa = map; /* rueda del mouse: baja la página; Ctrl + rueda (o clic en el mapa) acerca el mapa */ (function () { const c = map.getContainer(); let tip, ult = 0; const aviso = () => { if (!tip) { tip = document.createElement('div'); tip.className = 'mf-rueda'; tip.textContent = 'Para acercar el mapa usa Ctrl + rueda, o haz clic en el mapa'; c.appendChild(tip); } tip.classList.add('on'); clearTimeout(tip._t); tip._t = setTimeout(() => tip.classList.remove('on'), 1300); }; c.addEventListener('wheel', e => { if (map.scrollWheelZoom.enabled()) return; if (e.ctrlKey || e.metaKey) { e.preventDefault(); e.stopPropagation(); const t = Date.now(); if (t - ult < 180) return; ult = t; map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() + (e.deltaY < 0 ? 1 : -1)); } else aviso(); }, { passive: false, capture: true }); map.on('click', () => map.scrollWheelZoom.enable()); c.addEventListener('mouseleave', () => map.scrollWheelZoom.disable()); })();
   // la costa simplificada (gris) solo se usa sin internet: con satélite tapaba todo
   const costa = L.geoJSON(window.LAND, { style: { color: '#3a4045', weight: 1, fillColor: '#2a2f33', fillOpacity: 1 }, interactive: false });
   // Fondos sin clave (no piden API key). Si uno falla, se pasa solo al siguiente; sin internet queda la costa simplificada.
@@ -3149,7 +3149,7 @@ function guardarCompartida() {
     marcaGuardado();
   });
 }
-function refrescarSiSePuede() { if (!['cargar', 'modificar', 'correo'].includes(ST.vista) && !document.querySelector('.velo')) ir(ST.vista); }
+function refrescarSiSePuede() { if (!['cargar', 'modificar', 'correo'].includes(ST.vista) && !document.querySelector('.velo')) { const m = document.querySelector('.main'), y = m ? m.scrollTop : 0, wy = window.scrollY; ir(ST.vista); if (m && y) m.scrollTop = y; if (wy) window.scrollTo(0, wy); } }
 async function sincronizar() { // trae cambios de otros PC si el archivo cambió
   if (!ST.compartida || ST.errCompartida) return;
   try { const f = await ST.compartida.getFile(); if (f.lastModified === ST.ultMod) return;
@@ -8661,4 +8661,4 @@ if (document.querySelector('.side')) { layout(); ir(ST.vista || 'inicio', ST.sel
 setTimeout(() => { _smLl = null; smAnuncia(); }, 8000);
 
 </script>
-</body></html>
+<style>.mf-rueda{position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(10,30,22,.45);color:#fff;font-weight:600;font-size:16px;opacity:0;pointer-events:none;transition:opacity .2s}.mf-rueda.on{opacity:1}</style></body></html>
