@@ -2836,7 +2836,7 @@ VISTAS.mapa = el => {
     'Oscuro': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Esri, HERE, Garmin, © OpenStreetMap' }),
     'Oscuro con nombres': L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 18, attribution: '© OpenStreetMap · © CARTO' }),
     'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }),
-    'Sin internet (solo costa)': L.layerGroup([costa]),
+    'Sin internet': L.layerGroup(window.mtCapa ? [costa, window.mtCapa()] : [costa]),
   };
   const ORDEN = Object.keys(FONDOS); let fondo = ST.fondoMapa && FONDOS[ST.fondoMapa] ? ST.fondoMapa : 'Satélite con nombres y caminos';
   const poner = n => { Object.values(FONDOS).forEach(l => map.hasLayer(l) && map.removeLayer(l)); fondo = n; ST.fondoMapa = n; FONDOS[n].addTo(map); FONDOS[n].bringToBack && FONDOS[n].bringToBack(); };
@@ -8809,11 +8809,12 @@ SM_CEN.forEach(([t, L]) => { if (/Seguimiento/.test(t) && !L.some(x => x[0] === 
       $$('.tp-tipos button', m).forEach(b => b.onclick = () => { tipo = b.dataset.t; $$('.tp-tipos button', m).forEach(y => y.setAttribute('aria-pressed', y === b)); pw(); });
       $('#tpF', m).onchange = e => { foto = e.target.files[0] || null; $('#tpFo', m).textContent = foto ? ' Foto lista.' : ''; };
       $('#tpOk', m).onclick = async () => { const id = x ? x.id : Date.now().toString(36); const v = { tipo, poste: tipo === 'poste' ? $('#tpPo', m).value.trim() : '', nota: $('#tpN', m).value.trim() };
-        if (!x) Object.assign(v, { lat: +co.latitude.toFixed(6), lon: +co.longitude.toFixed(6), prec: co.accuracy ? Math.round(co.accuracy) : null, t: ahoraISO(), origen: 'GPS' });
+        if (!x) Object.assign(v, { lat: +co.latitude.toFixed(6), lon: +co.longitude.toFixed(6), prec: co.accuracy ? Math.round(co.accuracy) : null, t: ahoraISO(), origen: co.origen || 'GPS' });
         if (foto) { v.foto = 1; try { const L = await smCola(); L.push({ pid: p.id, tipo: tipo === 'poste' ? 'poste' : 'terreno', nombre: foto.name || 'foto.jpg', fecha: hoy(), blob: foto, pto: id }); await smCola(L); } catch (e) { toast('No se pudo guardar la foto en este equipo'); } }
         dqG(`pto|${p.id}|${id}`, v); cerrar(); toast(foto ? 'Punto guardado. La foto espera en Fotos de terreno hasta que la subas.' : 'Punto guardado.'); ir(ST.vista, ST.sel); };
       const del = $('#tpDel', m); if (del) del.onclick = () => { dqG(`pto|${p.id}|${x.id}`, { quitado: true }); cerrar(); ir(ST.vista, ST.sel); };
     });
+  window.tpEditor = editor;
   ACC.tpTomar = async b => { const p = porId(b.dataset.id); if (!p) return; const t0 = b.textContent; b.disabled = true; b.textContent = 'Leyendo el GPS…'; try { const co = await gps(); editor(p, null, co); } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = t0; } };
   ACC.tpEd = b => { const p = porId(b.dataset.id); const x = p && ptos(p).find(y => y.id === b.dataset.p); if (x) editor(p, x); };
   ACC.tpCopia = b => copiar(b.dataset.c);
@@ -9003,6 +9004,148 @@ setTimeout(() => { _smLl = null; smAnuncia(); }, 8000);
     const m = el.querySelector('#smMs'), av = el.querySelector('.sm-ini > .sm-saludo ~ section.rz-hoja'); if (m && av && av !== m) { av.before(m); if (window._mapa) window._mapa.invalidateSize(); }
   } catch (e) { console.warn(e); } return r; };
   const st = document.createElement('style'); st.textContent = 'body[data-v=inicio] #topBuscar{display:none}.sm-saludo{margin:0 0 14px;overflow:visible}.sm-saludo h2{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.sm-saludo p{color:var(--s);margin:0 0 12px}.sm-saludo .buscador{max-width:720px}.sm-ini>#smMs{margin-bottom:14px}'; document.head.appendChild(st);
+})();
+</script>
+<script>
+/* ===== Mapa de terreno sin señal (28-12): caminos, ríos y lagos en un archivo liviano que queda en el teléfono; marcar puntos, verlos en el mapa general y sacar la imagen JPG ===== */
+(function () {
+  const COMUNAS = [{ k: 'palena', n: 'Palena' }];
+  const TC = { casa: ['Casa nueva', '#2e8b57'], exist: ['Vivienda existente', '#c99700'], poste: ['Poste', '#d9730d'], agua: ['Agua', '#2f74bd'], otro: ['Otro', '#6f7c74'], viv: ['Vivienda (lámina)', '#c0392b'] };
+  const VIA = [{ c: '#d9822b', w: 3.2 }, { c: '#d9a23f', w: 2.6 }, { c: '#6f7672', w: 1.6 }, { c: '#8d7a5c', w: 1.4, d: [6, 4] }, { c: '#9a9a90', w: 1, d: [2, 4] }];
+  const fmt = (a, o) => `${(+a).toFixed(6)}°, ${(+o).toFixed(6)}°`;
+  const css = document.createElement('style'); css.textContent = `
+.mt-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.mt-barra select{min-height:44px;font:inherit;border:1px solid #cfd8d2;border-radius:10px;padding:0 10px;background:#fff;flex:1 1 240px;max-width:420px}
+.mt-acc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.mt-acc .btn{min-height:46px;flex:1 1 150px;justify-content:center}
+#mtMapa{position:relative;isolation:isolate;z-index:0;height:min(64vh,620px);min-height:340px;border-radius:14px;background:#eef1ea;border:1px solid #dfe5e1;overflow:hidden}
+#mtMapa.leaflet-container{background:#eef1ea!important}.mt-pie{flex-wrap:wrap}.mt-pie .btn{flex:1 1 130px;justify-content:center;min-height:44px}#mtMapa .leaflet-control-attribution{font-size:10px}
+.mt-nom{white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;font:600 12px system-ui,sans-serif;color:#24332b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}.mt-nom.rio{color:#1f5f8f;font-weight:500;font-style:italic}
+.mt-pt{display:block;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}.mt-yo{display:block;width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 7px rgba(26,115,232,.22)}
+.mt-img{width:100%;height:auto;border-radius:10px;border:1px solid #dfe5e1;margin:8px 0}`; document.head.appendChild(css);
+
+  // ---- datos del mapa: se bajan una vez y quedan guardados en el equipo ----
+  let datos = null, pidiendo = null;
+  const dec = a => { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([y / 1e5, x / 1e5]); } return o; };
+  const abrir = d => ({ bbox: d.bbox, fuente: d.fuente, pueblos: d.pueblos, caminos: d.caminos.map(r => [r[0], r[1], dec(r[2])]), rios: d.rios.map(r => [r[0], r[1], dec(r[2])]), lagos: d.lagos.map(r => [r[0], r[1].map(dec)]) });
+  const bajar = async k => { const r = await fetch(`mapa/${k}.json`); if (!r.ok) throw new Error('no llegó'); const d = await r.json(); try { await idb.set('mapa_' + k, d); } catch (e) { } return d; };
+  const mtDatos = () => datos ? Promise.resolve(datos) : (pidiendo = pidiendo || (async () => { let d = null; try { d = await idb.get('mapa_palena'); } catch (e) { } if (d) bajar('palena').catch(() => { }); else d = await bajar('palena'); return datos = abrir(d); })().finally(() => { pidiendo = null; }));
+  setTimeout(() => mtDatos().catch(() => { }), 4000);
+
+  // ---- capa liviana sobre Leaflet ----
+  const capaBase = () => { const g = L.layerGroup(), nombres = L.layerGroup(); let map = null, lienzo = null;
+    const etiq = () => { if (!map || !datos) return; nombres.clearLayers(); const z = map.getZoom(), ya = new Set();
+      const pon = (ll, n, cls) => L.marker(ll, { interactive: false, pane: 'mtnombres', icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<span class="mt-nom ${cls || ''}">${esc(n)}</span>` }) }).addTo(nombres);
+      for (const [v, n, lo, la] of datos.pueblos) if (v || z >= 11) pon([la, lo], n);
+      if (z >= 12) for (const [, n, c] of datos.rios) if (n && !ya.has(n)) { const m = c[c.length >> 1]; if (map.getBounds().contains(m)) { ya.add(n); pon(m, n, 'rio'); } } };
+    g.on('add', async () => { map = g._map; if (!map.getPane('mtbase')) { map.createPane('mtbase').style.zIndex = 250; map.createPane('mtnombres').style.zIndex = 450; map.getPane('mtnombres').style.pointerEvents = 'none'; }
+      try { await mtDatos(); } catch (e) { toast('No se pudo cargar el mapa de Palena; ábrelo una vez con señal'); return; }
+      if (!g._map) return;
+      if (!lienzo) { lienzo = true; const R = L.canvas({ pane: 'mtbase', padding: .4 }), o = { renderer: R, pane: 'mtbase', interactive: false };
+        for (const [, anillos] of datos.lagos) L.polygon(anillos, Object.assign({ stroke: false, fillColor: '#a9cfea', fillOpacity: 1 }, o)).addTo(g);
+        for (const [rio, , c] of datos.rios) L.polyline(c, Object.assign({ color: '#6aaad6', weight: rio ? 2.6 : 1 }, o)).addTo(g);
+        for (let k = VIA.length - 1; k >= 0; k--) for (const [t, , c] of datos.caminos) if (t === k) L.polyline(c, Object.assign({ color: VIA[k].c, weight: VIA[k].w, dashArray: VIA[k].d ? VIA[k].d.join(' ') : null }, o)).addTo(g); }
+      nombres.addTo(map); map.attributionControl && map.attributionControl.addAttribution(datos.fuente); map.on('zoomend moveend', etiq); etiq(); });
+    g.on('remove', () => { if (!map) return; nombres.remove(); map.off('zoomend moveend', etiq); map.attributionControl && datos && map.attributionControl.removeAttribution(datos.fuente); });
+    return g; };
+  window.mtCapa = capaBase;
+
+  const todos = () => postulados().flatMap(p => (window.tpPuntos ? tpPuntos(p) : []).map(x => ({ p, x })));
+  const puntosDe = p => { const L0 = []; if (p.Latitud && p.Longitud) L0.push({ tipo: 'viv', lat: +p.Latitud, lon: +p.Longitud }); return L0.concat(tpPuntos(p)); };
+  const nomPunto = x => (TC[x.tipo] || TC.otro)[0] + (x.poste ? ' ' + x.poste : '');
+  const marca = (la, lo, color) => L.marker([la, lo], { icon: L.divIcon({ className: '', html: `<i class="mt-pt" style="background:${color}"></i>`, iconSize: [18, 18], iconAnchor: [9, 9] }) });
+
+  // los puntos de terreno también se ven en el mapa general (Inicio y Mapa y rutas)
+  const VM = VISTAS.mapa;
+  VISTAS.mapa = el => { const r = VM(el); try { const map = window._mapa; if (map) for (const { p, x } of todos()) marca(x.lat, x.lon, (TC[x.tipo] || TC.otro)[1]).bindTooltip(`${esc(C.nombre(p))}<br><small>${esc(nomPunto(x))} · ${fmt(x.lat, x.lon)}</small>`, { direction: 'top' }).on('click', () => ir('ficha', p.id)).addTo(map); } catch (e) { console.warn(e); } return r; };
+
+  // ---- imagen JPG con los puntos ----
+  const mx = lo => (lo + 180) / 360, my = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+  async function imagen(p, fondo) {
+    const P = puntosDe(p); if (!P.length) throw new Error('Esta familia todavía no tiene puntos ni coordenadas');
+    const W = 1600, H = 1200, pie = 64 + 34 * Math.min(P.length, 8), alto = H - pie;
+    const X = P.map(x => mx(x.lon)), Y = P.map(x => my(x.lat)); const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
+    const zf = Math.min(fondo === 'sat' ? 17.6 : 15.5, Math.log2((W - 360) / 256 / Math.max(x1 - x0, 1e-9)), Math.log2((alto - 220) / 256 / Math.max(y1 - y0, 1e-9)));
+    const k = 256 * 2 ** zf, ox = (x0 + x1) / 2 * k - W / 2, oy = (y0 + y1) / 2 * k - alto / 2; const pt = (la, lo) => [mx(lo) * k - ox, my(la) * k - oy];
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#eef1ea'; g.fillRect(0, 0, W, H); let fuente;
+    if (fondo === 'sat') { const z = Math.min(17, Math.floor(zf)), e = 2 ** (zf - z), t = 256 * e, T = []; let ok = 0;
+      for (let tx = Math.floor(ox / t); tx <= Math.floor((ox + W) / t); tx++) for (let ty = Math.floor(oy / t); ty <= Math.floor((oy + alto) / t); ty++)
+        T.push(new Promise(fin => { const im = new Image(); im.crossOrigin = 'anonymous'; const s = setTimeout(fin, 12000); im.onload = () => { ok++; g.drawImage(im, tx * t - ox, ty * t - oy, t + 1, t + 1); clearTimeout(s); fin(); }; im.onerror = () => { clearTimeout(s); fin(); }; im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`; }));
+      await Promise.all(T); if (ok < T.length) throw new Error('No cargó la foto satelital; usa el plano o prueba con mejor señal'); fuente = 'Imagen satelital: Esri, Maxar, Earthstar Geographics';
+    } else { const d = await mtDatos(); fuente = d.fuente; g.lineJoin = 'round'; g.lineCap = 'round';
+      const trazo = c => c.forEach(([la, lo], i) => { const [a, b] = pt(la, lo); i ? g.lineTo(a, b) : g.moveTo(a, b); });
+      g.fillStyle = '#a9cfea'; for (const [, an] of d.lagos) { g.beginPath(); an.forEach(c => { trazo(c); g.closePath(); }); g.fill('evenodd'); }
+      for (const [rio, , c] of d.rios) { g.strokeStyle = '#6aaad6'; g.lineWidth = rio ? 6 : 2; g.beginPath(); trazo(c); g.stroke(); }
+      for (let v = VIA.length - 1; v >= 0; v--) { g.strokeStyle = VIA[v].c; g.lineWidth = VIA[v].w * 2.2; g.setLineDash((VIA[v].d || []).map(n => n * 2)); for (const [t, , c] of d.caminos) if (t === v) { g.beginPath(); trazo(c); g.stroke(); } } g.setLineDash([]);
+      const texto = (s, a, b, f, col) => { g.font = f; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText(s, a, b); g.fillStyle = col; g.fillText(s, a, b); };
+      const ya = new Set(); const nombrar = (n, c, col) => { if (!n || ya.has(n)) return; const q = c.map(([la, lo]) => pt(la, lo)).filter(([a, b]) => a > 140 && a < W - 140 && b > 120 && b < alto - 40); if (!q.length) return; ya.add(n); const [a, b] = q[q.length >> 1]; texto(n, a, b, 'italic 24px Arial', col); };
+      for (const [, n, c] of d.rios) nombrar(n, c, '#1f5f8f'); for (const [t, n, c] of d.caminos) if (t < 3) nombrar(n, c, '#5c4320');
+      for (const [, n, lo, la] of d.pueblos) { const [a, b] = pt(la, lo); if (a > 0 && a < W && b > 0 && b < alto) texto(n, a, b, 'bold 30px Arial', '#24332b'); } }
+    g.setLineDash([]); P.forEach((x, i) => { const [a, b] = pt(x.lat, x.lon); g.beginPath(); g.arc(a, b, 19, 0, 7); g.fillStyle = (TC[x.tipo] || TC.otro)[1]; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.fillText(i + 1, a, b + 8); });
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 0, W, 66); g.fillStyle = '#10241a'; g.textAlign = 'left'; g.font = 'bold 34px Arial'; g.fillText(C.nombre(p) + (p.Localidad ? ' · ' + p.Localidad : ''), 24, 45);
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(W - 90, 84, 66, 90); g.fillStyle = '#000'; g.textAlign = 'center'; g.font = 'bold 30px Arial'; g.fillText('N', W - 57, 116); g.beginPath(); g.moveTo(W - 57, 126); g.lineTo(W - 75, 164); g.lineTo(W - 39, 164); g.fill();
+    const la = (P[0].lat) * Math.PI / 180, mpp = 40075016.7 * Math.cos(la) / k; const m = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(n => n / mpp <= 340).pop() || 20;
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(16, alto - 62, m / mpp + 28, 50); g.fillStyle = '#000'; g.fillRect(30, alto - 30, m / mpp, 7); g.font = '22px Arial'; g.textAlign = 'left'; g.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', 30, alto - 37);
+    g.fillStyle = '#fff'; g.fillRect(0, alto, W, pie); g.fillStyle = '#cfd8d2'; g.fillRect(0, alto, W, 2);
+    P.slice(0, 8).forEach((x, i) => { const b = alto + 34 + i * 34; g.fillStyle = (TC[x.tipo] || TC.otro)[1]; g.beginPath(); g.arc(36, b - 8, 13, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 16px Arial'; g.textAlign = 'center'; g.fillText(i + 1, 36, b - 2); g.fillStyle = '#10241a'; g.textAlign = 'left'; g.font = '24px Arial'; g.fillText(nomPunto(x), 64, b); g.fillText(fmt(x.lat, x.lon), 520, b); });
+    g.fillStyle = '#5f6c65'; g.font = '18px Arial'; g.textAlign = 'right'; g.fillText(fuente + (P.length > 8 ? ` · ${P.length - 8} puntos más en la ficha` : ''), W - 20, H - 16);
+    return new Promise((ok, ko) => cv.toBlob(b => b ? ok(b) : ko(new Error('No se pudo crear la imagen')), 'image/jpeg', .9));
+  }
+
+  // ---- guardar en la carpeta Técnica (si no hay señal, espera en el equipo) ----
+  const cola = async v => { if (v === undefined) return (await idb.get('mtPend')) || []; await idb.set('mtPend', v); };
+  const subir = async it => { const p = porId(it.pid); if (!p) throw new Error('No encuentro a la familia'); const dir = await dqCarpeta(p, 'tecnico'); return dqSubirNuevo(dir + '/' + it.nombre, it.blob); };
+  const guardarCarpeta = async it => { if (navigator.onLine && hayNube()) { await subir(it); toast('Imagen guardada en la carpeta Técnica.'); } else { const L0 = await cola(); L0.push(it); await cola(L0); toast('Sin señal o sin entrar con la cuenta: la imagen quedó en este equipo. Súbela desde «Mapa sin señal».'); } };
+  ACC.mtPend = async b => { if (!navigator.onLine || !hayNube()) return toast('Entra con la cuenta de la empresa y con señal para subirlas'); b.disabled = true; let L0 = await cola(), mal = ''; for (const it of L0.slice()) { try { await subir(it); L0 = L0.filter(x => x !== it); await cola(L0); } catch (e) { mal = e.message; } } toast(mal ? 'Quedó sin subir: ' + mal : 'Imágenes guardadas en la carpeta Técnica.'); ir(ST.vista, ST.sel); };
+  const vistaPrevia = p => modal(`<h3>Imagen del mapa</h3><div class="hint">${esc(C.nombre(p))}</div><div class="mt-acc"><button class="btn" data-f="sat">Foto satelital</button><button class="btn" data-f="plano">Plano liviano</button></div><p class="mini" id="mtEst"></p><img class="mt-img" id="mtImg" alt="Vista previa del mapa con los puntos" hidden><div class="pie mt-pie"><button class="btn" data-cerrar>Cerrar</button><button class="btn" id="mtBaj" disabled>Descargar</button><button class="btn prim" id="mtGua" disabled>Guardar en la carpeta Técnica</button></div>`, (m, cerrar) => {
+    let blob = null, turno = 0; const nombre = () => `Mapa de puntos - ${dqLimpio(C.nombre(p))} - ${hoy()}.jpg`;
+    const ver = async f => { const t = ++turno; blob = null; $('#mtGua', m).disabled = $('#mtBaj', m).disabled = true; $('#mtEst', m).textContent = 'Armando la imagen…'; $$('[data-f]', m).forEach(b => b.classList.toggle('prim', b.dataset.f === f));
+      try { const b = await imagen(p, f); if (t !== turno) return; blob = b; const i = $('#mtImg', m); i.src = URL.createObjectURL(b); i.hidden = false; $('#mtEst', m).textContent = ''; $('#mtGua', m).disabled = $('#mtBaj', m).disabled = false; }
+      catch (e) { if (t !== turno) return; if (f === 'sat') { await ver('plano'); $('#mtEst', m).textContent = 'No cargó la foto satelital (falta señal); te dejo el plano.'; } else { $('#mtEst', m).textContent = e.message; $('#mtImg', m).hidden = true; } } };
+    $$('[data-f]', m).forEach(b => b.onclick = () => ver(b.dataset.f));
+    $('#mtBaj', m).onclick = () => descargar(blob, nombre());
+    $('#mtGua', m).onclick = async () => { const b = $('#mtGua', m); b.disabled = true; try { await guardarCarpeta({ pid: p.id, nombre: nombre(), blob }); cerrar(); } catch (e) { $('#mtEst', m).textContent = 'No se guardó: ' + e.message + '. Puedes descargarla.'; b.disabled = false; } };
+    ver(navigator.onLine ? 'sat' : 'plano'); });
+  ACC.mtImagen = b => { const p = porId(b.dataset.id); if (p) vistaPrevia(p); };
+
+  // ---- la vista para terreno ----
+  TITULOS.campo = 'Mapa sin señal'; ICON.campo = ICON.mapa || '';
+  let vigia = null, yo = null;
+  VISTAS.campo = el => {
+    const S = ST.campo = ST.campo || {}; if (ST.sel && porId(ST.sel) && S.ult !== ST.sel) { S.pid = ST.sel; S.centrar = 1; S.ult = ST.sel; }
+    const p = S.pid && porId(S.pid); const ps = postulados().slice().sort(rdOrden);
+    sub('Caminos, ríos y lagos de Palena guardados en el teléfono. Toca el mapa o usa tu ubicación para marcar un punto.');
+    el.innerHTML = `<div class="rz"><div class="mt-barra"><select id="mtFam" aria-label="Familia"><option value="">¿Para quién es el punto?</option>${rdComunas(ps).map(([c, Lc]) => `<optgroup label="${esc(expNombre(c))}">${Lc.map(x => `<option value="${x.id}" ${x.id === S.pid ? 'selected' : ''}>${esc(C.nombre(x))}</option>`).join('')}</optgroup>`).join('')}</select><span class="mini" id="mtEst">Cargando el mapa…</span></div>
+      <div id="mtMapa"></div>
+      <div class="mt-acc"><button class="btn prim" id="mtAqui">${ic('mapa')}Marcar donde estoy</button><button class="btn" id="mtYo">Ver dónde estoy</button>${p ? `<button class="btn" data-accion="mtImagen" data-id="${p.id}">Imagen JPG</button><button class="btn" data-accion="tpKmz" data-id="${p.id}">KMZ</button><button class="btn" data-ir-ficha="1">Ver ficha</button>` : ''}</div><div id="mtCola"></div></div>`;
+    cola().then(c => { const d = $('#mtCola', el); if (d && c.length) d.innerHTML = `<button class="btn" data-accion="mtPend">Subir ${c.length} imagen${c.length > 1 ? 'es' : ''} a la carpeta Técnica</button>`; });
+    mtDatos().then(() => { const e = $('#mtEst', el); if (e) e.textContent = 'Mapa guardado en este equipo'; }).catch(() => { const e = $('#mtEst', el); if (e) e.textContent = 'Falta cargar el mapa: ábrelo una vez con señal'; });
+    const fi = $('[data-ir-ficha]', el); if (fi) fi.onclick = () => ir('ficha', p.id);
+    $('#mtFam', el).onchange = e => { S.pid = e.target.value || null; S.centrar = 1; S.ult = ST.sel; ir('campo', ST.sel); };
+    if (!window.L) { $('#mtMapa', el).innerHTML = '<p class="mini">No se pudo abrir el mapa.</p>'; return; }
+    if (window._mtMapa) try { window._mtMapa.remove(); } catch (e) { }
+    const map = L.map($('#mtMapa', el), { maxZoom: 18, minZoom: 8, zoomSnap: .5 }); window._mtMapa = map; map.attributionControl.setPrefix(false);
+    const capa = L.layerGroup(); const suyos = p ? puntosDe(p) : [];
+    if (S.centrar && suyos.length) { suyos.length > 1 ? map.fitBounds(suyos.map(x => [x.lat, x.lon]), { padding: [50, 50], maxZoom: 16 }) : map.setView([suyos[0].lat, suyos[0].lon], 15); S.centrar = 0; } else if (S.v) map.setView(S.v[0], S.v[1]); else map.setView([-43.6, -71.82], 11);
+    capaBase().addTo(map); capa.addTo(map); map.on('moveend', () => { S.v = [map.getCenter(), map.getZoom()]; });
+    for (const x of ps) if (x.Latitud && x.Longitud) { const sel = x.id === S.pid; marca(+x.Latitud, +x.Longitud, sel ? TC.viv[1] : '#1F5A43').bindTooltip(esc(C.nombre(x)) + '<br><small>' + fmt(x.Latitud, x.Longitud) + '</small>', { direction: 'top' }).on('click', () => { if (!sel) { S.pid = x.id; S.ult = ST.sel; ir('campo', ST.sel); } }).addTo(capa); }
+    for (const { p: q, x } of todos()) marca(x.lat, x.lon, (TC[x.tipo] || TC.otro)[1]).bindTooltip(`${esc(nomPunto(x))} · ${esc(C.nombre(q))}<br><small>${fmt(x.lat, x.lon)}</small>`, { direction: 'top' }).on('click', () => tpEditor(q, x)).addTo(capa);
+    const sinFam = () => { toast('Primero elige para quién es el punto'); $('#mtFam', el).focus(); };
+    map.on('click', e => { const { lat, lng } = e.latlng; const d = document.createElement('div'); d.innerHTML = `<div style="margin-bottom:6px">${fmt(lat, lng)}</div><button class="btn prim chico">Marcar punto aquí</button>`; d.querySelector('button').onclick = () => { map.closePopup(); const q = S.pid && porId(S.pid); if (!q) return sinFam(); tpEditor(q, null, { latitude: lat, longitude: lng, origen: 'mapa' }); }; L.popup().setLatLng(e.latlng).setContent(d).openOn(map); });
+    let yoM = null; const pintaYo = () => { if (!yo) return; const ll = [yo.latitude, yo.longitude]; if (!yoM) yoM = L.marker(ll, { interactive: false, icon: L.divIcon({ className: '', html: '<i class="mt-yo"></i>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(map); else yoM.setLatLng(ll); };
+    const seguir = centrar => { if (!navigator.geolocation) return toast('Este equipo no tiene GPS'); if (vigia !== null) navigator.geolocation.clearWatch(vigia); let primero = centrar;
+      vigia = navigator.geolocation.watchPosition(pos => { if (ST.vista !== 'campo') { navigator.geolocation.clearWatch(vigia); vigia = null; return; } yo = pos.coords; const m = window._mtMapa; if (m === map) { pintaYo(); if (primero) { primero = false; map.setView([yo.latitude, yo.longitude], Math.max(map.getZoom(), 15)); } } }, er => toast(er.code === 1 ? 'Falta dar permiso de ubicación al navegador' : 'Todavía no hay GPS; sal a un lugar abierto'), { enableHighAccuracy: true, maximumAge: 5000 }); };
+    pintaYo(); if (vigia !== null) seguir(false);
+    $('#mtYo', el).onclick = () => { if (yo) map.setView([yo.latitude, yo.longitude], Math.max(map.getZoom(), 15)); seguir(!yo); };
+    $('#mtAqui', el).onclick = () => { const q = S.pid && porId(S.pid); if (!q) return sinFam(); const b = $('#mtAqui', el), t = b.innerHTML; b.disabled = true; b.textContent = 'Leyendo el GPS…';
+      navigator.geolocation.getCurrentPosition(pos => { b.disabled = false; b.innerHTML = t; tpEditor(q, null, pos.coords); }, er => { b.disabled = false; b.innerHTML = t; toast(er.code === 1 ? 'Falta dar permiso de ubicación al navegador' : 'No se pudo leer el GPS; sal a un lugar abierto'); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }); };
+    setTimeout(() => { if (window._mtMapa === map) map.invalidateSize(); }, 100);
+  };
+  try { const i = MENU.findIndex(x => Array.isArray(x) && x[0] === 'ruta'); if (i >= 0 && !MENU.some(x => Array.isArray(x) && x[0] === 'campo')) MENU.splice(i + 1, 0, ['campo', 'Mapa sin señal']); RD_AREA_DE.campo = 'Postulantes'; } catch (e) { }
+  // accesos: tarjeta Terreno de la ficha y saludo del Inicio
+  const FI = VISTAS.ficha;
+  VISTAS.ficha = el => { const r = FI(el); try { const a = el.querySelector('.tp-card > .tp-acc:last-child'); if (a) a.insertAdjacentHTML('beforeend', `<button class="btn" data-ir="campo">Ver en el mapa sin señal</button><button class="btn" data-accion="mtImagen" data-id="${esc(ST.sel)}">Imagen JPG del mapa</button>`); } catch (e) { } return r; };
+  const IN = VISTAS.inicio;
+  VISTAS.inicio = el => { const r = IN(el); try { const s = el.querySelector('.sm-saludo'); if (s) { s.insertAdjacentHTML('beforeend', `<p style="margin:10px 0 0"><button class="btn" id="mtIr">${ic('mapa')}Mapa sin señal para terreno</button></p>`); s.querySelector('#mtIr').onclick = () => { if (ST.campo) { ST.campo.pid = null; ST.campo.ult = ST.sel; } ir('campo', ST.sel); }; } } catch (e) { } return r; };
+  if (ST.vista === 'inicio') try { ir('inicio'); } catch (e) { }
 })();
 </script>
 </body></html>
