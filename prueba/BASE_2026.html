@@ -8992,4 +8992,17 @@ setTimeout(() => { _smLl = null; smAnuncia(); }, 8000);
   if (!ACC.antIr) ACC.antIr = b => { const p = porId(b.dataset.id); if (!p) return; ir('ficha', p.id); };
 })();
 </script>
+<script>
+// ======================= INICIO: saludo con el buscador y mapa arriba (28-12) =======================
+(() => {
+  const INI = VISTAS.inicio;
+  VISTAS.inicio = el => { const r = INI(el); try {
+    const h = el.querySelector('.sm-ini > header.sm-hola'); if (!h) return r; const nom = String(ST.usuario || '').split(' ')[0];
+    h.outerHTML = `<section class="rz-hoja sm-saludo"><h2>Hola${nom ? ' ' + esc(nom) : ''}, ¿qué necesitas hoy?</h2><p>Escribe 3 letras de un nombre, RUT o localidad y elige de la lista.</p><div id="busInicio"></div></section>`;
+    montarBuscador($('#busInicio', el), p => ir('ficha', p.id), { grande: true });
+    const m = el.querySelector('#smMs'), av = el.querySelector('.sm-ini > .sm-saludo ~ section.rz-hoja'); if (m && av && av !== m) { av.before(m); if (window._mapa) window._mapa.invalidateSize(); }
+  } catch (e) { console.warn(e); } return r; };
+  const st = document.createElement('style'); st.textContent = 'body[data-v=inicio] #topBuscar{display:none}.sm-saludo{margin:0 0 14px;overflow:visible}.sm-saludo h2{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.sm-saludo p{color:var(--s);margin:0 0 12px}.sm-saludo .buscador{max-width:720px}.sm-ini>#smMs{margin-bottom:14px}'; document.head.appendChild(st);
+})();
+</script>
 </body></html>
