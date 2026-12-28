@@ -8477,7 +8477,7 @@ const MF_TXT = { rojo: 'Tiene pendientes', amar: 'Hay documentos solicitados', v
 
 function mfPanel(p) {
   const K = Object.keys(DP); const D = K.map(k => [k, mfDep(p, k)]); const pc = Math.floor(D.reduce((a, [, x]) => a + x.pc, 0) / D.length); const c = mfPeor(D.map(x => x[1])); const m = rzM(p) || {};
-  const R = D.flatMap(([k, x]) => x.R.map(n => [k, n])), A = D.flatMap(([k, x]) => x.A.map(n => [k, n])); const mas = R.length + A.length - Math.min(R.length, 4) - Math.min(A.length, 2);
+  const uni = L => { const v = new Set(); return L.filter(([, n]) => !v.has(n) && v.add(n)); }; const R = uni(D.flatMap(([k, x]) => x.R.map(n => [k, n]))), A = uni(D.flatMap(([k, x]) => x.A.map(n => [k, n]))); const mas = R.length + A.length - Math.min(R.length, 4) - Math.min(A.length, 2);
   const lugar = [p.Localidad, p.Comuna].filter(Boolean).join(', ');
   return `<div class="mf-ficha">
     <div class="mf-cab"><div class="avatar mf-avt" style="background:${expColor(p.Expediente)}">${ini(p)}</div><div class="mf-nom"><b>${esc(C.nombre(p))}</b><small>${esc(C.rut(p))}${lugar ? ' · ' + esc(lugar) : ''}</small></div></div>
@@ -8510,7 +8510,7 @@ function mfBarra(el) {
   if (!ST.mapaSel) mfPortada();
 }
 function mfPortada() { const pm = $('#panelMapa'); if (!pm) return; const F = ST.mapaF || {}; const ks = F.dep && DP[F.dep] ? [F.dep] : Object.keys(DP);
-  const L = postulados().filter(p => p.Latitud && p.Longitud).map(p => { const D = ks.map(k => mfDep(p, k)); return { p, c: mfPeor(D), n: D.reduce((a, x) => a + x.R.length + (x.c === 'rojo' && !x.R.length ? 1 : 0), 0), a: D.reduce((a, x) => a + x.A.length, 0) }; }).filter(x => x.c !== 'verde').sort((a, b) => (b.n - a.n) || (b.a - a.a)).slice(0, 7);
+  const L = postulados().filter(p => p.Latitud && p.Longitud).map(p => { const D = ks.map(k => mfDep(p, k)); return { p, c: mfPeor(D), n: new Set(D.flatMap(x => x.c === 'rojo' && !x.R.length ? ['_'] : x.R)).size, a: new Set(D.flatMap(x => x.A)).size }; }).filter(x => x.c !== 'verde').sort((a, b) => (b.n - a.n) || (b.a - a.a)).slice(0, 7);
   pm.innerHTML = `<div class="mf-intro"><h3>Toca un punto del mapa</h3><p>Verás su ficha breve, cuánto lleva en cada departamento y qué le falta. Los puntos con luz que gira tienen algo pendiente.</p>
     ${L.length ? `<h4>Con más pendientes${F.dep ? ' en ' + esc(DP[F.dep].n) : ''}</h4>${L.map(x => `<button class="mf-li luz-${x.c}" data-accion="mfIr" data-id="${x.p.id}"><span class="mf-dot"></span><span class="mf-dn"><b>${esc(C.nombre(x.p))}</b><small>${esc(expNombre(x.p.Expediente))}</small></span><span class="mf-cn">${x.n ? x.n + (x.n === 1 ? ' falta' : ' faltan') : x.a + ' solicitado' + (x.a === 1 ? '' : 's')}</span></button>`).join('')}` : '<p class="mf-ok">Todos al día.</p>'}</div>`; }
 VISTAS.mapa = (orig => el => { orig(el); try { mfBarra(el); } catch (e) { console.warn(e); } })(VISTAS.mapa);
