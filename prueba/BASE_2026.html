@@ -2824,7 +2824,7 @@ VISTAS.mapa = el => {
   <div class="mapa-wrap"><div id="mapa"></div><div class="card panel-mapa" id="panelMapa"><h3>Elige una vivienda</h3><div class="muted">Pincha un punto del mapa o búscala arriba. Verás los km y el tiempo aproximado desde Palena, Chaitén, Futaleufú y Lemuy, con las indicaciones para llegar.</div>
     <div class="mini" style="margin-top:16px">Las etiquetas blancas son las bases desde donde se calculan las distancias. Km y tiempos son aproximados por la red de caminos principal; para la ruta exacta usa el botón de Google Maps (solo se mandan coordenadas).</div></div></div>`;
   if (!window.L) { $('#mapa').innerHTML = '<div class="vacio-grande" style="color:#aaa">No se pudo cargar el mapa.</div>'; return; }
-  const map = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: false, scrollWheelZoom: false }); window._mapa = map; /* rueda del mouse: baja la página; Ctrl + rueda (o clic en el mapa) acerca el mapa */ (function () { const c = map.getContainer(); let tip, ult = 0; const aviso = () => { if (!tip) { tip = document.createElement('div'); tip.className = 'mf-rueda'; tip.textContent = 'Para acercar el mapa usa Ctrl + rueda, o haz clic en el mapa'; c.appendChild(tip); } tip.classList.add('on'); clearTimeout(tip._t); tip._t = setTimeout(() => tip.classList.remove('on'), 1300); }; c.addEventListener('wheel', e => { if (map.scrollWheelZoom.enabled()) return; if (e.ctrlKey || e.metaKey) { e.preventDefault(); e.stopPropagation(); const t = Date.now(); if (t - ult < 180) return; ult = t; map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() + (e.deltaY < 0 ? 1 : -1)); } else aviso(); }, { passive: false, capture: true }); map.on('click', () => map.scrollWheelZoom.enable()); c.addEventListener('mouseleave', () => map.scrollWheelZoom.disable()); if (window.matchMedia && matchMedia('(pointer: coarse)').matches) { map.dragging.disable(); let t0 = 0; c.addEventListener('touchstart', e => { t0 = e.touches.length; }, { passive: true }); c.addEventListener('touchmove', e => { if (e.touches.length === 1 && t0 === 1) { aviso(); if (tip) tip.textContent = 'Para mover el mapa usa dos dedos'; } }, { passive: true }); } })();
+  const map = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: false, scrollWheelZoom: false }); window._mapa = map; /* rueda del mouse: baja la página; Ctrl + rueda (o clic en el mapa) acerca el mapa */ (function () { const c = map.getContainer(); let tip, ult = 0; const aviso = () => { if (!tip) { tip = document.createElement('div'); tip.className = 'mf-rueda'; tip.textContent = 'Para acercar el mapa usa Ctrl + rueda, o los botones + y −'; c.appendChild(tip); } tip.classList.add('on'); clearTimeout(tip._t); tip._t = setTimeout(() => tip.classList.remove('on'), 1300); }; /* la rueda siempre baja la página (escucha pasiva: no frena el scroll); solo con Ctrl o Cmd apretado se escucha la rueda para acercar */ let vis = 0; c.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) return; const t = Date.now(); if (t - vis > 4000) { vis = t; aviso(); } }, { passive: true }); const zoom = e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); e.stopPropagation(); const t = Date.now(); if (t - ult < 180) return; ult = t; map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() + (e.deltaY < 0 ? 1 : -1)); }; let on = false; const pon = v => { if (v === on) return; on = v; if (v) c.addEventListener('wheel', zoom, { passive: false, capture: true }); else c.removeEventListener('wheel', zoom, { capture: true }); }; addEventListener('keydown', e => { if (e.key === 'Control' || e.key === 'Meta') pon(true); }); addEventListener('keyup', e => { if (e.key === 'Control' || e.key === 'Meta') pon(false); }); addEventListener('blur', () => pon(false)); if (window.matchMedia && matchMedia('(pointer: coarse)').matches) { map.dragging.disable(); let t0 = 0; c.addEventListener('touchstart', e => { t0 = e.touches.length; }, { passive: true }); c.addEventListener('touchmove', e => { if (e.touches.length === 1 && t0 === 1) { aviso(); if (tip) tip.textContent = 'Para mover el mapa usa dos dedos'; } }, { passive: true }); } })();
   // la costa simplificada (gris) solo se usa sin internet: con satélite tapaba todo
   const costa = L.geoJSON(window.LAND, { style: { color: '#3a4045', weight: 1, fillColor: '#2a2f33', fillOpacity: 1 }, interactive: false });
   // Fondos sin clave (no piden API key). Si uno falla, se pasa solo al siguiente; sin internet queda la costa simplificada.
@@ -8760,6 +8760,47 @@ setTimeout(() => { _smLl = null; smAnuncia(); }, 8000);
       document.body.appendChild(d);
     });
   } catch (e) { }
+})();
+</script>
+<script>/* ===== Ronda 11 (28-12 tarde): mapa fluido (sin scroll interno ni rueda atrapada) y comunas que se despliegan en el Inicio ===== */
+(function () {
+  try {
+    const st = document.createElement('style'); st.id = 'r11-estilos';
+    st.textContent = `.mapa-wrap{height:auto!important;min-height:0!important;align-items:start}
+#mapa{height:min(68vh,620px);min-height:380px;contain:layout paint}
+.panel-mapa{overflow:visible!important;max-height:none!important}
+.sm-cn[aria-expanded="true"]{background:color-mix(in srgb,var(--c) 10%,#fff)!important}
+.sm-cn .sm-flecha{display:inline-block;margin-left:6px;transition:transform .2s;color:#5f6c65}.sm-cn[aria-expanded="true"] .sm-flecha{transform:rotate(90deg)}
+.sm-desp{grid-column:1/-1;margin:0 0 6px;border:1px solid var(--borde,#E2E8E5);border-left:5px solid var(--c);border-radius:12px;background:#fff;padding:6px 12px 10px}
+.sm-dfam{display:grid;grid-template-columns:minmax(150px,1.4fr) 70px repeat(5,minmax(60px,1fr)) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #edf1ee}
+.sm-dfam:first-of-type{border-top:0}
+.sm-dfam b{display:block;font-size:14.5px;line-height:1.25}.sm-dfam small{display:block;color:#5f6c65;font-size:12.5px}
+.sm-dfam .sm-dpc{font-weight:700;text-align:right}
+.sm-dfam .sm-dk{min-height:36px;border:1px solid #dfe5e1;border-radius:9px;background:#fff;font:inherit;font-size:13px;cursor:pointer;padding:0 6px}
+.sm-dfam .sm-dk.ok{background:#eef7f1;border-color:#cfe6d7;color:#1d5c3a}.sm-dfam .sm-dk.mal{background:#fdf0ef;border-color:#f1cfcb;color:#9b2c24}
+.sm-dcab span{font-size:12px;color:#5f6c65;font-weight:600}.sm-dfam .sm-dk i{font-style:normal;display:none}
+.sm-dpie{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media(max-width:900px){.sm-dcab{display:none!important}.sm-dfam .sm-dk i{display:inline}.sm-dfam{grid-template-columns:1fr auto;gap:6px 10px}.sm-dfam .sm-dks{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.sm-dfam .sm-dir{grid-column:1/-1}}
+@media(min-width:901px){.sm-dfam .sm-dks{display:contents}}`;
+    document.head.appendChild(st);
+  } catch (e) { }
+  const K = () => Object.keys(DP);
+  const fila = p => { const ks = K(); const A = ks.map(k => dqAvance([p], k).pc); const pc = Math.floor(A.reduce((a, x) => a + x, 0) / A.length);
+    return `<div class="sm-dfam"><span><b>${esc(C.nombre(p))}</b><small>${esc([p.Localidad, p['Tipología']].filter(Boolean).join(' · '))}</small></span><span class="sm-dpc">${pc}%</span><span class="sm-dks">${ks.map((k, i) => `<button class="sm-dk ${A[i] >= 100 ? 'ok' : A[i] < 50 ? 'mal' : ''}" data-accion="dqFamDe" data-k="${k}" data-id="${p.id}" aria-label="${esc(DP[k].n)} de ${esc(C.nombre(p))}, ${A[i]}%"><i>${esc(DP[k].n.slice(0, 3))}</i> ${A[i]}%</button>`).join('')}</span><button class="btn chico sm-dir" data-accion="antIr" data-id="${p.id}">Antecedentes</button></div>`; };
+  ACC.smComAbre = b => {
+    const c = b.dataset.c, S = smLeido(); S.abre = S.abre || {}; const row = b.closest('.sm-cf'); const sig = row && row.nextElementSibling;
+    if (sig && sig.classList.contains('sm-desp')) { sig.remove(); b.setAttribute('aria-expanded', 'false'); delete S.abre[c]; return; }
+    const L = postulados().filter(p => p.Expediente === c).sort(rdOrden);
+    const d = document.createElement('div'); d.className = 'sm-desp'; d.style.setProperty('--c', expColor(c)); d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Postulantes de ' + expNombre(c));
+    d.innerHTML = `<div class="sm-dfam sm-dcab" aria-hidden="true"><span>Familia</span><span class="sm-dpc">Total</span>${K().map(k => `<span>${esc(DP[k].n)}</span>`).join('')}<span></span></div>` + L.map(fila).join('') + `<div class="sm-dpie"><button class="btn chico" data-accion="smCie" data-c="${esc(c)}">Qué falta para cerrar ${esc(expNombre(c))}</button></div>`;
+    row.after(d); b.setAttribute('aria-expanded', 'true'); S.abre[c] = 1;
+  };
+  const INI = VISTAS.inicio;
+  VISTAS.inicio = el => { const r = INI(el); try { const S = smLeido(); el.querySelectorAll('.sm-cn[data-accion="smCie"]').forEach(b => { b.dataset.accion = 'smComAbre'; b.title = 'Ver sus postulantes'; b.setAttribute('aria-expanded', 'false'); const bb = b.querySelector('b'); if (bb) bb.insertAdjacentHTML('beforeend', '<span class="sm-flecha" aria-hidden="true">›</span>'); if (S.abre && S.abre[b.dataset.c]) ACC.smComAbre(b); }); } catch (e) { console.warn(e); } return r; };
+  // En el cierre por expediente: cada familia también lleva a sus antecedentes
+  const CIE = VISTAS.cierre;
+  VISTAS.cierre = el => { const r = CIE(el); try { el.querySelectorAll('.sm-fila').forEach(d => { const b = d.querySelector('[data-accion="dqFamDe"]') || null; const id = b ? b.dataset.id : null; const det = d.querySelector('.sm-det'); if (det && id && !det.querySelector('[data-accion="antIr"]')) det.insertAdjacentHTML('beforeend', `<div><button class="btn chico" data-accion="antIr" data-id="${id}">Ver antecedentes</button></div>`); }); } catch (e) { } return r; };
+  if (!ACC.antIr) ACC.antIr = b => { const p = porId(b.dataset.id); if (!p) return; ir('ficha', p.id); };
 })();
 </script>
 </body></html>
