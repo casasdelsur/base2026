@@ -8851,6 +8851,61 @@ SM_CEN.forEach(([t, L]) => { if (/Seguimiento/.test(t) && !L.some(x => x[0] === 
   try { const i = MENU.findIndex(x => Array.isArray(x) && x[0] === 'terreno'); if (i >= 0 && !MENU.some(x => Array.isArray(x) && x[0] === 'ruta')) MENU.splice(i + 1, 0, ['ruta', 'Ruta del día']); RD_AREA_DE.ruta = 'Postulantes'; } catch (e) { }
 })();
 
+/* ===== Ronda 14 (28-12 tarde): directorio del banco desde las carpetas 2024-2026 de SharePoint (solo lectura), con etiquetas, cruce con las resoluciones de selección y apartado de Futaleufú B ===== */
+(function () {
+  try { const st = document.createElement('style'); st.id = 'r14-estilos'; st.textContent = `
+.bd-et{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;margin:0 4px 2px 0}.bd-et.def{background:#eef7f1;color:#1d5c3a}.bd-et.esp{background:#fff3c9;color:#6b5200}.bd-et.cai{background:#fde6e3;color:#9b2c24}.bd-et.env{background:#e8f0fb;color:#2b5c9e}.bd-et.otr{background:#eef1ef;color:#46534b}.bd-et.sel{background:#1d5c3a;color:#fff}.bd-et.pos{background:#c5e15a;color:#173a2d}
+.bd-li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid #edf1ee}.bd-li b{display:block}.bd-li small{display:block;color:#5f6c65}.bd-acc{display:flex;gap:6px;flex-wrap:wrap}
+.bd-res a{display:block;margin:2px 0}
+`; document.head.appendChild(st); } catch (e) { }
+  const ANIOS = ['2024', '2025', '2026'];
+  const RUTX = /(\d{1,2}\.?\d{3}\.?\d{3})\s*-\s*([\dkK])/;
+  const NO = /^(check ?list|planos?|presentaci|base de datos|contratos|pptos|apus?|saesa|kmz|fotos?|firmas?|plantillas?|formatos?|carpetas? tipo|- carpetas tipo -|respaldo|_)/i;
+  const etq = n => /definitiv/i.test(n) ? ['def', 'Definitivo'] : /espera/i.test(n) ? ['esp', 'En espera'] : /ca[ií]d/i.test(n) ? ['cai', 'Caído'] : /env[ií]|at-? ?pp|postulad|obs/i.test(n) ? ['env', 'Envío al SERVIU'] : null;
+  const clave = x => 'bdir|' + (x.rut || rdQ(x.nombre)) + '|' + x.anio;
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  async function recorrer(avisa) {
+    const P = [], R = [];
+    for (const anio of ANIOS) {
+      const raiz = `1_CSR/${anio}`; let L; try { L = await spListar(raiz); } catch (e) { continue; }
+      for (const f of L.filter(x => x.file && /^(res|diario oficial|decreto)/i.test(x.name) && /\.(pdf|xlsx)$/i.test(x.name))) R.push({ anio, nombre: f.name, ruta: `${raiz}/${f.name}`, web: f.webUrl, id: f.id, mod: f.lastModifiedDateTime });
+      const cola = L.filter(x => x.folder && !NO.test(x.name)).map(x => ({ ruta: `${raiz}/${x.name}`, n: 1, com: x.name, est: null }));
+      while (cola.length) { const c = cola.shift(); avisa && avisa(`${anio} · ${c.ruta.split('/').slice(2).join(' / ')}`); let H; try { H = await spListar(c.ruta); } catch (e) { continue; }
+        for (const h of H.filter(x => x.folder && !NO.test(x.name))) { const e = etq(h.name); const m = h.name.match(RUTX);
+          if (c.est && (m || c.n >= 2 || /\s/.test(h.name))) { P.push({ anio, comuna: c.com, est: c.est, nombre: h.name.replace(RUTX, '').replace(/^[\s\-–]+|[\s\-–]+$/g, ''), rut: m ? m[1].replace(/\./g, '') + '-' + m[2].toUpperCase() : '', ruta: `${c.ruta}/${h.name}`, web: h.webUrl }); continue; }
+          if (m && !c.est) { P.push({ anio, comuna: c.com, est: ['otr', 'Sin carpeta de estado'], nombre: h.name.replace(RUTX, '').replace(/^[\s\-–]+|[\s\-–]+$/g, ''), rut: m[1].replace(/\./g, '') + '-' + m[2].toUpperCase(), ruta: `${c.ruta}/${h.name}`, web: h.webUrl }); continue; }
+          if (c.n < 4) cola.push({ ruta: `${c.ruta}/${h.name}`, n: c.n + 1, com: e || c.est ? c.com : (c.n === 1 && /^provincia/i.test(c.com) ? h.name : c.com), est: e || c.est }); } } }
+    const D = { t: ahoraISO(), P, R }; try { await idb.set('bancoDir', D); } catch (e) { } return D; }
+  async function rutsDe(r) { const k = 'bdRes|' + r.id + '|' + r.mod; try { const c = await idb.get(k); if (c) return c; } catch (e) { }
+    const buf = await spBajar(r.ruta); let txt = '';
+    if (/\.xlsx$/i.test(r.nombre)) { const wb = XLSX.read(buf, { type: 'array' }); txt = wb.SheetNames.map(s => XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n'); }
+    else { const doc = await pdfjsLib.getDocument({ data: buf }).promise; for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i); const c = await pg.getTextContent(); txt += c.items.map(x => x.str).join(' ') + '\n'; } }
+    const ruts = [...new Set((txt.match(/\d{1,2}\.?\d{3}\.?\d{3}\s*-\s*[\dkK]/g) || []).map(x => x.replace(/[.\s]/g, '').toUpperCase()))]; const out = { ruts, txt: norm(txt) }; try { await idb.set(k, out); } catch (e) { } return out; }
+  async function cruzar(D, avisa) { const S = []; for (const r of D.R) { avisa && avisa('Leyendo ' + r.nombre); try { S.push([r, await rutsDe(r)]); } catch (e) { console.warn(e); } }
+    for (const p of D.P) { p.sel = null; for (const [r, x] of S) { if (p.rut && x.ruts.includes(p.rut)) { p.sel = ['sel', 'Seleccionado · ' + r.nombre.replace(/\.(pdf|xlsx)$/i, '')]; break; } const n = norm(p.nombre); if (!p.rut && n.split(' ').length >= 3 && x.txt.includes(n)) { p.sel = ['pos', 'Posible seleccionado · ' + r.nombre.replace(/\.(pdf|xlsx)$/i, '')]; } } }
+    D.cruce = ahoraISO(); try { await idb.set('bancoDir', D); } catch (e) { } return D; }
+  window.bdRecorrer = recorrer;
+  let DIR = null; (async () => { try { DIR = await idb.get('bancoDir'); } catch (e) { } })();
+  const yaEnBanco = p => banco().some(b => (p.rut && b.rut && b.rut.replace(/\./g, '') === p.rut) || rdQ(b.nombre) === rdQ(p.nombre));
+  const seccion = () => { const S = ST.bdir = ST.bdir || { y: '', ab: new Set() }; const G = rdGuia(); const ya = new Set(postulados().map(p => String(C.rut(p)).split('.').join('').toUpperCase())), yaN = new Set(postulados().map(p => rdQ(C.nombre(p)))); const P = (DIR && DIR.P || []).filter(p => !(G[clave(p)] || {}).fuera && !(p.rut && ya.has(p.rut)) && !yaN.has(rdQ(p.nombre)));
+    const porY = ANIOS.map(y => [y, P.filter(p => p.anio === y)]).filter(x => x[1].length);
+    const ps = postulados(); const fb = ps.filter(p => dqPorCaer(p.Expediente));
+    return `<section class="rz-hoja" id="bdDir"><h3>Directorio 2024–2026 desde SharePoint</h3><p class="mini">Lee los nombres de las carpetas de 1_CSR (definitivos, en espera, caídos, envíos) y las cruza con las resoluciones de selección. No cambia nada en SharePoint. Tú decides con «Tomar» (pasa al banco) o «Eliminar» (sale de esta lista).</p>
+      <div class="rz-pie"><button class="btn prim" data-accion="bdLeer">${DIR ? 'Volver a revisar las carpetas' : 'Revisar las carpetas'}</button>${DIR ? `<button class="btn" data-accion="bdCruzar">${DIR.cruce ? 'Volver a cruzar con resoluciones' : 'Cruzar con las resoluciones'}</button>` : ''}<span class="mini" id="bdMsg">${DIR ? `Revisado el ${dqCuando(DIR.t)}${DIR.cruce ? ', cruzado el ' + dqCuando(DIR.cruce) : ''}. ${P.length} personas.` : ''}</span></div>
+      ${DIR && DIR.R.length ? `<details class="bd-res"><summary>Resoluciones encontradas (${DIR.R.length})</summary>${DIR.R.map(r => `<a href="${esc(r.web)}" target="_blank" rel="noopener">${esc(r.anio)} · ${esc(r.nombre)}</a>`).join('')}</details>` : ''}
+      ${porY.map(([y, L]) => { const C2 = new Map(); for (const p of L) C2.set(p.comuna, [...(C2.get(p.comuna) || []), p]); return `<details ${S.ab.has(y) ? 'open' : ''} data-bdy="${y}"><summary><b>${y}</b> <span class="mini">${L.length} personas</span></summary>${[...C2].map(([c, X]) => `<h4 style="margin:10px 0 2px">${esc(c)} <span class="mini">${X.length}</span></h4>${X.map(p => `<div class="bd-li"><span><b>${esc(p.nombre)}</b><small>${p.rut ? esc(p.rut) + ' · ' : ''}<a href="${esc(p.web)}" target="_blank" rel="noopener">abrir carpeta</a></small><span class="bd-et ${p.est[0]}">${esc(p.est[1])}</span>${p.sel ? `<span class="bd-et ${p.sel[0]}">${esc(p.sel[1])}</span>` : ''}${yaEnBanco(p) ? '<span class="bd-et otr">Ya está en el banco</span>' : ''}</span><span class="bd-acc">${yaEnBanco(p) ? '' : `<button class="btn chico prim" data-accion="bdTomar" data-k="${esc(clave(p))}">Tomar</button>`}<button class="btn chico" data-accion="bdQuitar" data-k="${esc(clave(p))}">Eliminar</button></span></div>`).join('')}`).join('')}</details>`; }).join('')}</section>
+      ${fb.length ? `<section class="rz-hoja" id="bdFb"><h3>${esc(expNombre(fb[0].Expediente))}: posible caído</h3><p class="mini">Sigue postulado; si cae, estas familias pueden pasar al banco con un clic.</p>${fb.map(p => `<div class="bd-li"><span><b>${esc(C.nombre(p))}</b><small>${esc(p.Localidad || '')}</small><span class="bd-et esp">Por caer</span></span><span class="bd-acc">${banco().some(b => b.pid === p.id) ? '<span class="bd-et otr">Ya está en el banco</span>' : `<button class="btn chico" data-accion="bdFbTomar" data-id="${p.id}">Tomar en el banco</button>`}</span></div>`).join('')}</section>` : ''}`; };
+  const BAN = VISTAS.banco;
+  VISTAS.banco = el => { const r = BAN(el); try { const w = el.querySelector('.dq-ban') || el; w.insertAdjacentHTML('beforeend', seccion()); $$('[data-bdy]', el).forEach(d => d.addEventListener('toggle', () => { const S = ST.bdir; d.open ? S.ab.add(d.dataset.bdy) : S.ab.delete(d.dataset.bdy); })); } catch (e) { console.warn(e); } return r; };
+  const msg = t => { const m = $('#bdMsg'); if (m) m.textContent = t; };
+  ACC.bdLeer = async b => { if (!hayNube()) return toast('Entra con la cuenta de la empresa para revisar las carpetas'); b.disabled = true; try { DIR = await recorrer(msg); toast(`${DIR.P.length} personas en las carpetas 2024–2026`); } catch (e) { toast('No se pudo revisar: ' + e.message); } b.disabled = false; ir('banco'); };
+  ACC.bdCruzar = async b => { if (!DIR) return; b.disabled = true; try { DIR = await cruzar(DIR, msg); toast('Cruce listo'); } catch (e) { toast('No se pudo cruzar: ' + e.message); } b.disabled = false; ir('banco'); };
+  const busca = k => (DIR && DIR.P || []).find(p => clave(p) === k);
+  ACC.bdTomar = b => { const p = busca(b.dataset.k); if (!p) return; banco().push({ id: nuevoId('b'), origen: p.est[0] === 'cai' ? 'caído' : 'carpeta', nombre: p.nombre, rut: p.rut, comuna: p.comuna, anio: +p.anio, proyecto: p.est[1] + ' ' + p.anio, notas: [p.est[1], p.sel && p.sel[1], 'Carpeta: ' + p.ruta].filter(Boolean).join(' · '), checks: {}, fecha: hoy(), usuario: ST.usuario, _mod: ahoraISO() }); guardar(); toast(p.nombre + ' pasó al banco'); ir('banco'); };
+  ACC.bdQuitar = b => { dqG(b.dataset.k, { fuera: 1 }); ir('banco'); };
+  ACC.bdFbTomar = b => { const p = porId(b.dataset.id); if (!p) return; banco().push({ id: nuevoId('b'), pid: p.id, origen: 'por caer', nombre: C.nombre(p), rut: p['RUT (sin DV)'] ? C.rut(p) : '', tel: p.Teléfono || '', comuna: p.Comuna || '', localidad: p.Localidad || '', anio: 2026, proyecto: expNombre(p.Expediente) + ' (por caer)', notas: 'Expediente por caer', checks: {}, fecha: hoy(), usuario: ST.usuario, _mod: ahoraISO() }); guardar(); toast(C.nombre(p) + ' pasó al banco'); ir('banco'); };
+})();
+
 if (document.querySelector('.side')) { layout(); ir(ST.vista || 'inicio', ST.sel || undefined); }
 setTimeout(() => { _smLl = null; smAnuncia(); }, 8000);
 
