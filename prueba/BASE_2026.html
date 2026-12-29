@@ -9413,5 +9413,91 @@ details.cbr{margin:0 0 14px}details.cbr>summary{cursor:pointer;min-height:32px}
   pon();
 })();
 </script>
+<script>
+// ======================= 29-12: el Inicio abre con lo que falta y la ficha junta los cinco departamentos =======================
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+.px h2{margin:0;font-size:24px;line-height:1.15}.px>p{margin:2px 0 12px;color:var(--suave);font-size:14px}
+.px-fil{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.px-fil button,.px-fil select{font:inherit;font-size:14px;min-height:38px;border-radius:999px;border:1px solid #d8d3c6;background:#fff;color:#24382e;padding:0 14px;cursor:pointer}
+.px-fil button[aria-pressed=true]{background:color-mix(in srgb,var(--c,#1F5A43) 75%,#06130d);border-color:transparent;color:#fff;font-weight:600}
+.px h3{margin:14px 0 2px;font-size:16px}.px h3 span{color:var(--suave);font-weight:400}
+.px-f,.fx-f{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ece8dd}
+.px-f>i,.fx-f>i,.fx-d summary>i{width:11px;height:11px;border-radius:50%;background:#c4473d;flex:none}
+.px-f.ped>i,.fx-f.ped>i,.fx-d.ped summary>i{background:#c99700}.fx-f.listo>i,.fx-d.ok summary>i{background:#2e8b57}
+.px-t,.fx-t{flex:1;min-width:0;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0}
+.px-t{cursor:pointer}.px-t b,.fx-t b{display:block;font-weight:600}.px-t small,.fx-t small{display:block;color:var(--suave);font-size:13px}
+.px-a{display:flex;gap:6px;flex:none}.px-a .btn{min-height:38px;justify-content:center;cursor:pointer}
+.px-a label.btn{background:#1F5A43;border-color:#1F5A43;color:#fff}
+.px .px-mas{margin-top:8px}
+.fx header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}.fx h3{margin:0;font-size:17px}
+.fx-d{border-top:1px solid #ece8dd}.fx-d summary{display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer;list-style:none}
+.fx-d summary::-webkit-details-marker{display:none}.fx-d summary b{width:130px}.fx-d summary span{flex:1;color:var(--suave);font-size:14px}.fx-d:not(.ok) summary span{color:#9a2f27}
+.fx-d.ped summary span{color:#7a5a00}.fx-d summary::after{content:'›';font-size:20px;color:#7b877f}.fx-d[open] summary::after{transform:rotate(90deg)}
+.fx-d .fx-f{padding-left:21px}.fx-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:8px 0 2px}
+.rz-fic .sm-avf{display:none}
+@media(max-width:700px){.px-f,.fx-f{flex-wrap:wrap}.px-t,.fx-t{flex:1 1 calc(100% - 24px)}.px-a{flex:1 1 100%;padding-left:21px}.px-a .btn{flex:1;min-height:44px}.fx-d summary b{width:112px}.fx-d .fx-f .px-a{padding-left:21px}}`;
+  document.head.appendChild(st);
+
+  const AREAS = () => Object.keys(DP).filter(k => k !== 'economico');
+  // lo pendiente de una familia en un área (los opcionales no cuentan)
+  const deArea = (p, k) => { const out = []; for (const d of dqDocs(k)) { if (d.o.op) continue; const s = dqEstado(p, k, d); if (s.e === 'falta' || s.e === 'ped' || (s.e === 'listo' && s.pronto)) out.push({ p, k, d, s, g: s.venc || s.pronto ? 'vence' : s.e === 'ped' ? 'ped' : 'falta' }); } return out; };
+  // un mismo papel que piden varias áreas sale una sola vez
+  const todo = () => { const L = [], v = new Set(); for (const p of postulados().slice().sort(rdOrden)) { for (const k of AREAS()) for (const x of deArea(p, k)) { const c = p.id + '|' + [k + '|' + x.d.id, ...dqSoc(k, x.d.id).M].filter((a, i, A) => A.indexOf(a) === i).sort()[0]; if (!v.has(c)) { v.add(c); L.push(x); } }
+      if ((rzM(p) || {}).cuadre !== 'OK') L.push({ p, k: 'economico', g: 'falta' }); } return L; };
+  const nombre = x => x.d ? x.d.nombre.replace(/^\s*(MEI\s+)?[\d.]+[A-Z]?\s*[-.]?\s*/, '') || x.d.nombre : 'El monto no cuadra con RUKAN';
+  const quien = x => `${C.nombre(x.p)}, ${DP[x.k].n}`;
+  const botones = x => { const at = `data-id="${x.p.id}" data-k="${x.k}" data-d="${x.d ? x.d.id : ''}"`; if (!x.d) return `<button class="btn chico" data-px="montos" ${at}>Revisar montos</button>`;
+    const subir = `<label class="btn chico">Subir documento<input type="file" hidden data-pxsube ${at}></label>`;
+    if (x.s.e === 'ped') return `<button class="btn chico" data-px="listo" ${at}>Ya llegó</button>${subir}`;
+    if (x.s.e === 'listo') return `<button class="btn chico" data-px="fecha" ${at}>Ver fecha</button>${subir}`;
+    return `<button class="btn chico" data-px="ped" ${at}>Marcar solicitado</button>${subir}`; };
+  const marcar = (p, k, d, e) => { const c = `av|${p.id}|${k}|${d}`; const antes = (rdGuia()[c] || {}).e || ''; dqG(c, { e }); const t = document.createElement('div'); t.className = 'dq-des'; t.setAttribute('role', 'status'); $$('.dq-des').forEach(z => z.remove());
+    t.innerHTML = `<span>Quedó como ${e === 'ped' ? 'solicitado' : 'listo'}</span><button class="btn chico">Deshacer</button>`; document.body.appendChild(t); $('button', t).onclick = () => { dqG(c, { e: antes }); t.remove(); repinta(); }; setTimeout(() => t.remove(), 7000); };
+  const engancha = caja => {
+    caja.addEventListener('click', e => { const b = e.target.closest('[data-px]'); if (!b) return; const a = b.dataset.px, p = porId(b.dataset.id);
+      if (a === 'ficha') return ir('ficha', p.id);
+      if (a === 'montos') return ACC.dqFamDe({ dataset: { k: 'economico', id: p.id } });
+      if (a === 'area') return ACC.dqFamDe({ dataset: { k: b.dataset.k, id: p.id } });
+      if (a === 'fecha') { const d = dqDoc(b.dataset.k, b.dataset.d); return d.o.a && d.o.a !== 'dj' ? ACC.rdDoc({ dataset: { id: p.id, k: d.o.a } }) : ACC.dqFamDe({ dataset: { k: b.dataset.k, id: p.id } }); }
+      if (a === 'ped' || a === 'listo') { marcar(p, b.dataset.k, b.dataset.d, a === 'ped' ? 'ped' : 'listo'); repinta(); } });
+    caja.addEventListener('change', async e => { const i = e.target.closest('[data-pxsube]'); if (!i) return; const f = i.files[0]; if (!f) return; if (!hayNube()) return toast('Entra con la cuenta de la empresa para subir archivos'); const p = porId(i.dataset.id), k = i.dataset.k, d = dqDoc(k, i.dataset.d);
+      const r = await conEspera('Subiendo a la carpeta de ' + C.nombre(p) + '…', () => dqAFamilia(p, k, d, f, (f.name.match(/\.([a-z0-9]+)$/i) || [, 'pdf'])[1].toLowerCase())); if (r) toast('Guardado en su carpeta como ' + r.name); repinta(); });
+  };
+
+  // ---------- Inicio ----------
+  const F = { k: '', c: '', n: {} };
+  const pintaLista = caja => { if (!caja.isConnected) return; let L = todo(); if (F.c) L = L.filter(x => x.p.Expediente === F.c); const nk = k => L.filter(x => x.k === k).length; const V = F.k ? L.filter(x => x.k === F.k) : L;
+    const G = [['vence', 'Vence o venció'], ['falta', 'Hay que pedirlo'], ['ped', 'Esperando respuesta']];
+    caja.innerHTML = `<h2>${V.length ? (V.length === 1 ? 'Te falta 1 cosa' : `Te faltan ${V.length} cosas`) : 'No falta nada'}</h2><p>Primero lo que vence. Toca un nombre para ver su ficha completa.</p>
+      <div class="px-fil"><button data-pxk="" aria-pressed="${!F.k}">Todo</button>${Object.keys(DP).filter(nk).map(k => `<button data-pxk="${k}" style="--c:${DT_COL[k]}" aria-pressed="${F.k === k}">${esc(DP[k].n)} ${nk(k)}</button>`).join('')}<select aria-label="Comuna"><option value="">Todas las comunas</option>${P.expedientes.map(x => `<option value="${esc(x.codigo)}" ${F.c === String(x.codigo) ? 'selected' : ''}>${esc(expNombre(x.codigo))}</option>`).join('')}</select></div>
+      ${G.map(([g, t]) => { const X = V.filter(x => x.g === g); if (!X.length) return ''; const n = F.n[g] || (g === 'vence' ? 6 : 5); return `<h3>${t} <span>${X.length}</span></h3>${X.slice(0, n).map(x => `<div class="px-f ${g === 'ped' ? 'ped' : ''}"><i></i><button class="px-t" data-px="ficha" data-id="${x.p.id}"><b>${esc(nombre(x))}</b><small>${esc(quien(x))}${x.s && g === 'vence' ? '. ' + esc(x.s.pronto || x.s.t) : ''}</small></button><div class="px-a">${botones(x)}</div></div>`).join('')}${X.length > n ? `<button class="btn chico px-mas" data-pxmas="${g}" data-n="${n}">Ver ${Math.min(20, X.length - n)} más</button>` : ''}`; }).join('')}`;
+    $$('[data-pxk]', caja).forEach(b => b.onclick = () => { F.k = b.dataset.pxk; F.n = {}; pintaLista(caja); });
+    $('select', caja).onchange = e => { F.c = e.target.value; F.n = {}; pintaLista(caja); };
+    $$('[data-pxmas]', caja).forEach(b => b.onclick = () => { F.n[b.dataset.pxmas] = +b.dataset.n + 20; pintaLista(caja); }); };
+  const INI = VISTAS.inicio;
+  VISTAS.inicio = el => { const r = INI(el); try { const s = el.querySelector('.sm-saludo'); if (s && postulados().length) { const c = document.createElement('section'); c.className = 'rz-hoja px'; c.innerHTML = '<h2>Buscando lo que falta…</h2>'; s.after(c); engancha(c); setTimeout(() => { try { pintaLista(c); } catch (e) { console.warn(e); c.remove(); } }, 30); } } catch (e) { console.warn(e); } return r; };
+
+  // ---------- Ficha ----------
+  const AB = new Map();
+  const pintaFicha = (caja, p) => { if (!caja.isConnected) return; const A = AREAS().map(k => ({ k, L: deArea(p, k).filter(x => x.g !== 'vence' || x.s.e !== 'listo'), P: deArea(p, k), a: dqAvance([p], k) })); const cuadra = (rzM(p) || {}).cuadre === 'OK';
+    const n = A.reduce((t, x) => t + x.L.length, 0) + (cuadra ? 0 : 1); const pc = Math.floor((A.reduce((t, x) => t + x.a.pc, 0) + (cuadra ? 100 : 0)) / (A.length + 1));
+    let ab = AB.get(p.id); if (!ab) { const prim = A.find(x => x.P.length); AB.set(p.id, ab = new Set(prim ? [prim.k] : cuadra ? [] : ['economico'])); }
+    const fila = x => `<div class="fx-f ${x.s.e}"><i></i><div class="fx-t"><b>${esc(nombre(x))}</b><small>${esc(x.s.pronto || x.s.t)}</small></div><div class="px-a">${botones(x)}</div></div>`;
+    const sec = (k, tit, P0, cuerpo, falta, ped) => `<details class="fx-d ${falta ? '' : ped ? 'ped' : 'ok'}" data-k="${k}" ${ab.has(k) ? 'open' : ''}><summary><i></i><b>${esc(tit)}</b><span>${P0}</span></summary>${cuerpo}</details>`;
+    caja.innerHTML = `<header><h3>${n ? (n === 1 ? 'Le falta 1 cosa para quedar al día' : `Le faltan ${n} cosas para quedar al día`) : 'Está todo al día'}</h3><b>${pc}%</b></header>${dqBar(pc)}
+      ${A.map(x => { const f = x.L.filter(y => y.s.e === 'falta').length, q = x.L.filter(y => y.s.e === 'ped').length, v = x.P.length - x.L.length; const t = [f && (f === 1 ? 'Falta 1 documento' : `Faltan ${f} documentos`), q && `${q} ${q === 1 ? 'solicitado' : 'solicitados'}`, v && `${v} por vencer`].filter(Boolean).join(', ') || 'Todo al día';
+        return sec(x.k, DP[x.k].n, t, `${x.P.map(fila).join('')}<div class="fx-pie"><button class="btn chico" data-px="area" data-k="${x.k}" data-id="${p.id}">Ver todos sus documentos de ${esc(DP[x.k].n)}</button></div>`, f, q || v); }).join('')}
+      ${sec('economico', DP.economico.n, cuadra ? 'Todo al día' : 'No cuadra con RUKAN', `<div class="fx-pie"><button class="btn chico" data-px="montos" data-id="${p.id}">Ver sus montos</button></div>`, !cuadra, false)}
+      <div class="fx-pie"><span></span><button class="btn prim" data-pxsig="${p.id}">Siguiente familia con pendientes</button></div>`;
+    $$('.fx-d', caja).forEach(d => d.ontoggle = () => d.open ? ab.add(d.dataset.k) : ab.delete(d.dataset.k));
+    $('[data-pxsig]', caja).onclick = () => { const L = postulados().slice().sort(rdOrden); const i = L.findIndex(x => x.id === p.id); for (let j = 1; j < L.length; j++) { const q = L[(i + j) % L.length]; if ((rzM(q) || {}).cuadre !== 'OK' || AREAS().some(k => deArea(q, k).length)) { ir('ficha', q.id); $('.main').scrollTop = 0; return scrollTo(0, 0); } } toast('Ninguna otra familia tiene pendientes'); }; };
+  const FI = VISTAS.ficha;
+  VISTAS.ficha = el => { const r = FI(el); try { const p = porId(ST.sel); const h = el.querySelector('.rz-fic > .rz-cab'); if (p && h && p.Expediente && p.Estado !== 'Caído') { const c = document.createElement('section'); c.className = 'rz-hoja fx px-caja'; h.after(c); engancha(c); pintaFicha(c, p); } } catch (e) { console.warn(e); } return r; };
+
+  const repinta = () => { const i = $('#vista .px'); if (i) return pintaLista(i); const f = $('#vista .fx'); if (f) { const p = porId(ST.sel); if (p) pintaFicha(f, p); } };
+  if (ST.vista === 'inicio' && $('#vista .sm-saludo') && !$('#vista .px')) ir('inicio');
+})();
+</script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
 </body></html>
