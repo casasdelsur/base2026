@@ -1,6 +1,6 @@
 // BASE_2026: copia de la página en el navegador para poder abrirla sin señal (terreno).
 // Abre al tiro con la copia guardada y por detrás busca la versión nueva; si cambió, la página ofrece actualizar. Los datos NO van aquí (van en la base del navegador y en SharePoint).
-const CACHE = 'base2026-v32p';
+const CACHE = 'base2026-v33p';
 const BASICOS = ['./BASE_2026.html', './index.html', '../BASE_2026_formularios.js', './mapa/sur.json', './theme-territorial.css'];
 const avisar = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.forEach(cl => cl.postMessage({ tipo: 'version-nueva' })));
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(BASICOS.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => null))))); });
