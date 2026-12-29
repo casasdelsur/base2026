@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PRUEBA · BASE_2026 · Casas del Sur</title>
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icono-180.png"><link rel="icon" href="icono-192.png"><meta name="theme-color" content="#1F5A43"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casas del Sur">
 <style>/* required styles */
 
 .leaflet-pane,
@@ -9603,7 +9604,7 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
 
   // ---------- 4. calendario con todos los vencimientos ----------
   const vencimientos = () => { const V = []; let sin = 0; const D = RD_DOCS(); for (const p of postulados()) for (const d of D) { if (rdMan(p, d).e === 'na') continue; const v = rdVig(p, d); if (v === 'no') continue; const em = rdEmision(p, d); const f = rdVence(em, v); if (!f) { sin++; continue; } V.push({ f, p, d, t: d.corto, q: C.nombre(p) }); }
-    for (const h of DB.calendario) if (h.fecha && h.estado !== 'Hecho') V.push({ f: h.fecha, t: h.hito, q: h.expediente === 'Todos' ? 'Todos los expedientes' : expNombre(h.expediente), hito: 1 }); return { V: V.sort((a, b) => a.f.localeCompare(b.f)), sin }; };
+    for (const h of DB.calendario) if (h.fecha && h.estado !== 'Hecho') V.push({ f: h.fecha, t: h.hito, q: h.expediente === 'Todos' ? 'Todos los expedientes' : expNombre(h.expediente), hito: 1 }); V.push(...(window.calExtra ? window.calExtra() : [])); return { V: V.sort((a, b) => a.f.localeCompare(b.f)), sin }; };
   const M = { m: '', d: '' };
   const fila = x => { const f = new Date(x.f + 'T12:00:00'); return `<button class="cal-f" ${x.hito ? '' : `data-calp="${x.p.id}" data-calk="${x.d.k}"`}><span><b>${f.getDate()}</b>${f.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')} ${String(f.getFullYear()).slice(2)}</span><div><b>${esc(x.t)}</b><small>${esc(x.q)}</small></div></button>`; };
   const ics = L => { const n = s => String(s).replace(/([,;\\])/g, '\\$1'); const T = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casas del Sur//BASE_2026//ES']; L.forEach((x, i) => { const d = x.f.replace(/-/g, ''); T.push('BEGIN:VEVENT', `UID:${d}-${i}@base2026`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${n('Vence ' + x.t + ', ' + x.q)}`, 'BEGIN:VALARM', 'TRIGGER:-P2D', 'ACTION:DISPLAY', `DESCRIPTION:${n(x.t)}`, 'END:VALARM', 'END:VEVENT'); }); T.push('END:VCALENDAR'); descargar(new Blob([T.join('\r\n')], { type: 'text/calendar' }), 'vencimientos.ics'); };
@@ -9847,6 +9848,84 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
 
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { arregla(); if (base) barra(); }, 60); }).observe(document.body, { childList: true, subtree: true });
   if (ST.vista && $('.top')) { ir(ST.vista, ST.sel); }
+})();
+</script>
+<script>
+// ======================= 29-12 DALE (2): buscador que hace cosas, papelera, Terreno, calendario completo, modo oscuro =======================
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+.tr-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tr-tabs .btn{min-height:40px}.tr-tabs [aria-current=page]{background:#1F5A43;border-color:#1F5A43;color:#fff}
+.tr-d{border-top:1px solid #ece8dd;padding:10px 0}.tr-d h4{margin:0 0 4px;font-size:15px}.tr-d ol{margin:4px 0 0;padding-left:22px}.tr-d li{padding:2px 0}
+.tr-nv{display:flex;flex-wrap:wrap;gap:8px}.tr-nv select{flex:1 1 220px;min-height:42px;font:inherit;border:1px solid #d8d3c6;border-radius:10px;padding:0 10px;background:#fff}
+.pa-f{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #ece8dd}.pa-f span{flex:1;min-width:0;word-break:break-word}.pa-f small{display:block;color:var(--suave)}
+.cmd-i{font-weight:700;margin-right:4px}
+html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(.leaflet-tile),html.osc video,html.osc .leaflet-tile-pane,html.osc .dq-pdf canvas{filter:invert(1) hue-rotate(180deg)}
+@media print{html.osc{filter:none}.tr-tabs{display:none}}`;
+  document.head.appendChild(st);
+
+  // ---------- 28: modo oscuro, cada uno en su equipo ----------
+  const osc = () => localStorage.getItem('bsOscuro') === '1'; const pintaOsc = () => document.documentElement.classList.toggle('osc', osc()); pintaOsc();
+  ACC.osc = () => { localStorage.setItem('bsOscuro', osc() ? '0' : '1'); pintaOsc(); arriba(); };
+  const arriba = () => { const t = $('.top'); if (!t) return; let b = $('.bt-osc', t); if (!b) { b = document.createElement('button'); b.className = 'btn chico hi bt-osc'; b.dataset.accion = 'osc'; t.appendChild(b); } const x = osc() ? '☀' : '☾'; if (b.textContent !== x) { b.textContent = x; b.title = osc() ? 'Volver al modo claro' : 'Modo oscuro, solo en este equipo'; b.setAttribute('aria-label', b.title); } };
+
+  // ---------- 6: papelera ----------
+  const LISTAS = { banco: ['Banco de proyectos', x => x.nombre], contactos: ['Contacto', x => x.nombre], notas: ['Nota', x => x.texto], tareas: ['Tarea', x => x.texto || x.titulo], obs: ['Observación', x => x.texto || x.observacion || x.detalle], calendario: ['Hito del calendario', x => x.hito] };
+  const idDe = (k, x) => k === 'calendario' ? x.hito + '|' + x.expediente + '|' + x.fecha : x.id;
+  let foto = null; const saca = () => { if (!DB) return; foto = {}; for (const k in LISTAS) foto[k] = (DB[k] || []).map(x => [idDe(k, x), x]); };
+  document.addEventListener('click', saca, true); document.addEventListener('keydown', e => { if (e.key === 'Enter') saca(); }, true);
+  const papelera = () => (DB.papelera = DB.papelera || []);
+  JUNTAR_EXTRA.push((out, rem) => { out.papelera = juntarLista(out.papelera, rem.papelera, out.borrados, 'pap|'); });
+  guardar = (orig => m => { try { if (foto) for (const k in LISTAS) { const hay = new Set((DB[k] || []).map(x => idDe(k, x))); for (const [id, x] of foto[k]) if (!hay.has(id) && !papelera().some(y => y.clave === k + '|' + id && !y.vuelto)) papelera().push({ id: nuevoId('p'), clave: k + '|' + id, k, x: structuredClone(x), quien: ST.usuario || '', _mod: ahoraISO() }); foto[k] = (DB[k] || []).map(x => [idDe(k, x), x]); } if (DB.papelera && DB.papelera.length > 200) DB.papelera = DB.papelera.slice(-200); } catch (e) { console.warn(e); } return orig(m); })(guardar);
+  const QUIT = { cbr: 'Documento del CBR', pto: 'Punto de terreno', dq: 'Documento de la lista' };
+  const enPapelera = () => { const L = (DB.papelera || []).filter(y => !y.vuelto).map(y => ({ t: y._mod, tipo: LISTAS[y.k][0], n: String(LISTAS[y.k][1](y.x) || 'Sin nombre').slice(0, 90), quien: y.quien, id: y.id }));
+    for (const [c, g] of Object.entries(rdGuia())) { const [a, b, d] = c.split('|'); if (!g.quitado || !QUIT[a]) continue; const n = g.nombre || (a === 'dq' ? (dqDoc(b, d) || {}).nombre : '') || (porId(b) ? C.nombre(porId(b)) : d); L.push({ t: g._mod, tipo: QUIT[a], n: (a !== 'dq' && porId(b) ? C.nombre(porId(b)) + ': ' : '') + (n || 'Sin nombre'), quien: g.quien, c }); }
+    return L.sort((a, b) => (b.t || '').localeCompare(a.t || '')); };
+  VISTAS.papelera = el => { sub('Lo que se borra queda aquí. Recuperar lo deja como estaba.'); const L = enPapelera();
+    el.innerHTML = `<section class="rz-hoja rz">${L.length ? L.slice(0, 150).map((x, i) => `<div class="pa-f"><span><b>${esc(x.n)}</b><small>${esc(x.tipo)}${x.quien ? ', lo sacó ' + esc(x.quien) : ''}${x.t ? ', ' + C.fecha(x.t.slice(0, 10)) : ''}</small></span><button class="btn chico prim" data-i="${i}">Recuperar</button></div>`).join('') : '<p class="rz-sin">La papelera está vacía. Guarda lo que se borre desde hoy.</p>'}</section>`;
+    el.firstElementChild.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = L[+b.dataset.i];
+      if (x.c) dqG(x.c, { quitado: false }); else { const y = papelera().find(z => z.id === x.id); const v = structuredClone(y.x); if (y.k === 'calendario') v.hito = v.hito + ' '; else v.id = nuevoId('r'); v._mod = ahoraISO(); (DB[y.k] = DB[y.k] || []).push(v); y.vuelto = ahoraISO(); y._mod = y.vuelto; saca(); guardar(); }
+      toast('Recuperado'); ir('papelera'); }; };
+  TITULOS.papelera = 'Papelera';
+
+  // ---------- 9: Terreno en un solo lugar, con el registro de visitas ----------
+  const TABS = [['visitas', 'Visitas'], ['ruta', 'Ruta del día'], ['campo', 'Mapa en terreno'], ['terreno', 'Fotos']];
+  const visita = (pid, t) => { if (!porId(pid)) return; const c = `vis|${(t || ahoraISO()).slice(0, 10)}|${pid}`; const g = rdGuia()[c]; if (g && !g.quitado) return; dqG(c, { t: t || ahoraISO(), quitado: false }); };
+  document.addEventListener('change', e => { if (ST.vista === 'terreno' && e.target.type === 'file' && e.target.files && e.target.files.length) visita(smLeido().ter.pid); }, true);
+  const dias = () => { const D = new Map(); const pon = (t, pid) => { if (!t || !porId(pid)) return; const f = new Date(t), d = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`; if (!D.has(d)) D.set(d, new Map()); const m = D.get(d); if (!m.has(pid) || t < m.get(pid)) m.set(pid, t); };
+    for (const [c, g] of Object.entries(rdGuia())) { if (g.quitado) continue; const [a, b, d] = c.split('|'); if (a === 'vis') pon(g.t, d); else if (a === 'pto' && g.t) pon(g.t, b); }
+    return [...D].sort((a, b) => b[0].localeCompare(a[0])).map(([d, m]) => [d, [...m].sort((a, b) => a[1].localeCompare(b[1]))]); };
+  VISTAS.visitas = el => { sub('Qué día saliste, a cuántas familias y por cuál partiste.'); const D = dias(); const ps = postulados().slice().sort(rdOrden);
+    el.innerHTML = `<section class="rz-hoja rz"><h3>Marcar una visita de hoy</h3><div class="tr-nv"><select aria-label="Familia visitada"><option value="">¿A quién visitaste?</option>${rdComunas(ps).map(([c, L]) => `<optgroup label="${esc(expNombre(c))}">${L.map(x => `<option value="${x.id}">${esc(C.nombre(x))}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn prim">Marcar visitada</button></div><p class="rz-sin">También se marca sola al tomar un punto o una foto en terreno.</p></section>
+      <section class="rz-hoja rz"><h3>Días en terreno</h3>${D.length ? D.slice(0, 60).map(([d, L]) => `<div class="tr-d"><h4>${C.fecha(d)}: ${L.length === 1 ? '1 familia' : L.length + ' familias'}</h4><small>Partiste por ${esc(C.nombre(porId(L[0][0])))}</small><ol>${L.map(([id, t]) => `<li><button class="rz-link" data-ir="ficha" data-id="${id}">${esc(C.nombre(porId(id)))}</button> <span class="mini">${new Date(t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false })}</span></li>`).join('')}</ol></div>`).join('') : '<p class="rz-sin">Todavía no hay visitas anotadas.</p>'}</section>`;
+    $('.tr-nv .btn', el).onclick = () => { const id = $('.tr-nv select', el).value; if (!id) return toast('Elige la familia'); visita(id); toast('Visita anotada'); ir('visitas'); }; };
+  TITULOS.visitas = 'Terreno';
+  const conTabs = (v, el) => { if (el.querySelector(':scope > .tr-tabs')) return; el.insertAdjacentHTML('afterbegin', `<nav class="tr-tabs" aria-label="Partes de Terreno">${TABS.map(([k, n]) => `<button class="btn chico" data-ir="${k}" ${k === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`); };
+  for (const [k] of TABS) VISTAS[k] = (orig => el => { const r = orig(el); try { conTabs(k, el); if (r && r.then) r.then(() => { if (ST.vista === k) conTabs(k, el); }); } catch (e) { } return r; })(VISTAS[k]);
+
+  // ---------- 10: todo lo que vence, en el Calendario ----------
+  window.calExtra = () => { const V = []; try { const G = rdGuia(); const dias = +(plazoLeg(LEG.find(x => x.k === 'dv')) || 30); for (const [c, g] of Object.entries(G)) { if (!c.startsWith('cbr|') || g.quitado || !g.em) continue; const p = porId(c.split('|')[1]); if (p) V.push({ f: masDias(g.em, dias), t: g.nombre, q: C.nombre(p), hito: 1 }); } } catch (e) { }
+    try { for (const t of tareasLista()) { const f = t.fecha || t.vence || t.plazo; if (f && t.estado !== 'Hecha' && /^\d{4}-\d\d-\d\d/.test(f)) V.push({ f: f.slice(0, 10), t: 'Tarea: ' + (t.texto || t.titulo || ''), q: t.quien || 'Equipo', hito: 1 }); } } catch (e) { }
+    try { for (const o of obsLista()) { const f = o.plazo || o.vence; if (f && !/Subsanada|Respondida/.test(o.estado || '') && /^\d{4}-\d\d-\d\d/.test(f)) V.push({ f: f.slice(0, 10), t: 'Plazo de observación SERVIU', q: porId(o.pid) ? C.nombre(porId(o.pid)) : (o.expediente ? expNombre(o.expediente) : ''), hito: 1 }); } } catch (e) { }
+    return V; };
+
+  // ---------- 5: el buscador también hace cosas ----------
+  const VERBOS = { llamar: 'Llamar', whatsapp: 'WhatsApp', wsp: 'WhatsApp', ficha: 'Ficha de', carpeta: 'Carpeta de', mapa: 'Mapa de', documentos: 'Documentos de', montos: 'Montos de' };
+  const SOLOS = { calendario: () => ir('calendario'), terreno: () => ir('visitas'), ruta: () => ir('ruta'), papelera: () => ir('papelera'), agregar: () => $('.ag-fab')?.click(), antecedentes: () => ir('antec'), banco: () => ir('banco'), inicio: () => ir('inicio'), oscuro: () => ACC.osc(), salir: () => ACC.salirRevisar() };
+  const lee = v => { const [a, ...r] = C.norm(v).toLowerCase().trim().split(/\s+/); if (r.length && VERBOS[a]) return { a, q: r.join(' ') }; if (!r.length && a.length >= 3) { const k = Object.keys(SOLOS).find(s => s.startsWith(a)); if (k) return { solo: k }; } return null; };
+  const haz = (a, p) => { const d = telNorm(p['Teléfono']); if (a === 'llamar') return d ? location.href = 'tel:+' + d : toast('No tiene teléfono anotado'); if (a === 'whatsapp' || a === 'wsp') return d ? window.open('https://wa.me/' + d, '_blank', 'noopener') : toast('No tiene teléfono anotado'); if (a === 'carpeta') return carpetaDe(p) ? window.open(urlCarpeta(carpetaDe(p)), '_blank', 'noopener') : ir('ficha', p.id); if (a === 'mapa') { ST.sel = p.id; return ACC.mapaSel(); } if (a === 'documentos') return ACC.dqFamDe({ dataset: { k: 'tecnico', id: p.id } }); if (a === 'montos') return ACC.dqFamDe({ dataset: { k: 'economico', id: p.id } }); ir('ficha', p.id); };
+  const comandos = inp => { const c = lee(inp.value); const sug = inp.parentElement.querySelector('.sug'); if (!sug) return; if (!c) return; let L; if (c.solo) L = [{ t: 'Abrir ' + c.solo, f: SOLOS[c.solo] }]; else L = buscar(c.q, 6).map(p => ({ t: VERBOS[c.a] + ' ' + C.nombre(p), s: p.Localidad || '', f: () => haz(c.a, p) })); if (!L.length) return;
+    const html = L.map((x, i) => `<div class="it cmd ${i ? '' : 'on'}" data-c="${i}"><div style="flex:1;min-width:0"><div><span class="cmd-i">→</span>${esc(x.t)}</div>${x.s ? `<small>${esc(x.s)}</small>` : ''}</div></div>`).join(''); if (c.solo) sug.querySelectorAll('.cmd').forEach(x => x.remove()), sug.insertAdjacentHTML('afterbegin', html); else sug.innerHTML = html; sug.classList.remove('oculto'); sug._cmd = L; };
+  const corre = (inp, i) => { const sug = inp.parentElement.querySelector('.sug'); const x = sug._cmd && sug._cmd[i]; if (!x) return; sug.classList.add('oculto'); inp.value = ''; inp.blur(); x.f(); };
+  document.addEventListener('input', e => { if (e.target.matches('.buscador input')) comandos(e.target); });
+  document.addEventListener('focusin', e => { if (e.target.matches('.buscador input') && e.target.value) comandos(e.target); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.matches('.buscador input')) return; const on = e.target.parentElement.querySelector('.sug:not(.oculto) .cmd.on'); if (!on) return; e.preventDefault(); e.stopPropagation(); corre(e.target, +on.dataset.c); }, true);
+  document.addEventListener('mousedown', e => { const it = e.target.closest('.sug .cmd'); if (!it) return; e.preventDefault(); e.stopPropagation(); corre(it.closest('.buscador').querySelector('input'), +it.dataset.c); }, true);
+
+  // ---------- menú: un solo Terreno, y la Papelera ----------
+  try { for (const k of ['terreno', 'ruta', 'campo']) { const i = MENU.findIndex(x => Array.isArray(x) && x[0] === k); if (i >= 0) MENU.splice(i, 1); }
+    const i = MENU.findIndex(x => Array.isArray(x) && x[0] === 'banco'); MENU.splice(i, 0, ['visitas', 'Terreno']); MENU.splice(i + 2, 0, ['papelera', 'Papelera']); RD_AREA_DE.visitas = RD_AREA_DE.papelera = 'Postulantes'; ICON.visitas = ICON.visitas || ICON.ruta || ICON.mapa; ICON.papelera = ICON.papelera || '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'; } catch (e) { console.warn(e); }
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(arriba, 80); }).observe(document.body, { childList: true, subtree: true });
+  if ($('.side')) { const v = ST.vista, s = ST.sel; layout(); ir(v || 'inicio', s); }
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
