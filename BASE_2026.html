@@ -9475,7 +9475,7 @@ details.cbr{margin:0 0 14px}details.cbr>summary{cursor:pointer;min-height:32px}
       <div class="px-fil"><button data-pxk="" aria-pressed="${!F.k}">Todo</button>${Object.keys(DP).filter(nk).map(k => `<button data-pxk="${k}" style="--c:${DT_COL[k]}" aria-pressed="${F.k === k}">${esc(DP[k].n)} ${nk(k)}</button>`).join('')}<select aria-label="Comuna"><option value="">Todas las comunas</option>${P.expedientes.map(x => `<option value="${esc(x.codigo)}" ${F.c === String(x.codigo) ? 'selected' : ''}>${esc(expNombre(x.codigo))}</option>`).join('')}</select></div>
       ${(() => { const M = new Map(); for (const x of V) { if (!M.has(x.p.id)) M.set(x.p.id, []); M.get(x.p.id).push(x); } const n = (X, g) => X.filter(x => x.g === g).length; const Fs = [...M.values()].sort((a, b) => (n(b, 'vence') - n(a, 'vence')) || (n(b, 'falta') - n(a, 'falta'))); const ver = F.n.f || 8;
         return Fs.slice(0, ver).map(X => { const p = X[0].p; const res = [n(X, 'vence') && `${n(X, 'vence')} ${n(X, 'vence') === 1 ? 'vence' : 'vencen'}`, n(X, 'falta') && `${n(X, 'falta')} por pedir`, n(X, 'ped') && `${n(X, 'ped')} esperando`].filter(Boolean).join(', ');
-          return `<details class="px-g ${n(X, 'ped') === X.length ? 'ped' : ''}" data-g="${p.id}" ${F.ab === p.id ? 'open' : ''}><summary class="px-fam" data-id="${p.id}"><i></i><span><b>${esc(C.nombre(p))}</b><small>${esc([p.Localidad, res].filter(Boolean).join('. '))}</small></span></summary>${X.map(x => `<div class="px-f ${x.g === 'ped' ? 'ped' : ''}"><i></i><div class="px-t"><b>${esc(nombre(x))}</b><small>${esc(DP[x.k].n)}${x.s && x.g === 'vence' ? '. ' + esc(x.s.pronto || x.s.t) : ''}</small></div><div class="px-a">${botones(x)}</div></div>`).join('')}<div class="fx-pie"><button class="btn chico" data-px="ficha" data-id="${p.id}">Ver su ficha</button></div></details>`; }).join('') + (Fs.length > ver ? `<button class="btn chico px-mas" data-pxmas="f" data-n="${ver}">Ver más familias (${Fs.length - ver})</button>` : ''); })()}`;
+          return `<details class="px-g ${n(X, 'ped') === X.length ? 'ped' : ''}" data-g="${p.id}" ${F.ab === p.id ? 'open' : ''}><summary class="px-fam" data-id="${p.id}"><i></i><span><b>${esc(C.nombre(p))}</b><small>${esc([p.Localidad, res].filter(Boolean).join('. '))}</small></span></summary>${X.map(x => `<div class="px-f ${x.g === 'ped' ? 'ped' : ''}"><i></i>${window.dpIco ? window.dpIco(x.k) : ''}<div class="px-t"><b>${esc(nombre(x))}</b><small>${esc(DP[x.k].n)}${x.s && x.g === 'vence' ? '. ' + esc(x.s.pronto || x.s.t) : ''}</small></div><div class="px-a">${botones(x)}</div></div>`).join('')}<div class="fx-pie"><button class="btn chico" data-px="ficha" data-id="${p.id}">Ver su ficha</button></div></details>`; }).join('') + (Fs.length > ver ? `<button class="btn chico px-mas" data-pxmas="f" data-n="${ver}">Ver más familias (${Fs.length - ver})</button>` : ''); })()}`;
     $$('details.px-g', caja).forEach(d => d.addEventListener('toggle', () => { if (d.open) F.ab = d.dataset.g; }));
     $$('[data-pxk]', caja).forEach(b => b.onclick = () => { F.k = b.dataset.pxk; F.n = {}; pintaLista(caja); });
     $('select', caja).onchange = e => { F.c = e.target.value; F.n = {}; pintaLista(caja); };
@@ -9489,7 +9489,7 @@ details.cbr{margin:0 0 14px}details.cbr>summary{cursor:pointer;min-height:32px}
     const n = A.reduce((t, x) => t + x.L.length, 0) + (cuadra ? 0 : 1); const pc = Math.floor((A.reduce((t, x) => t + x.a.pc, 0) + (cuadra ? 100 : 0)) / (A.length + 1));
     let ab = AB.get(p.id); if (!ab) { const prim = A.find(x => x.P.length); AB.set(p.id, ab = new Set(prim ? [prim.k] : cuadra ? [] : ['economico'])); }
     const fila = x => `<div class="fx-f ${x.s.e}"><i></i><div class="fx-t"><b>${esc(nombre(x))}</b><small>${esc(x.s.pronto || x.s.t)}</small></div><div class="px-a">${botones(x)}</div></div>`;
-    const sec = (k, tit, P0, cuerpo, falta, ped) => `<details class="fx-d ${falta ? '' : ped ? 'ped' : 'ok'}" data-k="${k}" ${ab.has(k) ? 'open' : ''}><summary><i></i><b>${esc(tit)}</b><span>${P0}</span></summary>${cuerpo}</details>`;
+    const sec = (k, tit, P0, cuerpo, falta, ped) => `<details class="fx-d ${falta ? '' : ped ? 'ped' : 'ok'}" data-k="${k}" ${ab.has(k) ? 'open' : ''}><summary><i></i>${window.dpIco ? window.dpIco(k) : ''}<b>${esc(tit)}</b><span>${P0}</span></summary>${cuerpo}</details>`;
     caja.innerHTML = `<header><h3>${n ? (n === 1 ? 'Le falta 1 cosa para quedar al día' : `Le faltan ${n} cosas para quedar al día`) : 'Está todo al día'}</h3><b>${pc}%</b></header>${dqBar(pc)}
       ${A.map(x => { const f = x.L.filter(y => y.s.e === 'falta').length, q = x.L.filter(y => y.s.e === 'ped').length, v = x.P.length - x.L.length; const t = [f && (f === 1 ? 'Falta 1 documento' : `Faltan ${f} documentos`), q && `${q} ${q === 1 ? 'solicitado' : 'solicitados'}`, v && `${v} por vencer`].filter(Boolean).join(', ') || 'Todo al día';
         return sec(x.k, DP[x.k].n, t, `${x.P.map(fila).join('')}<div class="fx-pie"><button class="btn chico" data-px="area" data-k="${x.k}" data-id="${p.id}">Ver todos sus documentos de ${esc(DP[x.k].n)}</button></div>`, f, q || v); }).join('')}
@@ -9606,7 +9606,7 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
   const vencimientos = () => { const V = []; let sin = 0; const D = RD_DOCS(); for (const p of postulados()) for (const d of D) { if (rdMan(p, d).e === 'na') continue; const v = rdVig(p, d); if (v === 'no') continue; const em = rdEmision(p, d); const f = rdVence(em, v); if (!f) { sin++; continue; } V.push({ f, p, d, t: d.corto, q: C.nombre(p) }); }
     for (const h of DB.calendario) if (h.fecha && h.estado !== 'Hecho') V.push({ f: h.fecha, t: h.hito, q: h.expediente === 'Todos' ? 'Todos los expedientes' : expNombre(h.expediente), hito: 1 }); V.push(...(window.calExtra ? window.calExtra() : [])); return { V: V.sort((a, b) => a.f.localeCompare(b.f)), sin }; };
   const M = { m: '', d: '' };
-  const fila = x => { const f = new Date(x.f + 'T12:00:00'); return `<button class="cal-f" ${x.hito ? '' : `data-calp="${x.p.id}" data-calk="${x.d.k}"`}><span><b>${f.getDate()}</b>${f.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')} ${String(f.getFullYear()).slice(2)}</span><div><b>${esc(x.t)}</b><small>${esc(x.q)}</small></div></button>`; };
+  const fila = x => { const f = new Date(x.f + 'T12:00:00'); return `<button class="cal-f" ${x.hito ? '' : `data-calp="${x.p.id}" data-calk="${x.d.k}"`}><span><b>${f.getDate()}</b>${f.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')} ${String(f.getFullYear()).slice(2)}</span><div><b>${window.dpIco ? window.dpIco(x.k || window.dpDe(x.d && x.d.k)) : ''}${esc(x.t)}</b><small>${esc(x.q)}</small></div></button>`; };
   const ics = L => { const n = s => String(s).replace(/([,;\\])/g, '\\$1'); const T = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casas del Sur//BASE_2026//ES']; L.forEach((x, i) => { const d = x.f.replace(/-/g, ''); T.push('BEGIN:VEVENT', `UID:${d}-${i}@base2026`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${n('Vence ' + x.t + ', ' + x.q)}`, 'BEGIN:VALARM', 'TRIGGER:-P2D', 'ACTION:DISPLAY', `DESCRIPTION:${n(x.t)}`, 'END:VALARM', 'END:VEVENT'); }); T.push('END:VCALENDAR'); descargar(new Blob([T.join('\r\n')], { type: 'text/calendar' }), 'vencimientos.ics'); };
   const pintaCal = caja => { const { V, sin } = vencimientos(); const h = hoy(); if (!M.m) M.m = h.slice(0, 7); const [Y, m] = M.m.split('-').map(Number); const ini = (new Date(Y, m - 1, 1).getDay() + 6) % 7, n = new Date(Y, m, 0).getDate(); const porDia = {}; for (const x of V) (porDia[x.f] = porDia[x.f] || []).push(x);
     const prox = V.filter(x => x.f >= h), venc = V.filter(x => x.f < h); const dias = []; for (let i = 0; i < ini; i++) dias.push('<span></span>'); for (let i = 1; i <= n; i++) { const f = `${M.m}-${String(i).padStart(2, '0')}`; const L = porDia[f] || []; dias.push(`<button class="cal-d ${L.length ? 'ev' : ''} ${L.length && f < h ? 'mal' : ''} ${f === h ? 'hoy' : ''} ${f === M.d ? 'sel' : ''}" data-cald="${f}"><b>${i}</b>${L.length ? `<em>${L.length}<span> ${L.length === 1 ? esc(L[0].t) : 'vencimientos'}</span></em>` : ''}</button>`); }
@@ -9904,7 +9904,7 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
   for (const [k] of TABS) VISTAS[k] = (orig => el => { const r = orig(el); try { conTabs(k, el); if (r && r.then) r.then(() => { if (ST.vista === k) conTabs(k, el); }); } catch (e) { } return r; })(VISTAS[k]);
 
   // ---------- 10: todo lo que vence, en el Calendario ----------
-  window.calExtra = () => { const V = []; try { const G = rdGuia(); const dias = +(plazoLeg(LEG.find(x => x.k === 'dv')) || 30); for (const [c, g] of Object.entries(G)) { if (!c.startsWith('cbr|') || g.quitado || !g.em) continue; const p = porId(c.split('|')[1]); if (p) V.push({ f: masDias(g.em, dias), t: g.nombre, q: C.nombre(p), hito: 1 }); } } catch (e) { }
+  window.calExtra = () => { const V = []; try { const G = rdGuia(); const dias = +(plazoLeg(LEG.find(x => x.k === 'dv')) || 30); for (const [c, g] of Object.entries(G)) { if (!c.startsWith('cbr|') || g.quitado || !g.em) continue; const p = porId(c.split('|')[1]); if (p) V.push({ f: masDias(g.em, dias), k: 'legal', t: g.nombre, q: C.nombre(p), hito: 1 }); } } catch (e) { }
     try { for (const t of tareasLista()) { const f = t.fecha || t.vence || t.plazo; if (f && t.estado !== 'Hecha' && /^\d{4}-\d\d-\d\d/.test(f)) V.push({ f: f.slice(0, 10), t: 'Tarea: ' + (t.texto || t.titulo || ''), q: t.quien || 'Equipo', hito: 1 }); } } catch (e) { }
     try { for (const o of obsLista()) { const f = o.plazo || o.vence; if (f && !/Subsanada|Respondida/.test(o.estado || '') && /^\d{4}-\d\d-\d\d/.test(f)) V.push({ f: f.slice(0, 10), t: 'Plazo de observación SERVIU', q: porId(o.pid) ? C.nombre(porId(o.pid)) : (o.expediente ? expNombre(o.expediente) : ''), hito: 1 }); } } catch (e) { }
     return V; };
@@ -9927,6 +9927,48 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
     const i = MENU.findIndex(x => Array.isArray(x) && x[0] === 'banco'); MENU.splice(i, 0, ['visitas', 'Terreno']); MENU.splice(i + 2, 0, ['papelera', 'Papelera']); RD_AREA_DE.visitas = RD_AREA_DE.papelera = 'Postulantes'; ICON.visitas = ICON.visitas || ICON.ruta || ICON.mapa; ICON.papelera = ICON.papelera || '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'; } catch (e) { console.warn(e); }
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(arriba, 80); }).observe(document.body, { childList: true, subtree: true });
   if ($('.side')) { const v = ST.vista, s = ST.sel; layout(); ir(v || 'inicio', s); }
+})();
+</script>
+<script>
+// ======================= 29-12 DALE (4): color e ícono por departamento, barra de arriba limpia, pantallas vacías con botón =======================
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+.dpi{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--c);color:#fff;flex:none;vertical-align:middle}.dpi svg{width:15px;height:15px}
+.cal-f .dpi{width:20px;height:20px;border-radius:6px;margin-right:6px}.cal-f .dpi svg{width:12px;height:12px}
+.top .tg{display:flex;align-items:center;gap:8px;margin-left:auto;order:8}.top .tg .estado-guardado{white-space:nowrap}
+.top .ag-fab{order:3}.top .nt-top{order:4}.top .av-fab{order:4}.top .bt-osc{order:5}.top #ufTop{order:6}.top #presencia{order:7}.top .esp{order:1}.top #topBuscar{order:2}
+.top.sin-uf #ufTop{display:none!important}.top #nubeChip.ok{display:none!important}
+@media(max-width:900px){.top #topBuscar{order:9}.top .tg{order:0;gap:6px}.top .esp{display:none}.top #presencia{order:5}}
+.vc-btn{display:block;margin-top:8px}
+.fx-d summary span.dpi{flex:none;color:#fff!important}
+@media(min-width:901px){.top .esp{display:none}.top #topBuscar{flex:1 1 160px;min-width:150px}.top .tg{gap:6px}}`;
+  document.head.appendChild(st);
+  window.dpIco = k => { if (!DP[k]) return ''; return `<span class="dpi" style="--c:${DT_COL[k]}" title="${esc(DP[k].n)}">${ic('dep_' + k)}</span>`; };
+  window.dpDe = d => d ? Object.keys(DP).find(k => DP[k].docs.includes(d)) || '' : '';
+
+  // ---------- 25: estado, Guardar y Salir juntos ----------
+  const barra = () => { const t = $('.top'); if (!t) return; let g = $('.tg', t); const e = $('#estadoGuardado', t), s = $('#btnSalir', t), w = $('[data-accion="guardarArchivo"]', t);
+    if (!g) { g = document.createElement('div'); g.className = 'tg'; t.appendChild(g); }
+    for (const x of [e, w, s]) if (x && x.parentElement !== g) g.appendChild(x);
+    if (s && g.lastElementChild !== s) g.appendChild(s);
+    const sinUf = !['inicio', 'dep_economico', 'montos', 'economico'].includes(ST.vista); if (t.classList.contains('sin-uf') !== sinUf) t.classList.toggle('sin-uf', sinUf);
+    const n = $('#nubeChip', t); if (n) { const ok = /en vivo/i.test(n.textContent); if (n.classList.contains('ok') !== ok) n.classList.toggle('ok', ok); }
+    if (e) { const x = e.textContent.trim(); if (/^(✓\s*)?Guardado en SharePoint/i.test(x)) { e.title = x; e.textContent = '✓ Guardado'; } } };
+
+  // ---------- 27: pantallas vacías que dicen qué hacer ----------
+  const foco = sel => { const x = $('.main ' + sel); if (x) { x.scrollIntoView({ block: 'center' }); x.focus(); } };
+  const VACIOS = [
+    [/papelera está vacía/i, 'Volver al Inicio', () => ir('inicio')],
+    [/no hay visitas anotadas/i, 'Marcar una visita', () => foco('.tr-nv select')],
+    [/no hay vencimientos con fecha por delante/i, 'Agregar un hito', () => foco('input[placeholder^="Hito"]')],
+    [/no tiene fotos|no hay fotos/i, 'Agregar fotos', () => { if (ST.vista === 'ficha' && porId(ST.sel)) smLeido().ter.pid = ST.sel; ir('terreno'); }],
+    [/no tiene puntos/i, 'Marcar un punto', () => ir('campo')],
+    [/no hay (formularios|plantillas)|Carpeta vacía|no tiene formatos cargados/i, 'Agregar un archivo', () => { const f = $('.main input[type=file]'); if (f) f.click(); else $('.ag-fab')?.click(); }],
+    [/^Sin coincidencias/i, 'Borrar la búsqueda', () => { const i = $$('.main input').find(x => x.offsetParent && x.value); if (i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } }]];
+  const vacios = () => { for (const el of $$('.main .rz-sin, .main .vacio, .main .muted')) { if (el.dataset.vc) continue; const x = el.textContent.trim(); if (x.length > 260) continue; const r = VACIOS.find(v => v[0].test(x)); if (!r) continue; el.dataset.vc = 1; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn chico vc-btn'; b.textContent = r[1]; b.onmousedown = ev => ev.preventDefault(); b.onclick = () => r[2](); el.appendChild(b); } };
+
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { try { barra(); vacios(); } catch (e) { console.warn(e); } }, 90); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  if ($('.side')) { barra(); ir(ST.vista || 'inicio', ST.sel); }
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
