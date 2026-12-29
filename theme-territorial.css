@@ -1,0 +1,57 @@
+/* =====================================================================
+   TEMA TERRITORIAL (sur de Chile) · solo capa visual · 29-12-2026
+   Para volver atrás: borrar la línea <link ... theme-territorial.css> del HTML.
+   No cambia lógica, datos ni mapas. No afecta impresión ni PDF (todo va en "screen").
+   Sin desenfoque ni animaciones continuas, para que el PC no se ponga lento.
+   ===================================================================== */
+@media screen {
+
+/* 1. Fondo piedra/marfil y textura topográfica */
+:root{--fondo:#f5f2ea;--borde:#e6e0d3;--tt-sombra:0 1px 2px rgba(48,40,22,.05),0 6px 18px rgba(48,40,22,.06);--tt-radio:14px}
+body{background:var(--fondo)}
+.main{background-color:var(--fondo);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' fill='none' stroke='%233d5c48' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M128 150C128 136.36 140.1 131.08 151.76 132.84S172 142.52 170.68 152.64S158.8 168.48 146.48 166.28S128 161.0 128 150Z'/%3E%3Cpath d='M111 150C111 125.82 132.45 116.46000000000001 153.12 119.58S189 136.74 186.66 154.68S165.6 182.76 143.76 178.86S111 169.5 111 150Z'/%3E%3Cpath d='M94 150C94 115.28 124.8 101.84 154.48 106.32S206 130.96 202.64 156.72S172.4 197.04 141.04 191.44S94 178.0 94 150Z'/%3E%3Cpath d='M77 150C77 104.74000000000001 117.15 87.22 155.84 93.06S223 125.18 218.62 158.76S179.2 211.32 138.32 204.01999999999998S77 186.5 77 150Z'/%3E%3Cpath d='M60 150C60 94.2 109.5 72.6 157.2 79.8S240 119.4 234.6 160.8S186.0 225.6 135.6 216.6S60 195.0 60 150Z'/%3E%3Cpath d='M43 150C43 83.66 101.85 57.980000000000004 158.56 66.53999999999999S257 113.62 250.57999999999998 162.84S192.8 239.88 132.88 229.18S43 203.5 43 150Z'/%3E%3Cpath d='M26 150C26 73.12 94.19999999999999 43.36 159.92 53.28S274 107.84 266.56 164.88S199.6 254.16 130.16 241.76S26 212.0 26 150Z'/%3E%3Cpath d='M382 390C382 378.84 391.9 374.52 401.44 375.96S418 383.88 416.92 392.16S407.2 405.12 397.12 403.32S382 399.0 382 390Z'/%3E%3Cpath d='M365 390C365 368.3 384.25 359.9 402.8 362.7S435 378.1 432.9 394.2S414.0 419.4 394.4 415.9S365 407.5 365 390Z'/%3E%3Cpath d='M348 390C348 357.76 376.6 345.28 404.16 349.44S452 372.32 448.88 396.24S420.8 433.68 391.68 428.48S348 416.0 348 390Z'/%3E%3Cpath d='M331 390C331 347.22 368.95 330.66 405.52 336.18S469 366.54 464.86 398.28S427.6 447.96 388.96 441.06S331 424.5 331 390Z'/%3E%3Cpath d='M314 390C314 336.68 361.3 316.04 406.88 322.92S486 360.76 480.84 400.32S434.4 462.24 386.24 453.64S314 433.0 314 390Z'/%3E%3Cpath d='M297 390C297 326.14 353.65 301.42 408.24 309.65999999999997S503 354.98 496.82 402.36S441.2 476.52 383.52 466.22S297 441.5 297 390Z'/%3E%3C/svg%3E");background-attachment:local;--cab:var(--dep,var(--mc,#1f9d62))}
+
+/* 2. Cabecera y portada de cada vista, con el color del módulo */
+.main .top{background:linear-gradient(90deg,color-mix(in srgb,var(--cab) 13%,#fdfbf6),#fdfbf6 58%)!important;box-shadow:inset 0 4px 0 var(--cab),0 1px 0 var(--borde)!important;border-bottom:0;backdrop-filter:none}
+.main .vista,.main[data-dep] .vista,.main[data-dep="economico"] .vista{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 100' width='600' height='100'%3E%3Cpath fill='%232f5d46' fill-opacity='.06' d='M0 100 70 52 104 70 168 18 214 58 246 40 318 100Z'/%3E%3Cpath fill='%232f5d46' fill-opacity='.09' d='M150 100 250 62 282 74 352 26 372 46 386 34 456 82 500 60 600 100Z'/%3E%3C/svg%3E") right top/600px 100px no-repeat,linear-gradient(180deg,color-mix(in srgb,var(--cab) 8%,transparent),transparent 260px)}
+.sm-saludo{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 100' width='600' height='100'%3E%3Cpath fill='%232f5d46' fill-opacity='.06' d='M0 100 70 52 104 70 168 18 214 58 246 40 318 100Z'/%3E%3Cpath fill='%232f5d46' fill-opacity='.09' d='M150 100 250 62 282 74 352 26 372 46 386 34 456 82 500 60 600 100Z'/%3E%3C/svg%3E") right bottom/min(600px,100%) auto no-repeat,#fff!important}
+
+/* 3. Tarjetas flotantes */
+.card,.kpi,.rz-hoja,.av-pan{border:1px solid #ebe6da;box-shadow:var(--tt-sombra);border-radius:var(--tt-radio)}
+.rz-hoja .rz-hoja,.card .card,.rz-hoja .card{box-shadow:none}
+
+/* 4. Menú lateral: ítem activo con su color y barra indicadora */
+.side .nav{position:relative}
+.side .nav.on:not([data-dep]){background:color-mix(in srgb,var(--mc,#1f9d62) 70%,#06130d)!important;box-shadow:0 2px 8px color-mix(in srgb,var(--mc,#1f9d62) 35%,transparent)!important}
+.side .nav.on::after{content:'';position:absolute;left:-9px;top:6px;bottom:6px;width:4px;border-radius:4px;background:var(--mc,#1f9d62)}
+
+/* 5. Barras con degradado: parten más oscuras y se iluminan hacia el 100% */
+.dq-bar{container-type:inline-size;--tono:var(--dep,#1F5A43);background:#e8e5dc}
+.sm-bt .dq-bar{--tono:var(--c,#1F5A43)}
+.dq-bar i,.main[data-dep] .dq-total .dq-bar i,.sm-bt .dq-bar i{background-color:var(--tono)!important;background-image:linear-gradient(90deg,color-mix(in srgb,var(--tono) 64%,#04140c),var(--tono) 55%,color-mix(in srgb,var(--tono) 58%,#fff))!important;background-size:100cqw 100%!important;background-repeat:no-repeat!important}
+.mf-db i{background-image:linear-gradient(90deg,color-mix(in srgb,var(--dc,#1F5A43) 64%,#04140c),var(--dc,#1F5A43) 55%,color-mix(in srgb,var(--dc,#1F5A43) 58%,#fff))}
+.sm-ca i{background:linear-gradient(90deg,#123a2a,#4fae7c)}
+
+/* 6. Botones, chips y controles de arriba */
+.btn{border-radius:10px}
+.chip,.rd-pill,.por-caer{border-radius:999px}
+.por-caer{padding:1px 9px;box-shadow:inset 0 0 0 1px #f0d29a}
+
+}
+@media screen and (min-width:901px){
+.top .uf-top,.top .nube-chip,.top .estado-guardado,.top>.btn,.top #btnSalir{height:36px;min-height:36px;box-sizing:border-box;border-radius:999px;align-items:center}
+}
+
+/* 7. Movimiento: solo al tocar o pasar el mouse, y una vez al cargar una barra */
+@media screen and (prefers-reduced-motion:no-preference){
+.btn,.side .nav,.dq-tabs button,.dq-coms button{transition:transform .15s ease,box-shadow .15s ease,filter .15s ease,background-color .2s ease}
+.dq-bar i{animation:tt-llena .5s ease-out 1;transform-origin:left center}
+@keyframes tt-llena{from{transform:scaleX(.15);opacity:.4}}
+}
+@media screen and (hover:hover) and (prefers-reduced-motion:no-preference){
+.btn:not(:disabled):hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 4px 12px rgba(48,40,22,.14)}
+.side .nav:hover,.dq-coms button:hover{transform:translateY(-1px)}
+}
+@media screen and (max-width:900px){
+.main .vista,.main[data-dep] .vista,.main[data-dep="economico"] .vista{background-size:300px 50px,auto}
+}
