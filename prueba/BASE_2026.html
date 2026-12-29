@@ -8996,7 +8996,7 @@ setTimeout(() => { _smLl = null; smAnuncia(); }, 8000);
     const st = document.createElement('style'); st.id = 'r10-estilos';
     st.textContent = `[role="button"][tabindex]{cursor:pointer}[role="button"][tabindex]:focus-visible,.btn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #1F5A43!important;outline-offset:2px}
 .r10-nueva{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9999;display:flex;align-items:center;gap:12px;background:#173a2d;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100vw - 24px)}
-.r10-nueva button{min-height:40px;border:0;border-radius:10px;padding:0 14px;font:inherit;font-weight:650;cursor:pointer}.r10-nueva .si{background:#c5e15a;color:#173a2d}.r10-nueva .no{background:transparent;color:#d7e6dd}`;
+.r10-nueva button{min-height:40px;border:0;border-radius:10px;padding:0 14px;font:inherit;font-weight:650;cursor:pointer}.r10-nueva .si{background:#c5e15a;color:#173a2d}.r10-nueva .no{background:transparent;color:#d7e6dd}.r10-nueva{flex-wrap:wrap;justify-content:flex-end;width:max-content}.r10-nueva>span{flex:1 1 240px}.r10-nueva .act-x{background:#e8f0ea;color:#173a2d}.r10-nueva [hidden]{display:none}`;
     document.head.appendChild(st);
   } catch (e) { }
   // Todo lo que responde a un clic (data-accion / data-ir en span o div, y "Subir") también funciona con Tab + Enter o Espacio
@@ -9980,18 +9980,43 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
 // ======================= 29-12 versión nueva: actualizar guarda primero; si dos cambiaron el mismo dato, se pregunta =======================
 (() => {
   // ---------- actualizar: la página nunca se recarga sola ----------
-  const aMedias = () => { if (typeof formPendiente === 'function' && ['cargar', 'modificar'].includes(ST.vista) && formPendiente()) return true; if (document.querySelector('.velo input, .velo textarea, .velo select')) return true;
-    return $$('.main textarea, .main input:not([type=search]):not([type=file]):not([type=checkbox]):not([type=radio])').some(x => x.offsetParent && !x.closest('.buscador') && !/buscar|busca/i.test((x.placeholder || '') + (x.getAttribute('aria-label') || '')) && x.value !== x.defaultValue); };
+  // solo cuenta lo que la persona escribió de verdad y sigue sin guardar (no lo que la página llena sola)
+  const tocados = new Map(); let cambiando = null;
+  const escribible = x => x && x.matches && x.matches('textarea, input:not([type=search]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color]):not([type=hidden])')
+    && x.id !== 'ufIn' && !x.closest('.buscador, #topBuscar') && !/busca/i.test((x.placeholder || '') + (x.getAttribute('aria-label') || ''));
+  const inicial = new WeakMap();
+  document.addEventListener('focusin', e => { const x = e.target; if (escribible(x) && !tocados.has(x)) inicial.set(x, x.value); }, true);
+  const anota = e => { const x = e.target; if (e.isTrusted && escribible(x) && !tocados.has(x)) tocados.set(x, inicial.has(x) ? inicial.get(x) : x.defaultValue); };
+  document.addEventListener('input', anota, true);
+  document.addEventListener('change', e => { anota(e); cambiando = e.target; setTimeout(() => { cambiando = null; }, 0); }, true);
+  guardar = (orig => m => { orig(m); if (cambiando) tocados.delete(cambiando); })(guardar); // ese campo se guarda solo
+  const nombreDe = x => { const l = x.closest('label'); let t = x.getAttribute('aria-label') || (l && [...l.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim()) || x.placeholder || 'un campo'; return t.replace(/\s+/g, ' ').slice(0, 40); };
+  const donde = x => { const v = x.closest('.velo, .hj'); const h = (v && v.querySelector('h3')) || document.querySelector('.top h1'); return h ? h.textContent.trim().slice(0, 40) : 'esta pantalla'; };
+  const sinGuardar = () => {
+    if (document.querySelector('#puerta')) return null;
+    for (const [x, v] of tocados) { if (!x.isConnected) { tocados.delete(x); continue; } if (x.value === v || !x.value && !v) continue; if (!x.getClientRects().length && !(ST.vista === 'nuevo' && x.closest('.main'))) continue; return { x, que: `“${nombreDe(x)}” en ${donde(x)}` }; }
+    if (['cargar', 'modificar'].includes(ST.vista) && typeof formPendiente === 'function' && formPendiente()) return { x: document.querySelector('.main input, .main select'), que: 'la ficha que estabas llenando' };
+    if (ST.vista === 'nuevo' && document.querySelector('#fdBox .fd-i')) return { x: document.querySelector('#fdBox'), que: 'las fotos del postulante nuevo, que todavía no creas' };
+    return null; };
+  const botones = (aviso, extra) => { $$('.act-x', aviso).forEach(b => b.remove()); const si = $('.si', aviso), no = $('.no', aviso); si.hidden = !!extra.length;
+    for (const [t, fn] of extra) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act-x'; b.textContent = t; b.onclick = fn; aviso.insertBefore(b, no); } };
+  const recarga = () => { window.SALIDA_OK = true; location.reload(); };
   const actualizar = async (aviso, b) => {
     const dice = t => { $('span', aviso).textContent = t; };
-    if (aMedias()) return dice('Tienes algo a medio escribir. Guárdalo y aprieta Actualizar de nuevo.');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // lo que se guarda al salir del campo, se guarda
+    await new Promise(ok => setTimeout(ok, 60));
+    botones(aviso, []);
+    const falta = sinGuardar();
+    if (falta) { dice(`Falta guardar ${falta.que}.`); return botones(aviso, [['Ir a guardarlo', () => { if (falta.x && falta.x.isConnected) { falta.x.scrollIntoView({ block: 'center' }); falta.x.focus(); } botones(aviso, []); dice('Guárdalo y aprieta Actualizar.'); }], ['Actualizar sin eso', recarga]]); }
+    if (document.querySelector('#puerta')) return recarga(); // sin entrar todavía no hay nada que guardar
     b.disabled = true; dice('Guardando antes de actualizar…');
     try {
       await idb.set('base', DB);
-      if (ST.compartida) { if (ST.sinSenal || !navigator.onLine) throw new Error('sin señal'); await guardarCompartida(); if (ST.errCompartida) throw new Error(ST.errCompartida); }
-    } catch (e) { b.disabled = false; return dice('No se pudo guardar, así que no actualicé. Sigue trabajando y prueba de nuevo con señal.'); }
+      if (ST.compartida) { if (ST.sinSenal || !navigator.onLine) throw new Error('sin señal'); await Promise.race([guardarCompartida(), new Promise((ok, mal) => setTimeout(() => mal(new Error('SharePoint no responde')), 25000))]); if (ST.errCompartida) throw new Error(ST.errCompartida); }
+    } catch (e) { b.disabled = false; dice(`No pude subir tus cambios a SharePoint (${e.message}).`); return botones(aviso, [['Reintentar', () => actualizar(aviso, b)], ['Actualizar igual, puede perderse', recarga]]); }
     if (document.querySelector('.ch-mismo')) { b.disabled = false; return dice('Primero elige qué dato queda y después aprieta Actualizar.'); }
-    window.SALIDA_OK = true; location.reload(); };
+    recarga(); };
+  document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.r10-nueva')) e.preventDefault(); }, true); // tocar el aviso no mueve la pantalla antes del clic
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.r10-nueva .si'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); actualizar(b.closest('.r10-nueva'), b); }, true);
   new MutationObserver(() => { const s = document.querySelector('.r10-nueva > span'); if (s && !s.dataset.v) { s.dataset.v = 1; s.textContent = 'Hay una versión nueva. Al actualizar se guarda lo tuyo primero.'; } }).observe(document.body, { childList: true });
 
