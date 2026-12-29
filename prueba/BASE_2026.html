@@ -9687,7 +9687,7 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
   // navegador de carpetas de SharePoint
   const eligeSP = async (p, sugiere, alElegir) => { $$('.hj').forEach(x => x.remove()); const h = document.createElement('div'); h.className = 'hj sp no-print'; h.innerHTML = '<div role="dialog" aria-modal="true"><h3>Elegir desde SharePoint</h3><p id="spR">Buscando…</p><input type="search" id="spQ" placeholder="Filtrar por nombre" class="btn" style="width:100%;text-align:left"><div id="spL"></div><button class="btn" data-spx>Cancelar</button></div>'; document.body.appendChild(h);
     h.addEventListener('click', e => { if (e.target === h || e.target.closest('[data-spx]')) h.remove(); });
-    let casa; try { casa = (await dqRaiz(p)).ruta; } catch (e) { casa = PROV_RUTA(); } const tope = PROV_RUTA().split('/').slice(0, -1).join('/') || PROV_RUTA(); let ruta = casa, L = [], S = [], turno = 0;
+    let casa; try { casa = p ? (await dqRaiz(p)).ruta : PROV_RUTA(); } catch (e) { casa = PROV_RUTA(); } const tope = PROV_RUTA().split('/').slice(0, -1).join('/') || PROV_RUTA(); let ruta = casa, L = [], S = [], turno = 0;
     const fila = (x, i, g) => `<button class="sp-l" data-g="${g}" data-i="${i}">${x.folder ? '📁' : '📄'} <span>${esc(x.name)}</span><small>${x.folder ? '' : esc(x.de || C.fecha((x.lastModifiedDateTime || '').slice(0, 10)))}</small></button>`;
     const pinta = () => { const q = n0($('#spQ', h).value); const ve = x => !q || n0(x.name).includes(q); $('#spR', h).textContent = ruta.slice(tope.length + 1) || tope;
       const sg = ruta === casa ? S.map((x, i) => [x, i]).filter(([x]) => ve(x)) : [];
@@ -9697,7 +9697,8 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
     $('#spL', h).onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; if (b.dataset.g === 'up') return abre(ruta.split('/').slice(0, -1).join('/')); const x = (b.dataset.g === 's' ? S : L)[+b.dataset.i]; if (x.folder) return abre(ruta + '/' + x.name); h.remove(); alElegir(x.ruta || ruta + '/' + x.name, x.name); };
     await abre(casa);
     const rec = async (r, prof) => { let X; try { X = await spListar(r); } catch (e) { return; } for (const x of X) { if (x.folder) { if (prof < 3 && !/respaldo|antigu|vencid|foto/i.test(x.name)) await rec(r + '/' + x.name, prof + 1); } else if (sugiere(x.name)) S.push(Object.assign({ ruta: r + '/' + x.name, de: r.slice(casa.length + 1) || 'su carpeta' }, x)); } if (h.isConnected) pinta(); };
-    rec(casa, 0); };
+    if (p) rec(casa, 0); };
+  window.antEligeSP = eligeSP;
 
   // en la ventana de un antecedente
   ACC.rdDoc = (orig => b => { orig(b); const p = porId(b.dataset.id), d = RD_DOCS().find(x => x.k === b.dataset.k); if (!p || !d) return; const m = [...document.querySelectorAll('.velo .modal')].pop(); const info = m && $('#rdInfo', m); if (!info) return;
@@ -9718,6 +9719,56 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
       eligeSP(p, n => rd ? esDe(rd, n) : palabras.some(w => n0(n).includes(w)), async (ruta, nombre) => { const r = await conEspera('Copiando a la carpeta de ' + C.nombre(p) + '…', async () => dqAFamilia(p, k, d, new Blob([await spBajar(ruta)], { type: /\.pdf$/i.test(nombre) ? 'application/pdf' : 'application/octet-stream' }), extDe(nombre))); if (r) { toast('Guardado en su carpeta como ' + r.name); ir(ST.vista, ST.sel); } }); };
     l.after(b); } };
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(pon, 60); }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<script>
+// ======================= 29-12: check list por año y "encontré este archivo, ¿lo agrego?" =======================
+(() => {
+  const st = document.createElement('style'); st.textContent = `.ck{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}.ck select,.ck .btn{min-height:40px}.ck small{flex:1 1 200px;color:var(--suave)}
+.ck-en{border:1px solid #e6c65c;background:#fff7dd;border-radius:12px;padding:10px 12px;margin:10px 0}.ck-en>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.ck-en span{flex:1 1 180px;word-break:break-word;font-size:14px}
+.ck-l{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #ece8dd;font-size:14px;text-align:left}.ck-l input{width:20px;height:20px;flex:none}.ck-l small{display:block;color:var(--suave)}`;
+  document.head.appendChild(st);
+  const activo = k => (rdGuia()['chkA|' + k] || {}).y || '';
+  const lista = k => { const y = activo(k); const c = y && rdGuia()[`chk|${k}|${y}`]; return c ? c.items : null; };
+  const anios = k => Object.keys(rdGuia()).filter(c => c.startsWith(`chk|${k}|`)).map(c => c.split('|')[2]).sort().reverse();
+  // el check list elegido manda en el orden; lo que no está en él queda al final, nada se esconde
+  dqDocs = (orig => (k, quitados) => { const R = orig(k, quitados); const L = lista(k); if (!L) return R; const pos = new Map(L.map((x, i) => [x.id, i])); return R.map((d, i) => [d, pos.has(d.id) ? pos.get(d.id) : 1e4 + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]); })(dqDocs);
+  // un documento agregado encuentra su formato en la base de correspondencia por el nombre
+  const PAL = s => dqN(s).split(' ').filter(w => w.length >= 2 && !/^\d+$/.test(w) && !/^(de|del|la|las|el|los|en|al|por|para|con|sin|su|un|una)$/.test(w));
+  dqCandidatos = (orig => d => { const R = orig(d); if (R.length || !d.g.nuevo || d.g.sin) return R; const w = PAL(d.nombre); if (!w.length) return R; const B = Object.values(dqS().bib || {}).flat(); return B.filter(x => { const n = PAL(x.nombre.replace(/\.[^.]+$/, '')); return w.every(a => n.includes(a)); }).slice(0, 6); })(dqCandidatos);
+
+  const agrega = (k, nombre) => { const id = nuevoId('n'); dqG(`dq|${k}|${id}`, { nombre, nuevo: true }); return id; };
+  const pide = (k, sugerido, despues) => modal(`<div class="rz"><h3>Agregar al check list de ${esc(DP[k].n)}</h3><label class="sm-lb">Número y nombre<input id="ckN" value="${esc(sugerido)}" placeholder="Ej.: 26.3 EETT - VB"></label><p class="rz-sin">Se agrega para todas las familias y suma al avance.</p><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="ckOk">Agregar</button></div></div>`, (m, cerrar) => { $('#ckOk', m).onclick = () => { const n = $('#ckN', m).value.trim(); if (!n) return toast('Escribe el nombre'); const id = agrega(k, n); const y = activo(k); if (y) { const c = `chk|${k}|${y}`; dqG(c, { items: [...rdGuia()[c].items, { id, n }] }); } cerrar(); toast('Documento agregado'); despues && despues(); }; });
+
+  // ---------- leer un check list (Excel, Word, PDF o texto) ----------
+  const COD = /^\s*(?:MEI\s+)?\d{1,2}(?:[.,]\d{1,2}|\.[A-Z])*[.)]?$/i, INI = /^\s*(?:MEI\s+)?\d{1,2}(?:[.,]\d{1,2}|\.[A-Z](?![a-z]))*[.)\-]?\s+\S/i;
+  const deFilas = filas => filas.map(f => { const c = f.map(x => String(x ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean); if (!c.length) return ''; const i = c.findIndex(x => COD.test(x)); if (i >= 0 && c[i + 1] && /[a-záéíóúñ]{2}/i.test(c[i + 1])) return c[i].replace(/[.)]$/, '') + ' ' + c[i + 1]; return c.find(x => INI.test(x)) || c.find(x => /[a-záéíóúñ]{3}/i.test(x)) || ''; });
+  const leeLista = async (buf, nombre) => { const ext = (nombre.match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase(); let L = [];
+    if (/^xls/.test(ext)) { const wb = XLSX.read(buf, { type: 'array' }); for (const s of wb.SheetNames) L.push(...deFilas(XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, raw: false }))); }
+    else if (ext === 'docx') { const h = (await mammoth.convertToHtml({ arrayBuffer: buf })).value; const d = new DOMParser().parseFromString(h, 'text/html'); L = deFilas([...d.querySelectorAll('tr, p, li')].filter(x => x.tagName === 'TR' || !x.closest('tr')).map(x => x.tagName === 'TR' ? [...x.children].map(c => c.textContent) : [x.textContent])); }
+    else if (ext === 'pdf') L = String(await textoPDFLeg(buf, '', () => { })).split(/\n/).map(x => x.trim());
+    else if (/^(txt|csv)$/.test(ext)) L = new TextDecoder().decode(buf).split(/\n/).map(x => x.replace(/[;\t,]+/g, ' ').trim());
+    else throw new Error('Usa Excel (.xlsx), Word (.docx), PDF o texto');
+    const vistos = new Set(); return L.map(x => String(x).replace(/\s+/g, ' ').trim()).filter(x => x.length >= 3 && x.length <= 140 && /[a-záéíóúñ]{2}/i.test(x) && !vistos.has(x.toLowerCase()) && vistos.add(x.toLowerCase())).slice(0, 150); };
+  const calza = (linea, D, usados) => { const c = dqCod(linea), w = PAL(linea.replace(INI.test(linea) ? /^\s*\S+\s+/ : /^/, '')); let mejor = null, mp = 0; for (const d of D) { if (usados.has(d.id)) continue; const x = PAL(d.nombre.replace(INI.test(d.nombre) ? /^\s*\S+\s+/ : /^/, '')); const com = w.filter(a => x.includes(a)).length; const p = com / Math.max(1, Math.min(w.length, x.length)); const n = (c && dqCod(d.nombre) === c ? 1 : 0) + p; if ((p >= .6 || (c && dqCod(d.nombre) === c && com)) && n > mp) { mejor = d; mp = n; } } if (mejor) usados.add(mejor.id); return mejor; };
+  const revisa = (k, lineas, archivo) => { if (!lineas.length) return toast('No encontré documentos en ese archivo'); const D = dqDocs(k), usados = new Set(); const F = lineas.map(t => ({ t, d: calza(t, D, usados) })); const conCod = F.filter(x => INI.test(x.t)).length >= 3;
+    modal(`<div class="rz"><h3>Check list de ${esc(DP[k].n)}</h3><p class="rz-sin">Leí ${F.length} líneas de ${esc(archivo)}. Deja marcadas las que son documentos.</p><label class="sm-lb">Año<input type="number" id="ckY" min="2024" max="2040" value="${(cierreLlamado() || hoy()).slice(0, 4)}"></label><div>${F.map((x, i) => `<label class="ck-l"><input type="checkbox" data-i="${i}" ${x.d || !conCod || INI.test(x.t) ? 'checked' : ''}><span>${esc(x.t)}<small>${x.d ? 'Ya está: ' + esc(x.d.nombre) : 'Nuevo'}</small></span></label>`).join('')}</div><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="ckG">Ordenar según este check list</button></div></div>`, (m, cerrar) => {
+      $('#ckG', m).onclick = () => { const y = $('#ckY', m).value.trim(); if (!/^20\d\d$/.test(y)) return toast('Revisa el año'); const items = $$('input[data-i]', m).filter(c => c.checked).map(c => F[+c.dataset.i]).map(x => ({ id: x.d ? x.d.id : agrega(k, x.t), n: x.t })); if (!items.length) return toast('No hay ninguna marcada'); dqG(`chk|${k}|${y}`, { items, arch: archivo }); dqG('chkA|' + k, { y }); cerrar(); toast('Documentos ordenados según el check list ' + y); dqRefresca(); }; }); };
+  const carga = async (k, buf, nombre) => { const L = await conEspera('Leyendo el check list…', () => leeLista(buf, nombre)); if (L) revisa(k, L, nombre); };
+
+  // ---------- en cada departamento ----------
+  const barra = k => { const A = anios(k), y = activo(k); const d = document.createElement('div'); d.className = 'ck'; d.innerHTML = `${A.length ? `<select aria-label="Check list en uso"><option value="">Orden de la página</option>${A.map(a => `<option value="${a}" ${a === y ? 'selected' : ''}>Check list ${a}</option>`).join('')}</select>` : ''}<label class="btn chico">Cargar check list<input type="file" hidden accept=".xlsx,.xls,.docx,.pdf,.txt,.csv"></label><button class="btn chico" data-ck="sp">Desde SharePoint</button><button class="btn chico" data-ck="mas">+ Agregar documento</button>`;
+    const s = $('select', d); if (s) s.onchange = () => { dqG('chkA|' + k, { y: s.value }); dqRefresca(); };
+    $('input', d).onchange = e => { const f = e.target.files[0]; if (f) f.arrayBuffer().then(b => carga(k, b, f.name)); };
+    $('[data-ck="sp"]', d).onclick = () => { if (!hayNube()) return toast('Entra con la cuenta de la empresa para leer SharePoint'); antEligeSP(null, () => false, async (ruta, n) => { const b = await conEspera('Bajando ' + n + '…', () => spBajar(ruta)); if (b) carga(k, b, n); }); };
+    $('[data-ck="mas"]', d).onclick = () => pide(k, '', dqRefresca); return d; };
+  const limpio = (n, p) => { const mios = new Set(dqN(C.nombre(p)).split(' ')); return n.replace(/\.[a-z0-9]+$/i, '').split(/\s*[-_]\s*|\s+/).filter(w => w && !mios.has(dqN(w))).join(' ').trim(); };
+  // si el nombre del archivo trae todas las palabras de un documento de la lista, se ofrece marcar ese en vez de crear otro
+  const cual = (k, p, n) => { const f = PAL(limpio(n, p)); return f.length ? dqDocs(k).find(d => { const w = PAL(d.nombre.replace(/^\s*[\d.]+[A-Z]?\s+/, '')); return w.length && w.every(a => f.includes(a)) && w.length >= Math.min(2, f.length); }) : null; };
+  const encontrados = (el, k) => { const p = porId(dqS().fam[k]), hoja = $('.dq-hoja .dq-docs', el); if (!p || !hoja) return; const no = (rdGuia()['chkNo|' + k] || {}).n || []; const X = (dqS().arch[k + '|' + p.id] || []).filter(a => !a.ant && !a.d.length && /\.(pdf|docx?|xlsx?|jpe?g|png|dwg)$/i.test(a.nombre) && !no.includes(a.nombre)); if (!X.length) return;
+    const c = document.createElement('div'); c.className = 'ck-en'; c.innerHTML = `<b>Encontré ${X.length === 1 ? '1 archivo que no está' : X.length + ' archivos que no están'} en el check list</b>${X.slice(0, 8).map((a, i) => { const d = cual(k, p, a.nombre); return `<div><span>${esc(a.nombre)}</span>${d ? `<button class="btn chico prim" data-es="${i}" data-d="${d.id}">Es ${esc(d.nombre)}</button>` : ''}<button class="btn chico ${d ? '' : 'prim'}" data-mas="${i}">+ Agregar</button><button class="btn chico" data-no="${i}">No va</button></div>`; }).join('')}`;
+    c.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.es) { dqG(`av|${p.id}|${k}|${b.dataset.d}`, { e: 'listo' }); dqG('chkNo|' + k, { n: [...no, X[+b.dataset.es].nombre] }); toast('Quedó como listo'); dqRefresca(); } else if (b.dataset.mas) { const a = X[+b.dataset.mas]; pide(k, limpio(a.nombre, p) || a.nombre, () => { dqRefresca(); dqAuto(p, k, true); }); } else { dqG('chkNo|' + k, { n: [...no, X[+b.dataset.no].nombre] }); dqRefresca(); } }; hoja.before(c); };
+  dqVista = (orig => (el, k) => { orig(el, k); try { const t = dqS().tab[k] || dqTabs(k)[0][0]; if (t !== 'trab' && t !== 'bib') return; el.firstElementChild?.after(barra(k)); if (t === 'trab') encontrados(el, k); } catch (e) { console.warn(e); } })(dqVista);
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
