@@ -4620,7 +4620,7 @@ if (typeof urlCarpeta === 'function') urlCarpeta = (orig => rel => { const c = n
 // Ajustes: conexión en vivo
 VISTAS.ajustes = (orig => el => { orig(el); const c = nubeCfg();
   el.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:16px"><h3>☁ Conexión en vivo (SharePoint)</h3>
-    <div class="hint">${nubeDisponible() ? (CUENTA ? `Conectado como <b>${esc(CUENTA.username || '')}</b>. La base se guarda y se trae de SharePoint cada 8 segundos.` : 'Abierta desde el link web: entra con tu cuenta para trabajar en vivo.') : 'Esta copia está abierta desde el PC (doble clic): guarda por OneDrive. Para trabajar en vivo ábrela desde el link web.'}</div>
+    <div class="hint">${nubeDisponible() ? (CUENTA ? `Conectado como <b>${esc(CUENTA.username || '')}</b>. La base se guarda y se trae de SharePoint cada 4 segundos.` : 'Abierta desde el link web: entra con tu cuenta para trabajar en vivo.') : 'Esta copia está abierta desde el PC (doble clic): guarda por OneDrive. Para trabajar en vivo ábrela desde el link web.'}</div>
     <label class="mini">Link de la carpeta de SharePoint donde va "BASE_2026 datos.json" (cópialo de la barra del navegador al abrir la carpeta)<input class="btn" id="nbLink" style="width:100%;text-align:left" value="${esc(c.carpetaWeb || (c.web && c.ruta && c.ruta.split('/').length > 1 ? c.web + '/' + (/%/.test(c.web) ? encodeURIComponent(c.ruta.split('/').slice(-2, -1)[0]) : c.ruta.split('/').slice(-2, -1)[0]) : c.web) || '')}"></label>
     <div class="mini" style="margin:6px 0">Archivo: <b>${esc(c.ruta || 'sin configurar')}</b></div>
     <div class="fila" style="gap:8px">${nubeDisponible() ? `<button class="btn chico prim" id="nbFijar">Usar esta carpeta</button>${CUENTA ? '<button class="btn chico" data-accion="cambiarBase">Cambiar de base</button><button class="btn chico" data-accion="nubeSalir">Cerrar sesión</button>' : '<button class="btn chico prim" data-accion="nubeEntrar">Entrar con Microsoft</button>'}` : ''}</div></div>`);
@@ -8550,8 +8550,8 @@ ACC.mfRutas = b => { const r = b.closest('.mf-ficha').querySelector('.mf-rutas')
 ACC.mfIr = b => { const p = porId(b.dataset.id); if (p && window._mfElegir) window._mfElegir(p, true); };
 ACC.mfCarpeta = b => { const p = porId(b.dataset.id); if (!p) return; const c = carpetaDe(p); if (!c) return ACC.fijarCarpeta({ dataset: { id: p.id } });
   modal(`<div class="rz"><h3>Carpeta de ${esc(C.nombre(p))}</h3><p class="rz-sin">${esc(c.split('/').pop())}</p><div class="sm-ops">
-    <button data-a="pc">Abrir en este computador</button><button data-a="sp">Abrir en SharePoint (se abre aparte)</button>${Object.keys(DQ_DIR).map(k => `<button data-a="dep" data-k="${k}">Ver sus documentos de ${esc(DP[k].n)}</button>`).join('')}<button data-a="camb">Cambiar la carpeta vinculada</button></div><div class="pie"><button class="btn" data-cerrar>Cerrar</button></div></div>`, (m, cerrar) => { m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; const a = x.dataset.a; cerrar();
-      if (a === 'pc') ACC.smPC({ dataset: { r: c } }); if (a === 'sp') window.open(urlCarpeta(c), 'cds_sharepoint', 'noopener'); if (a === 'dep') ACC.dqFamDe({ dataset: { k: x.dataset.k, id: p.id } }); if (a === 'camb') ACC.fijarCarpeta({ dataset: { id: p.id } }); }; }); };
+    <button data-a="pc">Abrir en este computador</button><button data-a="sp">Ver su carpeta de SharePoint aquí</button>${Object.keys(DQ_DIR).map(k => `<button data-a="dep" data-k="${k}">Ver sus documentos de ${esc(DP[k].n)}</button>`).join('')}<button data-a="camb">Cambiar la carpeta vinculada</button></div><div class="pie"><button class="btn" data-cerrar>Cerrar</button></div></div>`, (m, cerrar) => { m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; const a = x.dataset.a; cerrar();
+      if (a === 'pc') ACC.smPC({ dataset: { r: c } }); if (a === 'sp') window.abreCarpeta(c); if (a === 'dep') ACC.dqFamDe({ dataset: { k: x.dataset.k, id: p.id } }); if (a === 'camb') ACC.fijarCarpeta({ dataset: { id: p.id } }); }; }); };
 
 // filtro arriba del mapa y portada del panel
 function mfBarra(el) {
@@ -9916,7 +9916,7 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
   const VERBOS = { llamar: 'Llamar', whatsapp: 'WhatsApp', wsp: 'WhatsApp', ficha: 'Ficha de', carpeta: 'Carpeta de', mapa: 'Mapa de', documentos: 'Documentos de', montos: 'Montos de' };
   const SOLOS = { calendario: () => ir('calendario'), terreno: () => ir('visitas'), ruta: () => ir('ruta'), papelera: () => ir('papelera'), agregar: () => $('.ag-fab')?.click(), antecedentes: () => ir('antec'), banco: () => ir('banco'), inicio: () => ir('inicio'), oscuro: () => ACC.osc(), salir: () => ACC.salirRevisar() };
   const lee = v => { const [a, ...r] = C.norm(v).toLowerCase().trim().split(/\s+/); if (r.length && VERBOS[a]) return { a, q: r.join(' ') }; if (!r.length && a.length >= 3) { const k = Object.keys(SOLOS).find(s => s.startsWith(a)); if (k) return { solo: k }; } return null; };
-  const haz = (a, p) => { const d = telNorm(p['Teléfono']); if (a === 'llamar') return d ? location.href = 'tel:+' + d : toast('No tiene teléfono anotado'); if (a === 'whatsapp' || a === 'wsp') return d ? window.open('https://wa.me/' + d, '_blank', 'noopener') : toast('No tiene teléfono anotado'); if (a === 'carpeta') return carpetaDe(p) ? window.open(urlCarpeta(carpetaDe(p)), '_blank', 'noopener') : ir('ficha', p.id); if (a === 'mapa') { ST.sel = p.id; return ACC.mapaSel(); } if (a === 'documentos') return ACC.dqFamDe({ dataset: { k: 'tecnico', id: p.id } }); if (a === 'montos') return ACC.dqFamDe({ dataset: { k: 'economico', id: p.id } }); ir('ficha', p.id); };
+  const haz = (a, p) => { const d = telNorm(p['Teléfono']); if (a === 'llamar') return d ? location.href = 'tel:+' + d : toast('No tiene teléfono anotado'); if (a === 'whatsapp' || a === 'wsp') return d ? window.open('https://wa.me/' + d, '_blank', 'noopener') : toast('No tiene teléfono anotado'); if (a === 'carpeta') return carpetaDe(p) ? window.abreCarpeta(carpetaDe(p)) : ir('ficha', p.id); if (a === 'mapa') { ST.sel = p.id; return ACC.mapaSel(); } if (a === 'documentos') return ACC.dqFamDe({ dataset: { k: 'tecnico', id: p.id } }); if (a === 'montos') return ACC.dqFamDe({ dataset: { k: 'economico', id: p.id } }); ir('ficha', p.id); };
   const comandos = inp => { const c = lee(inp.value); const sug = inp.parentElement.querySelector('.sug'); if (!sug) return; if (!c) return; let L; if (c.solo) L = [{ t: 'Abrir ' + c.solo, f: SOLOS[c.solo] }]; else L = buscar(c.q, 6).map(p => ({ t: VERBOS[c.a] + ' ' + C.nombre(p), s: p.Localidad || '', f: () => haz(c.a, p) })); if (!L.length) return;
     const html = L.map((x, i) => `<div class="it cmd ${i ? '' : 'on'}" data-c="${i}"><div style="flex:1;min-width:0"><div><span class="cmd-i">→</span>${esc(x.t)}</div>${x.s ? `<small>${esc(x.s)}</small>` : ''}</div></div>`).join(''); if (c.solo) sug.querySelectorAll('.cmd').forEach(x => x.remove()), sug.insertAdjacentHTML('afterbegin', html); else sug.innerHTML = html; sug.classList.remove('oculto'); sug._cmd = L; };
   const corre = (inp, i) => { const sug = inp.parentElement.querySelector('.sug'); const x = sug._cmd && sug._cmd[i]; if (!x) return; sug.classList.add('oculto'); inp.value = ''; inp.blur(); x.f(); };
@@ -10235,6 +10235,43 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
   refrescarSiSePuede = (orig => () => { if (escribiendo() || document.querySelector('.hj')) { pendiente = true; return; } pendiente = false; orig(); })(refrescarSiSePuede);
   guardar = (orig => m => { orig(m); if (document.querySelector('.velo,.hj')) pendiente = true; })(guardar);
   setInterval(() => { if (pendiente && !document.querySelector('.velo,.hj') && !escribiendo()) refrescarSiSePuede(); }, 700);
+})();
+</script>
+<script>
+// ======================= 29-12 SharePoint dentro de la página: carpetas y archivos sin abrir pestañas =======================
+(() => {
+  // las ventanas se apilan en el orden en que se abren, para que ninguna quede tapada
+  let z = 5000;
+  new MutationObserver(M => { for (const m of M) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches('.velo,.hj')) n.style.zIndex = ++z; }).observe(document.body, { childList: true });
+  const st = document.createElement('style'); st.textContent = `#toast,.toast{z-index:2147483000!important}.ex-orig{display:inline-block;font-size:13px;margin:10px 0 0;color:var(--suave)}.ex-p{overflow-wrap:anywhere}`;
+  document.head.appendChild(st);
+
+  const LIB = '/Documentos compartidos/';
+  const deUrl = u => { let s; try { s = decodeURIComponent(String(u).split(/[?#]/)[0]); } catch (e) { return ''; } const i = s.indexOf(LIB); return i < 0 ? '' : s.slice(i + LIB.length).replace(/\/+$/, ''); };
+
+  const explorar = async (ruta, web) => { $$('.hj').forEach(x => x.remove()); const h = document.createElement('div'); h.className = 'hj sp no-print';
+    h.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Archivos en SharePoint"><h3>Archivos en SharePoint</h3><p class="ex-p"></p><input type="search" placeholder="Filtrar por nombre" class="btn" style="width:100%;text-align:left"><div class="ex-l"></div><button class="btn" data-exx>Cerrar</button> <a class="ex-orig sm-orig" target="_blank" rel="noopener">Abrir en el sitio de SharePoint</a></div>';
+    document.body.appendChild(h);
+    const prov = PROV_RUTA(), tope = prov.split('/').slice(0, -1).join('/') || prov; let L = [], turno = 0;
+    const q = s => $(s, h);
+    const pinta = () => { const t = dqN(q('input').value); q('.ex-p').textContent = ruta.startsWith(tope + '/') ? ruta.slice(tope.length + 1) : ruta;
+      q('.ex-l').innerHTML = (ruta !== tope && ruta.includes('/') ? '<button class="sp-l" data-up>⬆️ <span>Subir un nivel</span></button>' : '') + (L.map((x, i) => [x, i]).filter(([x]) => !t || dqN(x.name).includes(t)).map(([x, i]) => `<button class="sp-l" data-i="${i}">${x.folder ? '📁' : '📄'} <span>${esc(x.name)}</span><small>${x.folder ? '' : esc(C.fecha((x.lastModifiedDateTime || '').slice(0, 10)))}</small></button>`).join('') || '<p>Nada con ese nombre aquí.</p>'); };
+    const abre = async (r, w) => { const t = ++turno; ruta = r; q('.ex-l').innerHTML = '<p>Buscando…</p>'; q('input').value = ''; const c = nubeCfg(); const base = String(c.web || ''); const i = base.indexOf(LIB.replace(/ /g, '%20')) >= 0 ? base.indexOf(LIB.replace(/ /g, '%20')) : base.indexOf(LIB); q('.ex-orig').href = w || (i >= 0 ? base.slice(0, i) + LIB + r : base) || '#';
+      let X = []; try { X = await spListar(r); } catch (e) { if (t !== turno) return; q('.ex-p').textContent = r; q('.ex-l').innerHTML = `<p>${/404|itemNotFound|no encontr/i.test(e.message) ? 'Esta carpeta todavía no existe. Puedes subir un nivel.' : 'No pude leer esta carpeta: ' + esc(e.message)}</p>` + (r !== tope ? '<button class="sp-l" data-up>⬆️ <span>Subir un nivel</span></button>' : ''); return; }
+      if (t !== turno) return; L = X.sort((a, b) => (!!b.folder - !!a.folder) || a.name.localeCompare(b.name, 'es', { numeric: true })); pinta(); };
+    q('input').oninput = pinta;
+    h.onclick = e => { if (e.target === h || e.target.closest('[data-exx]')) return h.remove(); const b = e.target.closest('button.sp-l'); if (!b) return; if (b.hasAttribute('data-up')) return abre(ruta.split('/').slice(0, -1).join('/')); const x = L[+b.dataset.i]; if (x.folder) return abre(ruta + '/' + x.name); smVerArchivo([{ nombre: x.name, web: x.webUrl || '', ruta: ruta + '/' + x.name }], esc(x.name), ''); };
+    await abre(ruta, web); };
+  window.exploraSP = explorar;
+
+  // rel = carpeta contada desde la provincia
+  window.abreCarpeta = rel => { if (!hayNube()) return void window.open(urlCarpeta(rel), 'cds_sharepoint', 'noopener'); explorar(PROV_RUTA() + '/' + rel); };
+
+  const ES_ARCH = /\.(pdf|docx?|xlsx?|xlsm|pptx?|jpe?g|png|webp|heic|kmz|kml)($|\?)/i;
+  // va en window para pasar antes que cualquier otro manejador de la página
+  window.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href]'); if (!l || e.ctrlKey || e.metaKey || l.classList.contains('sm-orig') || l.id === 'smW' || !/sharepoint\.com/i.test(l.href) || !hayNube()) return;
+    if (/\/Doc\.aspx|[?&]file=/i.test(l.href) || ES_ARCH.test(l.href)) return; // los archivos se previsualizan aquí mismo
+    const r = deUrl(l.href); if (!r) return; e.preventDefault(); e.stopPropagation(); explorar(r, l.href); }, true);
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
