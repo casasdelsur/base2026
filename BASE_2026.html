@@ -9603,7 +9603,7 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
   if ($('.side')) document.body.appendChild(fab);
 
   // ---------- 4. calendario con todos los vencimientos ----------
-  const vencimientos = () => { const V = []; let sin = 0; const D = RD_DOCS(); for (const p of postulados()) for (const d of D) { if (rdMan(p, d).e === 'na') continue; const v = rdVig(p, d); if (v === 'no') continue; const em = rdEmision(p, d); const f = rdVence(em, v); if (!f) { sin++; continue; } V.push({ f, p, d, t: d.corto, q: C.nombre(p) }); }
+  const vencimientos = () => { const V = []; let sin = 0; const D = RD_DOCS(); for (const p of postulados()) for (const d of D) { if (rdMan(p, d).e === 'na' || (d.k === 'aho' && window.ahorroExento && window.ahorroExento(p))) continue; const v = rdVig(p, d); if (v === 'no') continue; const em = rdEmision(p, d); const f = rdVence(em, v); if (!f) { sin++; continue; } V.push({ f, p, d, t: d.corto, q: C.nombre(p) }); }
     for (const h of DB.calendario) if (h.fecha && h.estado !== 'Hecho') V.push({ f: h.fecha, t: h.hito, q: h.expediente === 'Todos' ? 'Todos los expedientes' : expNombre(h.expediente), hito: 1 }); V.push(...(window.calExtra ? window.calExtra() : [])); return { V: V.sort((a, b) => a.f.localeCompare(b.f)), sin }; };
   const M = { m: '', d: '' };
   const fila = x => { const f = new Date(x.f + 'T12:00:00'); return `<button class="cal-f" ${x.hito ? '' : `data-calp="${x.p.id}" data-calk="${x.d.k}"`}><span><b>${f.getDate()}</b>${f.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')} ${String(f.getFullYear()).slice(2)}</span><div><b>${window.dpIco ? window.dpIco(x.k || window.dpDe(x.d && x.d.k)) : ''}${esc(x.t)}</b><small>${esc(x.q)}</small></div></button>`; };
@@ -10016,6 +10016,22 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
 .ch-mismo .btn{display:block;width:100%;text-align:left;margin-top:8px;min-height:56px;white-space:normal;overflow-wrap:anywhere;font-weight:650}
 .ch-mismo small{display:block;color:var(--suave);font-weight:400}`;
   document.head.appendChild(st);
+})();
+</script>
+<script>
+// ======================= 29-12 libreta de ahorro: 60 años o más no la presenta (RE 1029/2026, resuelvo 14 a) =======================
+(() => {
+  // cuenta la edad que se cumple en el año del llamado, sin mirar el tramo; también vale lo que venga como exento desde RUKAN
+  const porEdad = p => C.adultoMayor(p, P) === true;
+  const exento = p => porEdad(p) || C.si(p['Ahorro exento']);
+  const texto = p => porEdad(p) ? 'No corresponde: exento por edad (60 años o más)' : 'No corresponde: exento de ahorro';
+  const sinFecha = p => C.adultoMayor(p, P) === null && !C.si(p['Ahorro exento']);
+  const PIDE = 'Falta la fecha de nacimiento para saber si está exento';
+  dqEst0 = (orig => (p, k, d) => { const s = orig(p, k, d); if (!d.o || d.o.a !== 'aho' || s.e === 'listo') return s; if (exento(p)) return { e: 'na', t: texto(p), exento: 1 }; if (sinFecha(p) && s.e === 'falta') return Object.assign({}, s, { t: PIDE }); return s; })(dqEst0);
+  dqEstado = (orig => (p, k, d) => { if (d.o && d.o.a === 'aho' && exento(p)) { const s = orig(p, k, d); return s.e === 'listo' && !s.env ? s : { e: 'na', t: texto(p), exento: 1 }; } return orig(p, k, d); })(dqEstado);
+  rdEstado = (orig => (p, d) => { const s = orig(p, d); if (d.k !== 'aho' || s.c === 'verde') return s; if (exento(p)) return { c: 'gris', t: texto(p) }; if (sinFecha(p) && s.c !== 'amar') return { c: s.c, t: PIDE }; return s; })(rdEstado);
+  window.ahorroExento = exento;
+  if ($('.side')) ir(ST.vista || 'inicio', ST.sel);
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
