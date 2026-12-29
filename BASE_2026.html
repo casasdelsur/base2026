@@ -4609,7 +4609,7 @@ iniciarCompartida = (orig => async () => {
   tomarSnap(); ST.compartida = handleNube(); ST.errCompartida = null;
   try { await sincronizar(); ST.ultMod = ST.ultMod || 0; await guardarCompartida(); } catch (e) { console.warn(e); }
   if (ST.errCompartida) bannerNube('<b>No se pudo abrir la base en SharePoint:</b> ' + esc(ST.errCompartida) + '. Revisa en Ajustes › Conexión en vivo.', 'Entrar de nuevo');
-  let ocupado = false; setInterval(async () => { if (ocupado || document.hidden) return; ocupado = true; try { await sincronizar(); } finally { ocupado = false; } }, 8000);
+  let ocupado = false; setInterval(async () => { if (ocupado || document.hidden) return; ocupado = true; try { await sincronizar(); } finally { ocupado = false; } }, 4000);
   window.addEventListener('focus', sincronizar); marcaGuardado(); pintarNube();
 })(iniciarCompartida);
 marcaGuardado = (orig => () => { orig(); const el = $('#estadoGuardado'); if (el && ST.compartida && ST.compartida.nube && !ST.errCompartida) el.innerHTML = el.innerHTML.replace('en la base compartida', 'en SharePoint (en vivo)'); })(marcaGuardado);
@@ -9354,11 +9354,12 @@ body[data-v=campo] #topBuscar{display:none}.mt-vista .mt-barra{margin-bottom:8px
   const docsDe = p => DOCS().filter(d => d.k !== 'usu' || rdEmision(p, d) || (p['Documento terreno'] && !/dominio/i.test(p['Documento terreno'])));
   function est(p, d) { const m = rdMan(p, d), em = rdEmision(p, d), ped = m.f || ''; if (m.e === 'na') return { c: 'gris', t: 'No aplica' };
     const q = em ? difDias(masDias(em, PLAZO), hoy()) : null; const pedido = ped && (!em || ped > em) ? `Pedido el ${C.fecha(ped)}` : '';
-    if (q === null) return pedido ? { c: 'amar', t: pedido } : { c: 'rojo', t: 'Falta', pedir: true };
+    if (q === null) return pedido ? { c: 'amar', t: pedido } : (window.cbrFicha && window.cbrFicha(p, d.k)) || m.e === 'ok' || /^Está en /.test(rdEstado(p, d).t) ? { c: 'amar', t: 'Está, falta anotar la fecha' } : { c: 'rojo', t: 'Falta', pedir: true };
     if (q < 0) return pedido ? { c: 'amar', t: pedido } : { c: 'rojo', t: `¡Pedir! Venció el ${C.fecha(masDias(em, PLAZO))}`, pedir: true };
     return { c: q <= 15 ? 'amar' : 'verde', t: q === 0 ? 'Vence hoy' : q === 1 ? 'Queda 1 día' : `Quedan ${q} días` }; }
   const nPedir = L => L.reduce((n, p) => n + docsDe(p).filter(d => est(p, d).pedir).length, 0);
-  const fila = (p, d) => { const e = est(p, d); return `<div class="cbr-d ${e.c}" data-id="${p.id}|${d.k}"><label><span>${esc(d.corto)}</span><input type="date" value="${rdEmision(p, d)}" aria-label="Fecha en que salió ${esc(d.corto)} de ${esc(C.nombre(p))}"></label><div class="cbr-e"><span>${esc(e.t)}</span>${e.pedir ? '<button type="button" data-cbr="pedido">Ya lo pedí</button>' : ''}</div></div>`; };
+  const fila = (p, d) => { const e = est(p, d); return `<div class="cbr-d ${e.c}" data-id="${p.id}|${d.k}"><label><span>${esc(d.corto)}</span><input type="date" value="${rdEmision(p, d)}" aria-label="Fecha en que salió ${esc(d.corto)} de ${esc(C.nombre(p))}"></label><div class="cbr-e"><span>${esc(e.t)}</span>${e.pedir ? '<button type="button" data-cbr="pedido">Ya lo pedí</button>' : ''}</div><div class="cbr-e cbr-a">${arch(p, d)}<button type="button" data-cbr="sp">Elegir en SharePoint</button></div></div>`; };
+  const arch = (p, d) => { const v = window.cbrFicha && window.cbrFicha(p, d.k); return v ? `<small>${v.web ? `<a href="${esc(v.web)}" target="_blank" rel="noopener">${esc(v.n)}</a>` : esc(v.n)}</small>` : '<small></small>'; };
   function cuerpo() { const s = U(), P = puestos(); const G = rdComunas(postulados().slice().sort(rdOrden));
     return G.map(([c, L]) => { const v = L.filter(p => P[p.id]), r = L.filter(p => !P[p.id]), n = nPedir(L);
       return `<details class="cbr-c" data-c="${esc(c)}" ${s.c.has(c) ? 'open' : ''}><summary><b>${esc(expNombre(c) || 'Sin expediente')}</b><i class="${n ? 'mal' : 'ok'}">${n ? n + ' por pedir' : 'al día'}</i></summary>
@@ -9373,12 +9374,14 @@ body[data-v=campo] #topBuscar{display:none}.mt-vista .mt-barra{margin-bottom:8px
     guardar(); return [p, d]; }
   function monta(el) { const lay = el.querySelector('.av-lay'); if (!lay) return; const lado = innerWidth > 1200;
     const box = document.createElement(lado ? 'div' : 'details'); box.className = 'cbr no-print';
-    box.innerHTML = `${lado ? '<h3>Documentos del CBR</h3>' : '<summary><h3>Documentos del CBR</h3></summary>'}<div class="cbr-t">${total()}</div><div class="cbr-l">${cuerpo()}</div>`;
+    box.innerHTML = `${lado ? '<h3>Documentos del CBR</h3>' : '<summary><h3>Documentos del CBR</h3></summary>'}<div class="cbr-t">${total()}</div><button type="button" class="cbr-b">Buscar fechas en los documentos</button><div class="cbr-l">${cuerpo()}</div>`;
     if (lado) lay.querySelector('.av-side').appendChild(box); else { box.open = U().todo; box.ontoggle = () => { U().todo = box.open; }; const nav = lay.querySelector('.dq-tabs'); if (nav) nav.after(box); else lay.querySelector('.av-main').prepend(box); }
     const l = box.querySelector('.cbr-l'); const re = () => { l.innerHTML = cuerpo(); box.querySelector('.cbr-t').innerHTML = total(); };
+    window.cbrRefresca = () => { if (box.isConnected) re(); };
+    const bb = box.querySelector('.cbr-b'); bb.onclick = async () => { bb.disabled = true; const ok = await window.cbrLee(null, true, (i, n, sin) => { bb.textContent = i ? `Leyendo ${i} de ${n}…` : sin ? `Listo. ${sin} carpetas no se pudieron leer` : 'Listo, fechas al día'; }); if (!ok) { bb.textContent = 'Ya está leyendo, espera un momento'; } bb.disabled = false; re(); };
     l.addEventListener('click', e => { const s = e.target.closest('summary'); if (s) { const d = s.parentElement, c = d.dataset.c; d.open ? U().c.delete(c) : U().c.add(c); return; }
-      const b = e.target.closest('[data-cbr]'); if (!b) return; e.preventDefault(); if (b.dataset.cbr === 'quitar') { delete puestos()[b.dataset.id]; guardar(); } else escribe(b.closest('.cbr-d').dataset.id, { pedido: hoy() }); re(); });
-    l.addEventListener('change', e => { const x = e.target; if (x.matches('[data-cbrpon]')) { const c = x.closest('.cbr-c').dataset.c, P = puestos(); if (!x.value) return; for (const p of rdComunas(postulados()).find(g => g[0] === c)[1]) if (x.value === '*' || x.value === p.id) P[p.id] = 1; guardar(); return re(); }
+      const b = e.target.closest('[data-cbr]'); if (!b) return; e.preventDefault(); if (b.dataset.cbr === 'sp') { const [pid, k] = b.closest('.cbr-d').dataset.id.split('|'); return window.cbrElige(pid, k, re); } if (b.dataset.cbr === 'quitar') { delete puestos()[b.dataset.id]; guardar(); } else escribe(b.closest('.cbr-d').dataset.id, { pedido: hoy() }); re(); });
+    l.addEventListener('change', e => { const x = e.target; if (x.matches('[data-cbrpon]')) { const c = x.closest('.cbr-c').dataset.c, P = puestos(); if (!x.value) return; for (const p of rdComunas(postulados()).find(g => g[0] === c)[1]) if (x.value === '*' || x.value === p.id) P[p.id] = 1; guardar(); window.cbrLee && window.cbrLee(Object.keys(P)); return re(); }
       if (x.type !== 'date') return; const v = x.value; if (v && (v < '2000-01-01' || v > masDias(hoy(), 1))) return; const f = x.closest('.cbr-d'), r = escribe(f.dataset.id, { em: v }); if (!r) return;
       // se actualiza solo la línea: no se redibuja mientras la persona escribe la fecha
       const n = document.createElement('div'); n.innerHTML = fila(...r); const nf = n.firstElementChild; f.className = nf.className; f.querySelector('.cbr-e').replaceWith(nf.querySelector('.cbr-e'));
@@ -9388,7 +9391,7 @@ body[data-v=campo] #topBuscar{display:none}.mt-vista .mt-barra{margin-bottom:8px
   const st = document.createElement('style'); st.textContent = `
 .cbr{background:#fff;border:1px solid #e1e7e3;border-radius:14px;padding:14px;margin-top:14px;font-size:14px;color:#17211c}.cbr *{box-sizing:border-box}.cbr h3{display:inline;font-size:16px;margin:0;padding:0;border:0}.cbr h3::before{display:none!important}
 details.cbr{margin:0 0 14px}details.cbr>summary{cursor:pointer;min-height:32px}
-.cbr-t{margin:8px 0}.cbr-av{color:#b3261e}.cbr-av.ok{color:#17734a}
+.cbr-b{display:block;width:100%;min-height:40px;border:1px solid #c9d3cd;background:#fff;border-radius:8px;font:inherit;cursor:pointer;margin-bottom:8px}.cbr-a{font-weight:400}.cbr-a small{min-width:0;overflow-wrap:anywhere}.cbr-t{margin:8px 0}.cbr-av{color:#b3261e}.cbr-av.ok{color:#17734a}
 .cbr-c{border-top:1px solid #edf1ee}.cbr-c>summary{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px;cursor:pointer}.cbr-c>summary i{font-style:normal;font-size:12.5px;font-weight:700;white-space:nowrap}.cbr-c i.mal{color:#b3261e}.cbr-c i.ok{color:#17734a}
 .cbr select{width:100%;min-height:40px;border:1px solid #c9d3cd;border-radius:8px;background:#fff;font:inherit;padding:0 8px;margin-bottom:8px}
 .cbr-p{padding:8px 0 10px;border-top:1px solid #edf1ee}.cbr-n{display:flex;justify-content:space-between;gap:8px;align-items:center}.cbr-n a{font-weight:700;color:inherit;min-width:0;overflow-wrap:anywhere}.cbr-n button{border:0;background:none;color:#8a978f;cursor:pointer;min-width:32px;min-height:32px}
@@ -10160,6 +10163,76 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
 .hj.hd-r,.hj.hd-sp{z-index:2147482000}.hd-r .hd-i{border-top:1px solid #ece8dd;padding:8px 0;overflow-wrap:anywhere}.hd-r .hd-i small,.hd-r .hd-i a{display:block}.hd-r .hd-i.mal small,.hd-r .hd-i .ojo{color:#9a2f27}.hd-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:#fff;padding-top:10px}
 @media(max-width:700px){.hd-2{grid-template-columns:1fr}.hd footer .btn{flex:1;min-height:46px}}`;
   document.head.appendChild(st);
+})();
+</script>
+<script>
+// ======================= 29-12 todo conectado: fechas leídas de los documentos y vistas al día =======================
+(() => {
+  const MES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+  const LARGA = '(\\d{1,2})\\s*(?:de\\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\\s*(?:de|del|,)?\\s*(20\\d\\d)';
+  const CORTA = '(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](20\\d\\d)';
+  const CBR = ['dv', 'hip', 'usu'];
+  const iso = (d, m, a) => { const s = `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; const t = new Date(s + 'T12:00:00'); return +d >= 1 && +d <= 31 && +m >= 1 && +m <= 12 && !isNaN(t) && s >= '2015-01-01' && s <= masDias(hoy(), 1) ? s : ''; };
+  // la fecha de emisión tal como la dice el documento; si no la dice claro, no se inventa
+  const fechaDe = (txt, cbr) => { const t = String(txt).replace(/\s+/g, ' ');
+    const inicios = ['(?:otorgad[oa]\\s+(?:el|con fecha)|fecha\\s+(?:de\\s+)?emisi[oó]n\\s*:?|emitid[oa]\\s+(?:el|con fecha)\\s*:?)\\s*(?:d[ií]a\\s+)?'];
+    if (cbr) inicios.push('(?:Futaleuf[uú]|Chait[eé]n|Palena|Castro|Puerto Montt|Achao|Quell[oó]n|Ancud),?\\s+(?:a\\s+)?');
+    for (const ini of inicios) { let m = t.match(new RegExp(ini + LARGA, 'i')); if (m) { const f = iso(m[1], MES[m[2].toLowerCase()], m[3]); if (f) return f; } m = t.match(new RegExp(ini + CORTA, 'i')); if (m) { const f = iso(m[1], m[2], m[3]); if (f) return f; } }
+    return ''; };
+  window.cbrFechaDe = fechaDe;
+  const textoPDF = async ruta => { const b = await spBajar(ruta); const doc = await pdfjsLib.getDocument({ data: new Uint8Array(b.slice(0)) }).promise; let t = ''; for (const i of [...new Set([1, 2, doc.numPages])]) { if (i > doc.numPages) continue; const c = await (await doc.getPage(i)).getTextContent(); t += ' ' + c.items.map(x => x.str).join(' '); } return t; };
+
+  const docsFecha = () => RD_DOCS().filter(d => d.rx && d.k !== 'ced' && d.k !== 'aho' && !d.sinVig);
+  const ficha = (p, k) => rdGuia()[`fec|${p.id}|${k}`];
+  window.cbrFicha = ficha;
+  const archivos = async p => { const R = await dqRaiz(p, true); const out = [];
+    const rec = async (ruta, L, prof) => { for (const x of L) { if (x.folder) { if (prof < 3 && !/respaldo|antigu|vencid|foto|ca[ií]do|mapa|planos?$/i.test(x.name)) await rec(`${ruta}/${x.name}`, await spListar(`${ruta}/${x.name}`), prof + 1); } else if (/\.(pdf|jpe?g|png)$/i.test(x.name) && !RD_RX_VIEJO.test(x.name)) out.push({ n: x.name, ruta: `${ruta}/${x.name}`, m: x.lastModifiedDateTime || '', z: x.size || 0, web: x.webUrl || '' }); } };
+    await rec(R.ruta, R.L, 0); return out; };
+
+  // anota la fecha en el mismo lugar que usan Antecedentes, Legal, el calendario y la ficha
+  const anotaFecha = (p, d, f) => { const A = rdDB(), key = p.id + '|' + d.k, m = rdMan(p, d), cur = rdEmision(p, d);
+    if (!f || f === cur || m.e === 'na') return false; if (cur && !(m.auto === cur && f > cur)) return false; // lo escrito a mano no se reemplaza solo
+    const nv = Object.assign({}, m, { auto: f, _mod: ahoraISO() }); if (nv.e === 'pedido' && (!nv.f || f >= nv.f)) nv.e = 'ok'; if (!d.campo) nv.em = f; A.e[key] = nv;
+    if (d.campo) { p[d.campo] = f; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: 'leída del documento', accion: 'Antecedentes', cambios: [{ campo: d.campo, antes: cur || null, despues: f }] }); }
+    return true; };
+  const guardaFicha = (p, k, x, f) => { const v = ficha(p, k); if (v && v.ruta === x.ruta && v.z === x.z && v.f === f) return false; rdGuia()[`fec|${p.id}|${k}`] = { n: x.n, ruta: x.ruta, web: x.web, z: x.z, f, _mod: ahoraISO(), quien: ST.usuario || '' }; return true; };
+  const leeUno = async (p, d, x) => { const v = ficha(p, d.k); if (v && v.n === x.n && v.z === x.z && v.f) return v.f; if (!/\.pdf$/i.test(x.n)) return ''; const k = `fecL|${x.n}|${x.z}`; let f = sessionStorage.getItem(k); if (f === null) { try { f = fechaDe(await textoPDF(x.ruta), CBR.includes(d.k)); } catch (e) { console.warn(e); return ''; } try { sessionStorage.setItem(k, f); } catch (e) { } } return f; };
+  const leeFamilia = async p => { const L = await archivos(p); let cambios = 0;
+    for (const d of docsFecha()) { const vistos = new Set(); const C0 = L.filter(x => d.rx.test(x.n.replace(/\.[^.]+$/, ''))).sort((a, b) => b.m.localeCompare(a.m)).filter(x => !vistos.has(x.n + x.z) && vistos.add(x.n + x.z)).slice(0, 4); if (!C0.length) continue;
+      let mejor = C0[0], f = ''; for (const x of C0) { const g = await leeUno(p, d, x); if (g > f) { f = g; mejor = x; } }
+      if (guardaFicha(p, d.k, mejor, f)) cambios++; if (anotaFecha(p, d, f)) cambios++; }
+    return cambios; };
+
+  let leyendo = false;
+  const avisa = () => { if (typeof window.cbrRefresca === 'function' && !document.activeElement?.matches('input,select,textarea')) window.cbrRefresca(); };
+  const lee = async (ids, fuerza, progreso) => { if (leyendo || !hayNube() || !DB) return false; const HACE = 12 * 3600e3; const visto = p => +localStorage.getItem('fecVisto|' + p.id) || 0;
+    const cola = postulados().filter(p => (!ids || ids.includes(p.id)) && (fuerza || Date.now() - visto(p) > HACE)); if (!cola.length) return true; leyendo = true; let n = 0, sin = 0;
+    try { for (let i = 0; i < cola.length; i++) { if (!fuerza && document.hidden) break; progreso && progreso(i + 1, cola.length); try { n += await leeFamilia(cola[i]); localStorage.setItem('fecVisto|' + cola[i].id, Date.now()); } catch (e) { sin++; console.warn(e); }
+        if (n >= 10) { n = 0; guardar(); avisa(); } } }
+    finally { leyendo = false; if (n) guardar(); avisa(); }
+    progreso && progreso(0, cola.length, sin); return true; };
+  window.cbrLee = lee;
+  setTimeout(() => { lee().catch(() => { }); setInterval(() => { if (!document.hidden && !document.querySelector('#puerta')) lee().catch(() => { }); }, 6e5); }, 25000);
+
+  // elegir el archivo a mano con el mismo menú de SharePoint
+  window.cbrElige = (pid, k, listo) => { const p = porId(pid), d = RD_DOCS().find(x => x.k === k); if (!p || !d) return; if (!hayNube()) return toast('Entra con la cuenta de la empresa');
+    window.antEligeSP(p, n => d.rx && d.rx.test(n.replace(/\.[^.]+$/, '')), async (ruta, nombre) => { toast('Leyendo la fecha…'); let f = ''; if (/\.pdf$/i.test(nombre)) try { f = fechaDe(await textoPDF(ruta), CBR.includes(k)); } catch (e) { console.warn(e); }
+      guardaFicha(p, k, { n: nombre, ruta, web: '', z: 0 }, f); const m = rdMan(p, d), cur = rdEmision(p, d);
+      if (f && cur && f !== cur && m.auto !== cur) { if (confirm(`El documento dice ${C.fecha(f)} y aquí está anotado ${C.fecha(cur)}. ¿Cambiar por la del documento?`)) { rdDB().e[p.id + '|' + k] = Object.assign({}, m, { auto: cur }); if (!anotaFecha(p, d, f) && f < cur) { if (d.campo) p[d.campo] = f; else rdDB().e[p.id + '|' + k].em = f; p._mod = ahoraISO(); } } }
+      else if (f) { if (cur && f < cur) toast(`Ese es del ${C.fecha(f)}; se queda la más nueva, ${C.fecha(cur)}`); else anotaFecha(p, d, f); }
+      guardar(); toast(f ? 'Documento reconocido, fecha ' + C.fecha(f) : 'Documento reconocido. No pude leer la fecha: anótala'); listo && listo(); }); };
+
+  // si un departamento pide un documento que ya se encontró, no se pide de nuevo
+  dqEst0 = (orig => (p, k, d) => { const s = orig(p, k, d); if (s.e !== 'falta' || s.mano || s.mal || s.venc || !d.o.a || d.o.a === 'dj') return s; const v = ficha(p, d.o.a); return v ? { e: 'listo', t: 'Está en su carpeta: ' + v.n, ar: [v.n, v.ruta] } : s; })(dqEst0);
+  rdEstado = (orig => (p, d) => { const s = orig(p, d); if (rdMan(p, d).e) return s; const c = dqCrudo(p, d); if (c.c === 'venc') return { c: 'rojo', t: c.t, venc: 1 }; // uno vencido no se da por listo solo porque el archivo está
+    if (!['rojo', 'sinf', 'vacio'].includes(s.c)) return s; const v = ficha(p, d.k); return v ? { c: 'verde', t: 'Está en su carpeta: ' + v.n } : s; })(rdEstado);
+
+  // ---------- que lo guardado se vea altiro ----------
+  const escribiendo = () => !!document.activeElement?.matches('#vista input:not([type=checkbox]):not([type=radio]),#vista textarea,#vista select');
+  let pendiente = false;
+  refrescarSiSePuede = (orig => () => { if (escribiendo() || document.querySelector('.hj')) { pendiente = true; return; } pendiente = false; orig(); })(refrescarSiSePuede);
+  guardar = (orig => m => { orig(m); if (document.querySelector('.velo,.hj')) pendiente = true; })(guardar);
+  setInterval(() => { if (pendiente && !document.querySelector('.velo,.hj') && !escribiendo()) refrescarSiSePuede(); }, 700);
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
