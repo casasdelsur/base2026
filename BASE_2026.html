@@ -9378,7 +9378,7 @@ body[data-v=campo] #topBuscar{display:none}.mt-vista .mt-barra{margin-bottom:8px
     if (lado) lay.querySelector('.av-side').appendChild(box); else { box.open = U().todo; box.ontoggle = () => { U().todo = box.open; }; const nav = lay.querySelector('.dq-tabs'); if (nav) nav.after(box); else lay.querySelector('.av-main').prepend(box); }
     const l = box.querySelector('.cbr-l'); const re = () => { l.innerHTML = cuerpo(); box.querySelector('.cbr-t').innerHTML = total(); };
     window.cbrRefresca = () => { if (box.isConnected) re(); };
-    const bb = box.querySelector('.cbr-b'); bb.onclick = async () => { bb.disabled = true; const ok = await window.cbrLee(null, true, (i, n, sin) => { bb.textContent = i ? `Leyendo ${i} de ${n}…` : sin ? `Listo. ${sin} carpetas no se pudieron leer` : 'Listo, fechas al día'; }); if (!ok) { bb.textContent = 'Ya está leyendo, espera un momento'; } bb.disabled = false; re(); };
+    const bb = box.querySelector('.cbr-b'); bb.onclick = async () => { bb.disabled = true; window.ocrForzar = true; const ok = await window.cbrLee(null, true, (i, n, sin) => { bb.textContent = i ? `Leyendo ${i} de ${n}…` : sin ? `Listo. ${sin} carpetas no se pudieron leer` : 'Listo, fechas al día'; }); if (!ok) { bb.textContent = 'Ya está leyendo, espera un momento'; } window.ocrForzar = false; bb.disabled = false; re(); };
     l.addEventListener('click', e => { const s = e.target.closest('summary'); if (s) { const d = s.parentElement, c = d.dataset.c; d.open ? U().c.delete(c) : U().c.add(c); return; }
       const b = e.target.closest('[data-cbr]'); if (!b) return; e.preventDefault(); if (b.dataset.cbr === 'sp') { const [pid, k] = b.closest('.cbr-d').dataset.id.split('|'); return window.cbrElige(pid, k, re); } if (b.dataset.cbr === 'quitar') { delete puestos()[b.dataset.id]; guardar(); } else escribe(b.closest('.cbr-d').dataset.id, { pedido: hoy() }); re(); });
     l.addEventListener('change', e => { const x = e.target; if (x.matches('[data-cbrpon]')) { const c = x.closest('.cbr-c').dataset.c, P = puestos(); if (!x.value) return; for (const p of rdComunas(postulados()).find(g => g[0] === c)[1]) if (x.value === '*' || x.value === p.id) P[p.id] = 1; guardar(); window.cbrLee && window.cbrLee(Object.keys(P)); return re(); }
@@ -10180,7 +10180,7 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
     for (const ini of inicios) { let m = t.match(new RegExp(ini + LARGA, 'i')); if (m) { const f = iso(m[1], MES[m[2].toLowerCase()], m[3]); if (f) return f; } m = t.match(new RegExp(ini + CORTA, 'i')); if (m) { const f = iso(m[1], m[2], m[3]); if (f) return f; } }
     return ''; };
   window.cbrFechaDe = fechaDe;
-  const textoPDF = async ruta => { const b = await spBajar(ruta); const doc = await pdfjsLib.getDocument({ data: new Uint8Array(b.slice(0)) }).promise; let t = ''; for (const i of [...new Set([1, 2, doc.numPages])]) { if (i > doc.numPages) continue; const c = await (await doc.getPage(i)).getTextContent(); t += ' ' + c.items.map(x => x.str).join(' '); } return t; };
+  const textoPDF = async ruta => { const b = await spBajar(ruta); const doc = await pdfjsLib.getDocument({ data: new Uint8Array(b.slice(0)) }).promise; let t = ''; for (const i of [...new Set([1, 2, doc.numPages])]) { if (i > doc.numPages) continue; const c = await (await doc.getPage(i)).getTextContent(); t += ' ' + c.items.map(x => x.str).join(' '); } if (window.ocrForzar && window.ocrPDF && t.replace(/\s/g, '').length < 60) try { t = await window.ocrPDF(doc); } catch (e) { console.warn(e); } return t; };
 
   const docsFecha = () => RD_DOCS().filter(d => d.rx && d.k !== 'ced' && d.k !== 'aho' && !d.sinVig);
   const ficha = (p, k) => rdGuia()[`fec|${p.id}|${k}`];
@@ -10190,13 +10190,13 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
     await rec(R.ruta, R.L, 0); return out; };
 
   // anota la fecha en el mismo lugar que usan Antecedentes, Legal, el calendario y la ficha
-  const anotaFecha = (p, d, f) => { const A = rdDB(), key = p.id + '|' + d.k, m = rdMan(p, d), cur = rdEmision(p, d);
+  const anotaFecha = (p, d, f) => { p = porId(p.id) || p; const A = rdDB(), key = p.id + '|' + d.k, m = rdMan(p, d), cur = rdEmision(p, d);
     if (!f || f === cur || m.e === 'na') return false; if (cur && !(m.auto === cur && f > cur)) return false; // lo escrito a mano no se reemplaza solo
     const nv = Object.assign({}, m, { auto: f, _mod: ahoraISO() }); if (nv.e === 'pedido' && (!nv.f || f >= nv.f)) nv.e = 'ok'; if (!d.campo) nv.em = f; A.e[key] = nv;
     if (d.campo) { p[d.campo] = f; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: 'leída del documento', accion: 'Antecedentes', cambios: [{ campo: d.campo, antes: cur || null, despues: f }] }); }
     return true; };
   const guardaFicha = (p, k, x, f) => { const v = ficha(p, k); if (v && v.ruta === x.ruta && v.z === x.z && v.f === f) return false; rdGuia()[`fec|${p.id}|${k}`] = { n: x.n, ruta: x.ruta, web: x.web, z: x.z, f, _mod: ahoraISO(), quien: ST.usuario || '' }; return true; };
-  const leeUno = async (p, d, x) => { const v = ficha(p, d.k); if (v && v.n === x.n && v.z === x.z && v.f) return v.f; if (!/\.pdf$/i.test(x.n)) return ''; const k = `fecL|${x.n}|${x.z}`; let f = sessionStorage.getItem(k); if (f === null) { try { f = fechaDe(await textoPDF(x.ruta), CBR.includes(d.k)); } catch (e) { console.warn(e); return ''; } try { sessionStorage.setItem(k, f); } catch (e) { } } return f; };
+  const leeUno = async (p, d, x) => { const v = ficha(p, d.k); if (v && v.n === x.n && v.z === x.z && v.f) return v.f; if (!/\.pdf$/i.test(x.n)) return ''; const k = `fecL|${x.n}|${x.z}`; let f = sessionStorage.getItem(k); if (f === null || (!f && window.ocrForzar)) { try { f = fechaDe(await textoPDF(x.ruta), CBR.includes(d.k)); } catch (e) { console.warn(e); return ''; } try { sessionStorage.setItem(k, f); } catch (e) { } } return f; };
   const leeFamilia = async p => { const L = await archivos(p); let cambios = 0;
     for (const d of docsFecha()) { const vistos = new Set(); const C0 = L.filter(x => d.rx.test(x.n.replace(/\.[^.]+$/, ''))).sort((a, b) => b.m.localeCompare(a.m)).filter(x => !vistos.has(x.n + x.z) && vistos.add(x.n + x.z)).slice(0, 4); if (!C0.length) continue;
       let mejor = C0[0], f = ''; for (const x of C0) { const g = await leeUno(p, d, x); if (g > f) { f = g; mejor = x; } }
@@ -10272,6 +10272,88 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
   window.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href]'); if (!l || e.ctrlKey || e.metaKey || l.classList.contains('sm-orig') || l.id === 'smW' || !/sharepoint\.com/i.test(l.href) || !hayNube()) return;
     if (/\/Doc\.aspx|[?&]file=/i.test(l.href) || ES_ARCH.test(l.href)) return; // los archivos se previsualizan aquí mismo
     const r = deUrl(l.href); if (!r) return; e.preventDefault(); e.stopPropagation(); explorar(r, l.href); }, true);
+})();
+</script>
+<script>
+// ======================= 29-12 fotos de documentos del postulante nuevo: reconocer, proponer los datos y archivar =======================
+(() => {
+  const TIPOS = { cedula: 'Cédula de identidad', rsh: 'Cartola RSH', dominio: 'Título o dominio vigente', gravamenes: 'Hipotecas y gravámenes', avaluo: 'Avalúo fiscal', ahorro: 'Libreta de ahorro', matrimonio: 'Certificado de matrimonio', infopersona: 'Certificado de la persona', otro: 'Otro documento' };
+  const ANTK = { cedula: 'ced', rsh: 'rsh', dominio: 'dv', gravamenes: 'hip', avaluo: 'av', ahorro: 'aho' };
+  const L = []; let cola = Promise.resolve();
+
+  // texto de una foto o PDF, todo en este equipo
+  const textoDe = async (f, avisa) => {
+    if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) { const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise; let t = '';
+      for (let i = 1; i <= Math.min(doc.numPages, 3); i++) { const c = await (await doc.getPage(i)).getTextContent(); t += c.items.map(x => x.str + (x.hasEOL ? '\n' : ' ')).join('') + '\n'; }
+      if (t.replace(/\s/g, '').length < 60) t = await ocrDoc([1, 2].filter(i => i <= doc.numPages).map(i => () => paginaCanvas(doc, i, 2.5)), 'otro', avisa);
+      return t; }
+    let t = await ocrDoc([() => imagenCanvas(f)], 'otro', avisa);
+    if (!ANT.porTexto(t) || ANT.porTexto(t) === 'cedula') t += '\n' + await ocrDoc([() => imagenCanvas(f)], 'cedula', avisa);
+    return t; };
+  window.ocrPDF = async doc => ocrDoc([1, 2].filter(i => i <= doc.numPages).map(i => () => paginaCanvas(doc, i, 2.5)), 'otro');
+
+  const capi2 = s => capi(String(s || '').trim());
+  // de lo leído a los campos de la ficha
+  const campos = (tipo, t) => { const r = ANT.extraer(tipo, t); const o = {};
+    if (tipo === 'cedula') { if (!r._rut) { const x = ANT.ruts(t)[0]; if (x) r._rut = x; }
+      if (r.i.Nombres) o.Nombres = capi2(r.i.Nombres); if (r.i.Apellidos) { const a = r.i.Apellidos.split(/\s+/); o['Apellido paterno'] = capi2(a[0]); if (a[1]) o['Apellido materno'] = capi2(a.slice(1).join(' ')); } }
+    for (const [k, v] of Object.entries(r.d || {})) if (!['Denominación', 'Año CBR', 'CBR'].includes(k)) o[k] = v;
+    if (['cedula', 'rsh', 'ahorro'].includes(tipo) && r._rut) { o['RUT (sin DV)'] = r._rut.n; o.DV = r._rut.dv; }
+    return { o, fecha: tipo === 'cedula' ? '' : r.fecha || (window.cbrFechaDe ? window.cbrFechaDe(t, true) : '') }; };
+
+  const ETQ = { 'RUT (sin DV)': 'RUT', 'Fecha nacimiento': 'Fecha de nacimiento', 'Ahorro en pesos': 'Ahorro ($)', 'm² terreno': 'm² de terreno' };
+  const FORM = { Nombres: 'snNo', 'Apellido paterno': 'snPa', 'Apellido materno': 'snMa', 'Rol SII': 'snRo' };
+  const datos = () => { const o = {}; for (const it of L) for (const [k, v] of Object.entries(it.o || {})) { if (k === 'DV') continue; if (!o[k] || it.tipo === 'cedula') o[k] = { v: k === 'RUT (sin DV)' ? `${(+v).toLocaleString('es-CL')}-${it.o.DV}` : v, de: TIPOS[it.tipo] }; } return o; };
+  let ed = {};
+
+  const pinta = () => { const box = document.getElementById('fdBox'); if (!box) return;
+    box.querySelector('.fd-l').innerHTML = L.map((it, i) => `<div class="fd-i"><img alt="" ${it.url ? `src="${it.url}"` : 'hidden'}><div><b>${esc(it.f.name)}</b>${it.leyendo ? `<small>${esc(it.leyendo)}</small>` : `<select data-t="${i}" aria-label="Qué documento es">${Object.entries(TIPOS).map(([k, n]) => `<option value="${k}" ${k === it.tipo ? 'selected' : ''}>${n}</option>`).join('')}</select>${it.dudoso ? '<small class="fd-ojo">No estoy seguro de qué es: elígelo.</small>' : ''}${ANTK[it.tipo] && it.tipo !== 'cedula' ? `<label class="fd-f">Fecha del documento<input type="date" data-f="${i}" value="${esc(it.fecha || '')}"></label>` : ''}`}</div><button data-q="${i}" aria-label="Quitar">✕</button></div>`).join('');
+    const D = datos(); const ks = Object.keys(D);
+    box.querySelector('.fd-d').innerHTML = ks.length ? '<h4>Lo que leí. Revísalo antes de crear.</h4>' + ks.map(k => { const val = k in ed ? ed[k] : D[k].v; let mal = ''; if (k === 'RUT (sin DV)') { const [n, dv] = String(val).replace(/[.\s]/g, '').split('-'); if (!n || !dv || ANT.dv(+n) !== dv.toUpperCase()) mal = 'El dígito verificador no calza'; } return `<label class="fd-c">${esc(ETQ[k] || k)} <small>de ${esc(D[k].de)}</small><input data-c="${esc(k)}" value="${esc(val)}">${mal ? `<small class="fd-ojo">${mal}</small>` : ''}</label>`; }).join('') : (L.length && !L.some(x => x.leyendo) ? '<p class="fd-ojo">No pude leer datos. Saca la foto más cerca, derecha y con buena luz, o escríbelos abajo.</p>' : ''); llena(); };
+
+  // lo leído entra al formulario solo donde está vacío
+  const llena = () => { const D = datos(); for (const [k, id] of Object.entries(Object.assign({ 'RUT (sin DV)': 'snRu' }, FORM))) { const i = document.getElementById(id); if (!i || !D[k]) continue; const v = k in ed ? ed[k] : D[k].v; if (!i.value || i.dataset.fd !== undefined && i.value === i.dataset.fd) { i.value = v; i.dataset.fd = v; i.classList.add('fd-leido'); i.dispatchEvent(new Event('input', { bubbles: true })); } } };
+
+  const leer = it => { cola = cola.then(async () => { if (!L.includes(it)) return; try { it.leyendo = 'Leyendo…'; pinta(); it.texto = await textoDe(it.f, s => { it.leyendo = 'Leyendo… ' + (s || ''); });
+        const t = ANT.porTexto(it.texto) || (ANT.ruts(it.texto).length && /NOMBRES|APELLIDOS/i.test(it.texto) ? 'cedula' : ''); it.tipo = TIPOS[t] ? t : 'otro'; it.dudoso = it.tipo === 'otro'; Object.assign(it, campos(it.tipo, it.texto)); }
+      catch (e) { console.warn(e); it.tipo = 'otro'; it.dudoso = true; toast('No pude leer ' + it.f.name + ': ' + e.message); } it.leyendo = ''; pinta(); }); };
+
+  const monta = el => { const form = el.querySelector('.sm-nue .rz-hoja'); if (!form || el.querySelector('#fdBox')) return; const s = document.createElement('section'); s.className = 'rz-hoja'; s.id = 'fdBox';
+    s.innerHTML = `<h3>Saca fotos a sus documentos</h3><p class="rz-sin">Cédula, cartola RSH, título, avalúo, libreta y otros. Se leen en este equipo y se guardan en su carpeta Antecedentes al crearlo.</p><div class="rz-pie"><label class="btn prim">Sacar foto<input type="file" accept="image/*" capture="environment" hidden data-fd></label><label class="btn">Elegir fotos o PDF<input type="file" accept="image/*,.pdf" multiple hidden data-fd></label></div><div class="fd-l"></div><div class="fd-d"></div>`;
+    form.before(s);
+    s.addEventListener('change', e => { const x = e.target; if (x.matches('[data-fd]')) { for (const f of x.files) { const it = { f, url: /^image\//.test(f.type) ? URL.createObjectURL(f) : '', o: {}, leyendo: 'En la fila…' }; L.push(it); leer(it); } x.value = ''; return pinta(); }
+      if (x.dataset.t !== undefined) { const it = L[+x.dataset.t]; it.tipo = x.value; it.dudoso = false; Object.assign(it, campos(it.tipo, it.texto || '')); return pinta(); }
+      if (x.dataset.f !== undefined) { L[+x.dataset.f].fecha = x.value; return; }
+      if (x.dataset.c !== undefined) { ed[x.dataset.c] = x.value.trim(); pinta(); } });
+    s.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; L.splice(+b.dataset.q, 1); ed = {}; pinta(); });
+    pinta(); };
+  VISTAS.nuevo = (orig => el => { orig(el); try { monta(el); } catch (e) { console.warn('fotos de documentos', e); } })(VISTAS.nuevo);
+
+  // ---------- al crear: datos extra a la ficha y fotos a Antecedentes ----------
+  const espera = new Map();
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#snOk'); if (!b || !L.length) return; const antes = DB.postulantes.length;
+    if (L.some(x => x.leyendo)) { e.stopPropagation(); e.preventDefault(); return toast('Espera un momento, sigo leyendo las fotos'); }
+    const items = L.slice(), D = datos(), E = Object.assign({}, ed);
+    setTimeout(() => { if (DB.postulantes.length <= antes) return; const p = DB.postulantes[DB.postulantes.length - 1];
+      for (const k of ['Fecha nacimiento', 'Sexo', 'Tramo RSH', 'Estado civil', 'm² terreno', 'Fojas / N°', 'Ahorro en pesos', 'Fecha ahorro', 'RUT cónyuge', 'Cónyuge o conviviente', 'Documento terreno']) { const v = k in E ? E[k] : D[k]?.v; if (v !== undefined && v !== '' && !p[k]) p[k] = v; }
+      p._mod = ahoraISO(); guardar(); espera.set(p.id, items); idb.set('fotosDoc|' + p.id, items.map(x => ({ f: x.f, nombre: x.f.name, tipo: x.tipo, fecha: x.fecha }))).catch(() => { }); L.length = 0; ed = {}; if (!hayNube()) toast('Las fotos quedan en este equipo hasta crear sus carpetas'); }, 0); }, true);
+
+  const archiva = async p => { let items = espera.get(p.id); if (!items) { try { items = await idb.get('fotosDoc|' + p.id); } catch (e) { } } if (!items || !items.length) return; const R = await dqRaiz(p, true); const s = R.L.find(x => x.folder && /^antecedentes?$/.test(dqN(x.name))); const sub = s ? s.name : 'Antecedentes';
+    const quedan = []; const nombres = []; let n = 0;
+    for (const it of items) { try { const ext = ((it.f.name || it.nombre || '').match(/\.([a-z0-9]+)$/i) || [, 'jpg'])[1].toLowerCase();
+          const r = await dqSubirNuevo(`${R.ruta}/${sub}/${dqLimpio(TIPOS[it.tipo] || TIPOS.otro)} - ${dqLimpio(C.nombre(p))}.${ext}`, it.f); n++; const nom = r.name || `${TIPOS[it.tipo]}.${ext}`; nombres.push(nom);
+          const k = ANTK[it.tipo], d = k && RD_DOCS().find(x => x.k === k); if (d) { rdDB().e[p.id + '|' + k] = { e: 'ok', em: !d.campo && it.fecha || '', quien: ST.usuario || '', _mod: ahoraISO() }; if (d.campo && it.fecha) (porId(p.id) || p)[d.campo] = it.fecha;
+            rdGuia()[`fec|${p.id}|${k}`] = { n: nom, ruta: `${R.ruta}/${sub}/${nom}`, web: r.webUrl || '', z: it.f.size, f: it.fecha || '', _mod: ahoraISO(), quien: ST.usuario || '' }; } }
+      catch (e) { console.warn(e); quedan.push(it); } }
+    p = porId(p.id) || p; // la base pudo sincronizarse mientras subían
+    const G = rdGuia(), a = G['ant|' + p.id]; G['ant|' + p.id] = { b: p['Carpeta antecedentes'], c: sub, f: [...((a && a.f) || []), ...nombres.map(x => [x, hoy()])], _mod: ahoraISO(), quien: ST.usuario || '' }; p._mod = ahoraISO(); guardar();
+    if (quedan.length) { espera.set(p.id, quedan); idb.set('fotosDoc|' + p.id, quedan).catch(() => { }); toast(`${quedan.length} fotos no subieron: aprieta “Crear sus carpetas” o vuelve a intentar`); } else { espera.delete(p.id); idb.set('fotosDoc|' + p.id, []).catch(() => { }); }
+    if (n) toast(n === 1 ? '1 documento guardado en Antecedentes' : n + ' documentos guardados en Antecedentes'); };
+  smCrearCarpetas = (orig => async (p, avisa) => { const r = await orig(p, avisa); try { await new Promise(ok => setTimeout(ok, 0)); avisa && avisa('Guardando sus documentos…'); await archiva(p); } catch (e) { console.warn(e); toast('Las carpetas se crearon, pero las fotos no subieron: ' + e.message); } return r; })(smCrearCarpetas);
+
+  const st = document.createElement('style'); st.textContent = `#fdBox .rz-pie{justify-content:flex-start;flex-wrap:wrap}#fdBox .btn{min-height:44px}.fd-i{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #ece8dd;padding:10px 0}.fd-i img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}.fd-i>div{flex:1;min-width:0}.fd-i b{display:block;font-size:13px;overflow-wrap:anywhere}.fd-i small{display:block}.fd-i button{border:0;background:none;font-size:18px;min-width:40px;min-height:40px;cursor:pointer;color:inherit}
+#fdBox select,#fdBox input:not([type=file]){display:block;width:100%;max-width:100%;min-height:42px;margin-top:4px;font:inherit;font-size:16px;color:#14231b;background:#fff;border:1px solid #d8d3c6;border-radius:8px;padding:0 8px}.fd-f,.fd-c{display:block;font-size:13px;margin-top:8px}.fd-c small{color:var(--suave)}.fd-ojo,#fdBox .fd-c small.fd-ojo{color:#9a2f27}.fd-d h4{margin:12px 0 0;font-size:14px}.sm-nue input.fd-leido{background:#fff7dd!important;border-color:#e0a800!important;color:#14231b!important}`;
+  document.head.appendChild(st);
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
