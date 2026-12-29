@@ -8424,7 +8424,7 @@ VISTAS.inicio = el => { const ps = postulados().slice().sort(rdOrden); if (!ps.l
     <div class="sm-dos"><section class="rz-hoja"><h3>Alertas</h3>${Al.length ? Al.slice(0, 6).map(([t, a]) => `<button class="sm-al" ${a}>${esc(t)}</button>`).join('') + (Al.length > 6 ? `<p class="rz-sin">Y ${Al.length - 6} más en los avisos de cada departamento.</p>` : '') : '<p class="rz-sin">Nada en rojo.</p>'}</section>
       <section class="rz-hoja"><h3>Avisos nuevos</h3>${N.length ? N.map(([k, n]) => `<button class="sm-nv" data-accion="dqTab" data-k="${k}" data-t="pend"><span>${esc(DP[k].n)}</span><i class="sm-num">${n > 99 ? '99+' : n}</i></button>`).join('') : '<p class="rz-sin">Estás al día.</p>'}<div class="rz-pie"><button class="btn chico" data-ir="cierre">Cierre por expediente</button><button class="btn chico" data-ir="pizarra">Pizarra</button><button class="btn chico" data-ir="serviu">Estado SERVIU</button></div></section></div>
     <section class="rz-hoja sm-mapa" id="smMs"><h3>Mapa y rutas</h3><div id="smMapa"></div></section></div>`;
-  const abre = () => { const s = $('#subtitulo').innerHTML; VISTAS.mapa($('#smMapa', el)); sub(s); const m = window._mapa; if (m) { const o = m.invalidateSize; m.invalidateSize = function () { return window._mapa === m ? o.apply(m, arguments) : m; }; } if (m && S.mv && !ST.mapaSel) m.setView(S.mv[0], S.mv[1], { animate: false }); if (m) m.on('moveend', () => { S.mv = [m.getCenter(), m.getZoom()]; }); }; if (rzMovil() && !S.map) { $('#smMapa', el).innerHTML = `<button class="btn" id="smMo">${ic('mapa')}Ver el mapa</button>`; $('#smMo', el).onclick = () => { S.map = 1; abre(); }; } else abre(); };
+  const abre = () => { const s = $('#subtitulo').innerHTML; VISTAS.mapa($('#smMapa', el)); sub(s); const m = window._mapa; if (m) { const o = m.invalidateSize; m.invalidateSize = function () { return window._mapa === m ? o.apply(m, arguments) : m; }; } if (m && S.mv && !ST.mapaSel) m.setView(S.mv[0], S.mv[1], { animate: false }); if (m) m.on('moveend', () => { S.mv = [m.getCenter(), m.getZoom()]; }); }; if (!S.map) { $('#smMapa', el).innerHTML = `<button class="btn" id="smMo">${ic('mapa')}Ver el mapa</button>`; $('#smMo', el).onclick = () => { S.map = 1; abre(); }; } else abre(); };
 ACC.smIrCom = b => { const S = dqS(), k = b.dataset.k; S.tab[k] = k === 'economico' ? 'montos' : 'trab'; S.com[k] = b.dataset.c; S.fam[k] = ''; S.q[k] = ''; ir('dep_' + k); };
 ACC.mapaSel = () => { ST.mapaSel = ST.sel; ir('mapa'); };
 
@@ -9470,9 +9470,12 @@ details.cbr{margin:0 0 14px}details.cbr>summary{cursor:pointer;min-height:32px}
   const F = { k: '', c: '', n: {} };
   const pintaLista = caja => { if (!caja.isConnected) return; let L = todo(); if (F.c) L = L.filter(x => x.p.Expediente === F.c); const nk = k => L.filter(x => x.k === k).length; const V = F.k ? L.filter(x => x.k === F.k) : L;
     const G = [['vence', 'Vence o venció'], ['falta', 'Hay que pedirlo'], ['ped', 'Esperando respuesta']];
-    caja.innerHTML = `<h2>${V.length ? (V.length === 1 ? 'Te falta 1 cosa' : `Te faltan ${V.length} cosas`) : 'No falta nada'}</h2><p>Primero lo que vence. Toca un nombre para ver su ficha completa.</p>
+    caja.innerHTML = `<h2>${V.length ? (V.length === 1 ? 'Te falta 1 cosa' : `Te faltan ${V.length} cosas`) : 'No falta nada'}</h2><p>Por familia, primero lo que vence. Toca una para ver qué le falta.</p>
       <div class="px-fil"><button data-pxk="" aria-pressed="${!F.k}">Todo</button>${Object.keys(DP).filter(nk).map(k => `<button data-pxk="${k}" style="--c:${DT_COL[k]}" aria-pressed="${F.k === k}">${esc(DP[k].n)} ${nk(k)}</button>`).join('')}<select aria-label="Comuna"><option value="">Todas las comunas</option>${P.expedientes.map(x => `<option value="${esc(x.codigo)}" ${F.c === String(x.codigo) ? 'selected' : ''}>${esc(expNombre(x.codigo))}</option>`).join('')}</select></div>
-      ${G.map(([g, t]) => { const X = V.filter(x => x.g === g); if (!X.length) return ''; const n = F.n[g] || (g === 'vence' ? 6 : 5); return `<h3>${t} <span>${X.length}</span></h3>${X.slice(0, n).map(x => `<div class="px-f ${g === 'ped' ? 'ped' : ''}"><i></i><button class="px-t" data-px="ficha" data-id="${x.p.id}"><b>${esc(nombre(x))}</b><small>${esc(quien(x))}${x.s && g === 'vence' ? '. ' + esc(x.s.pronto || x.s.t) : ''}</small></button><div class="px-a">${botones(x)}</div></div>`).join('')}${X.length > n ? `<button class="btn chico px-mas" data-pxmas="${g}" data-n="${n}">Ver ${Math.min(20, X.length - n)} más</button>` : ''}`; }).join('')}`;
+      ${(() => { const M = new Map(); for (const x of V) { if (!M.has(x.p.id)) M.set(x.p.id, []); M.get(x.p.id).push(x); } const n = (X, g) => X.filter(x => x.g === g).length; const Fs = [...M.values()].sort((a, b) => (n(b, 'vence') - n(a, 'vence')) || (n(b, 'falta') - n(a, 'falta'))); const ver = F.n.f || 8;
+        return Fs.slice(0, ver).map(X => { const p = X[0].p; const res = [n(X, 'vence') && `${n(X, 'vence')} ${n(X, 'vence') === 1 ? 'vence' : 'vencen'}`, n(X, 'falta') && `${n(X, 'falta')} por pedir`, n(X, 'ped') && `${n(X, 'ped')} esperando`].filter(Boolean).join(', ');
+          return `<details class="px-g ${n(X, 'ped') === X.length ? 'ped' : ''}" data-g="${p.id}" ${F.ab === p.id ? 'open' : ''}><summary class="px-fam" data-id="${p.id}"><i></i><span><b>${esc(C.nombre(p))}</b><small>${esc([p.Localidad, res].filter(Boolean).join('. '))}</small></span></summary>${X.map(x => `<div class="px-f ${x.g === 'ped' ? 'ped' : ''}"><i></i><div class="px-t"><b>${esc(nombre(x))}</b><small>${esc(DP[x.k].n)}${x.s && x.g === 'vence' ? '. ' + esc(x.s.pronto || x.s.t) : ''}</small></div><div class="px-a">${botones(x)}</div></div>`).join('')}<div class="fx-pie"><button class="btn chico" data-px="ficha" data-id="${p.id}">Ver su ficha</button></div></details>`; }).join('') + (Fs.length > ver ? `<button class="btn chico px-mas" data-pxmas="f" data-n="${ver}">Ver más familias (${Fs.length - ver})</button>` : ''); })()}`;
+    $$('details.px-g', caja).forEach(d => d.addEventListener('toggle', () => { if (d.open) F.ab = d.dataset.g; }));
     $$('[data-pxk]', caja).forEach(b => b.onclick = () => { F.k = b.dataset.pxk; F.n = {}; pintaLista(caja); });
     $('select', caja).onchange = e => { F.c = e.target.value; F.n = {}; pintaLista(caja); };
     $$('[data-pxmas]', caja).forEach(b => b.onclick = () => { F.n[b.dataset.pxmas] = +b.dataset.n + 20; pintaLista(caja); }); };
@@ -9566,7 +9569,7 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
   document.addEventListener('contextmenu', e => { if (!conMouse() && e.target.closest(BOT)) e.preventDefault(); });
 
   // ---------- 2. vistazo de una familia sin abrir la ficha ----------
-  const FILAS = '.px-t,.dq-fam,.rd-fam .nom,.mf-li,.av-it,.dq-m>summary,.dq-bco';
+  const FILAS = 'button.px-t,.px-fam,.dq-fam,.rd-fam .nom,.mf-li,.av-it,.dq-m>summary,.dq-bco';
   const idDe = el => { const c = el.matches('.dq-m>summary') ? el.parentElement : el; const id = c.dataset.id || $('[data-id]', c)?.dataset.id; return porId(id) ? id : ''; };
   const pendientes = p => { const L = [], v = new Set(); for (const k of Object.keys(DP)) { if (k === 'economico') continue; for (const d of dqDocs(k)) { if (d.o.op) continue; const s = dqEstado(p, k, d); if (!(s.e === 'falta' || s.e === 'ped' || (s.e === 'listo' && s.pronto))) continue; const c = [k + '|' + d.id, ...dqSoc(k, d.id).M].sort()[0]; if (v.has(c)) continue; v.add(c); L.push({ g: s.venc || s.pronto ? 'vence' : s.e, n: d.nombre.replace(/^\s*(MEI\s+)?[\d.]+[A-Z]?\s*[-.]?\s*/, '') || d.nombre }); } } return L; };
   const resumen = p => { const L = pendientes(p); if ((rzM(p) || {}).cuadre !== 'OK') L.push({ g: 'falta', n: 'El monto no cuadra con RUKAN' }); L.sort((a, b) => ['vence', 'falta', 'ped'].indexOf(a.g) - ['vence', 'falta', 'ped'].indexOf(b.g)); const tel = telNorm(p['Teléfono']);
@@ -9579,7 +9582,7 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
   document.addEventListener('mousedown', e => { if (!e.target.closest('.vz-pop')) { clearTimeout(tV); $$('.vz-pop,.ay-pop').forEach(x => x.remove()); } }, true);
   addEventListener('scroll', () => { clearTimeout(tV); clearTimeout(tA); $$('.vz-pop,.ay-pop,.cal-pop').forEach(x => x.remove()); deV = deA = null; }, { capture: true, passive: true });
   // celular: un toque en el nombre abre el resumen abajo
-  document.addEventListener('click', e => { if (conMouse()) return; const el = e.target.closest('.px-t,.rd-fam .nom a'); if (!el) return; const id = idDe(el); if (!id) return; e.preventDefault(); e.stopPropagation(); const h = hoja(resumen(porId(id))); h.firstChild.addEventListener('click', abreF); }, true);
+  document.addEventListener('click', e => { if (conMouse()) return; const el = e.target.closest('button.px-t,.rd-fam .nom a'); if (!el) return; const id = idDe(el); if (!id) return; e.preventDefault(); e.stopPropagation(); const h = hoja(resumen(porId(id))); h.firstChild.addEventListener('click', abreF); }, true);
 
   // ---------- 3. un solo botón Agregar ----------
   const actual = () => { if (ST.vista === 'ficha') return porId(ST.sel); const k = /^dep_(.+)/.exec(ST.vista || ''); return k ? porId(dqS().fam[k[1]]) : null; };
@@ -9769,6 +9772,81 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
     const c = document.createElement('div'); c.className = 'ck-en'; c.innerHTML = `<b>Encontré ${X.length === 1 ? '1 archivo que no está' : X.length + ' archivos que no están'} en el check list</b>${X.slice(0, 8).map((a, i) => { const d = cual(k, p, a.nombre); return `<div><span>${esc(a.nombre)}</span>${d ? `<button class="btn chico prim" data-es="${i}" data-d="${d.id}">Es ${esc(d.nombre)}</button>` : ''}<button class="btn chico ${d ? '' : 'prim'}" data-mas="${i}">+ Agregar</button><button class="btn chico" data-no="${i}">No va</button></div>`; }).join('')}`;
     c.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.es) { dqG(`av|${p.id}|${k}|${b.dataset.d}`, { e: 'listo' }); dqG('chkNo|' + k, { n: [...no, X[+b.dataset.es].nombre] }); toast('Quedó como listo'); dqRefresca(); } else if (b.dataset.mas) { const a = X[+b.dataset.mas]; pide(k, limpio(a.nombre, p) || a.nombre, () => { dqRefresca(); dqAuto(p, k, true); }); } else { dqG('chkNo|' + k, { n: [...no, X[+b.dataset.no].nombre] }); dqRefresca(); } }; hoja.before(c); };
   dqVista = (orig => (el, k) => { orig(el, k); try { const t = dqS().tab[k] || dqTabs(k)[0][0]; if (t !== 'trab' && t !== 'bib') return; el.firstElementChild?.after(barra(k)); if (t === 'trab') encontrados(el, k); } catch (e) { console.warn(e); } })(dqVista);
+})();
+</script>
+<script>
+// ======================= 29-12 DALE (1): sin casillero, Inicio corto, atrás y adelante, botones que no tapan =======================
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+#lkFlot{display:none!important}
+.sp-desde,.px-a .px-otro{display:none!important}.px-a .px-ptos{min-width:46px;justify-content:center}
+.top{flex-wrap:wrap;row-gap:6px}.top .ag-fab{position:static;box-shadow:none;padding:8px 14px;font-size:14px;min-height:38px}
+.top .av-fab{position:static!important;box-shadow:none;padding:7px 12px;font-size:14px;min-height:38px;display:inline-flex;align-items:center;gap:6px}.top .av-fab .sm-num{position:static}
+.top .hi,.top .nt-top{min-height:38px}.top .hi{min-width:38px;justify-content:center;font-size:18px}.top .hi:disabled{opacity:.35}.nt-top b{margin-left:6px;background:#c4473d;color:#fff;border-radius:999px;padding:0 7px;font-size:12px}
+.main>.vista{padding-bottom:24px}
+.ini-pc{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--suave)}.ini-pc>i{flex:0 1 160px;height:6px;border-radius:9px;background:#e8e4d8;overflow:hidden}.ini-pc>i>i{display:block;height:100%;background:#1F5A43}
+.ini-ex{display:flex;flex-wrap:wrap;gap:8px}.ini-ex .btn{white-space:normal;text-align:left}
+.px-g{border-top:1px solid #ece8dd}.px-fam{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none}.px-fam::-webkit-details-marker{display:none}
+.px-fam>i{width:11px;height:11px;border-radius:50%;background:#c4473d;flex:none}.px-g.ped .px-fam>i{background:#c99700}.px-fam span{flex:1;min-width:0}.px-fam b{display:block}.px-fam small{display:block;color:var(--suave);font-size:13px}
+.px-fam::after{content:'›';font-size:22px;color:#7b877f}.px-g[open] .px-fam::after{transform:rotate(90deg)}.px-g .px-f{padding-left:21px}
+@media(max-width:700px){.rz-acc a[href^="https://wa.me/"]{grid-column:1/-1;flex:1 1 100%;justify-content:center}.rz-acc>*{min-width:0}
+.top{position:static!important}.top h1{font-size:19px}.top .hi{min-width:32px;padding:0 6px}.top .ag-fab,.top .av-fab,.top .nt-top,.top #btnSalir{min-height:36px;padding:6px 10px;font-size:13.5px}}`;
+  document.head.appendChild(st);
+
+  // ---------- 13: el casillero y sus puntos se van; las notitas y menciones quedan arriba (nada se borra) ----------
+  casilleroMontar = () => { $('#lkFlot')?.remove(); }; registrarAsistencia = () => { }; casilleroMontar();
+  abrirCasilleroModal = () => { if (!miCasillero()) return pedirPerfil(true); const N = pendientesHoy(); const b = (a, t, n) => `<button class="btn" data-accion="${a}">${t}${n ? ` (${n})` : ''}</button>`;
+    modal(`<h3>Notitas y menciones</h3><div class="ini-ex">${b('lkMensajes', 'Mis notitas', N.msj)}${b('lkMenciones', 'Menciones', N.men)}${b('lkEscribir', 'Escribir una notita', 0)}${b('lkTareas', 'Mis tareas', N.tar)}</div><div class="pie"><button class="btn" data-cerrar>Cerrar</button></div>`); };
+  TITULOS.casillero = 'Notitas y menciones';
+  const nuevas = () => { try { return misMensajes().filter(m => !m.leido).length + paraMi().length; } catch (e) { return 0; } };
+
+  // ---------- arriba: atrás, adelante, notitas, avisos y agregar (nada flota encima de lo que se lee) ----------
+  const barra = () => { const top = $('.top'); if (!top) return;
+    if (!$('.hi', top)) { const a = document.createElement('button'), b = document.createElement('button'); a.className = b.className = 'btn chico hi'; a.textContent = '‹'; b.textContent = '›'; a.dataset.h = '-1'; b.dataset.h = '1'; a.setAttribute('aria-label', 'Atrás'); b.setAttribute('aria-label', 'Adelante'); a.onclick = () => history.back(); b.onclick = () => history.forward(); $('#titulo', top).parentElement.before(a, b); }
+    let n = $('.nt-top', top); if (!n) { n = document.createElement('button'); n.className = 'btn chico nt-top'; n.dataset.accion = 'lkAbrir'; top.appendChild(n); }
+    const t = nuevas(), txt = '✉ Notitas' + (t ? `<b>${t}</b>` : ''); if (n.innerHTML !== txt) n.innerHTML = txt;
+    const f = $('.ag-fab'); if (f && f.parentElement !== top) top.appendChild(f);
+    const av = $('#vista .av-fab'); if (av) { $$('.av-fab', top).forEach(x => x.remove()); top.appendChild(av); }
+    $('[data-h="-1"]', top).disabled = pos <= 0; $('[data-h="1"]', top).disabled = pos >= tope; };
+
+  // ---------- 18: atrás y adelante se mueven dentro de la página; se sale con Salir ----------
+  let pos = 0, tope = 0, clave = '', volviendo = false, base = false, ahora = null;
+  ir = (orig => (v, s) => { const k = v + '/' + (v === 'ficha' ? (s !== undefined ? s : ST.sel) : ''); const otra = k !== clave;
+    if (base && otra && !volviendo) { pos++; tope = pos; history.pushState({ p: pos }, ''); }
+    if (otra) $$('.top .av-fab').forEach(x => x.remove());
+    orig(v, s); clave = k; ahora = { p: pos, v: ST.vista, s: ST.sel };
+    if (!base) { base = true; history.replaceState({ base: 1 }, '', location.hash); history.pushState(ahora, ''); } else history.replaceState(ahora, '', location.hash);
+    barra(); })(ir);
+  addEventListener('popstate', e => { if (!ahora) return; const E = e.state;
+    const capas = $$('.velo,.hj'); if (capas.length) { capas.forEach(x => x.remove()); history.pushState(ahora, '', '#' + ahora.v); tope = pos; return barra(); }
+    if (!E || E.base) { history.pushState(ahora, '', '#' + ahora.v); tope = pos; toast('Para salir usa el botón Salir, arriba'); return barra(); }
+    if (!E.v) return; pos = E.p; volviendo = true; try { ir(E.v, E.s); } finally { volviendo = false; } });
+
+  // ---------- 23 y 1: un botón principal por fila; el WhatsApp muestra el número ----------
+  const fono = d => d.length === 11 && d.startsWith('569') ? `+56 9 ${d.slice(3, 7)} ${d.slice(7)}` : '+' + d;
+  const arregla = () => {
+    for (const a of $$('a[href^="https://wa.me/"]')) { if (a.dataset.num) continue; a.dataset.num = 1; const d = a.getAttribute('href').slice(14).split('?')[0].replace(/\D/g, ''); a.href = 'https://wa.me/' + d; const t = [...a.childNodes].find(x => x.nodeType === 3 && /whatsapp/i.test(x.textContent)); if (t) t.textContent = 'WhatsApp ' + fono(d); else a.append(' ' + fono(d)); }
+    for (const c of $$('.px-a')) { if (c.dataset.p || !$('label', c)) continue; const O = $$('button[data-px]', c); c.dataset.p = 1; if (!O.length) continue; O.forEach(b => b.classList.add('px-otro'));
+      const m = document.createElement('button'); m.type = 'button'; m.className = 'btn chico px-ptos'; m.textContent = '⋯'; m.setAttribute('aria-label', 'Más opciones');
+      m.onclick = () => { const h = hoja(`<h3>Más opciones</h3>${O.map((b, i) => `<button class="op" data-o="${i}"><b>${esc(b.textContent)}</b></button>`).join('')}<button class="btn" data-hjx>Cerrar</button>`); $$('[data-o]', h).forEach(x => x.onclick = () => { h.remove(); O[+x.dataset.o].click(); }); }; c.appendChild(m); } };
+  const hoja = html => { $$('.hj').forEach(x => x.remove()); const h = document.createElement('div'); h.className = 'hj no-print'; h.innerHTML = `<div role="dialog" aria-modal="true">${html}</div>`; h.addEventListener('click', e => { if (e.target === h || e.target.closest('[data-hjx]')) h.remove(); }); document.body.appendChild(h); return h; };
+  // "Subir" pregunta de dónde: de este equipo o de SharePoint
+  let paso = false;
+  document.addEventListener('click', e => { const l = e.target.closest('label'); const i = l && $('input[data-dqsube],input[data-pxsube]', l); if (!i || paso || e.target === i) return; const sp = l.nextElementSibling; if (!sp || !sp.classList.contains('sp-desde')) return; e.preventDefault(); e.stopPropagation();
+    const h = hoja(`<h3>Subir documento</h3><button class="op" data-o="pc"><b>Examinar en este equipo</b><small>PDF, foto, Word o Excel</small></button><button class="op" data-o="sp"><b>Elegir desde SharePoint</b><small>Un archivo que ya está allá</small></button><button class="btn" data-hjx>Cerrar</button>`);
+    $('[data-o="pc"]', h).onclick = () => { h.remove(); paso = true; try { i.click(); } finally { paso = false; } }; $('[data-o="sp"]', h).onclick = () => { h.remove(); sp.click(); }; }, true);
+
+  // ---------- 8, 14 y 15: Inicio corto ----------
+  VISTAS.inicio = (orig => el => { const r = orig(el); try { const z = el.querySelector('.sm-ini'); if (!z) return r;
+      const av = z.querySelector('.sm-coms')?.closest('section'); if (av) av.remove();
+      const dos = z.querySelector('.sm-dos'); if (dos) { const al = [...dos.children].find(s => /Alertas/.test(s.querySelector('h3')?.textContent || '')); al?.remove(); }
+      const K = Object.keys(DP), ps = postulados(); const pc = ps.length ? Math.floor(K.reduce((a, k) => a + dqAvance(ps, k).pc, 0) / K.length) : 0;
+      const s = z.querySelector('.sm-saludo'); if (s) s.insertAdjacentHTML('beforeend', `<div class="ini-pc">Avance general <i><i style="width:${pc}%"></i></i><b>${pc}%</b></div>`);
+      const ex = smAlertas().filter(([t]) => /observaci|carpeta vinculada/.test(t)); if (ex.length) z.insertAdjacentHTML('beforeend', `<section class="rz-hoja"><h3>Para revisar</h3><div class="ini-ex">${ex.slice(0, 6).map(([t, a]) => `<button class="btn chico" ${a}>${esc(t)}</button>`).join('')}</div></section>`);
+    } catch (e) { console.warn(e); } return r; })(VISTAS.inicio);
+
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { arregla(); if (base) barra(); }, 60); }).observe(document.body, { childList: true, subtree: true });
+  if (ST.vista && $('.top')) { ir(ST.vista, ST.sel); }
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
