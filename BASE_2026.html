@@ -9971,5 +9971,52 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
   if ($('.side')) { barra(); ir(ST.vista || 'inicio', ST.sel); }
 })();
 </script>
+<script>
+// ======================= 29-12 versión nueva: actualizar guarda primero; si dos cambiaron el mismo dato, se pregunta =======================
+(() => {
+  // ---------- actualizar: la página nunca se recarga sola ----------
+  const aMedias = () => { if (typeof formPendiente === 'function' && ['cargar', 'modificar'].includes(ST.vista) && formPendiente()) return true; if (document.querySelector('.velo input, .velo textarea, .velo select')) return true;
+    return $$('.main textarea, .main input:not([type=search]):not([type=file]):not([type=checkbox]):not([type=radio])').some(x => x.offsetParent && !x.closest('.buscador') && !/buscar|busca/i.test((x.placeholder || '') + (x.getAttribute('aria-label') || '')) && x.value !== x.defaultValue); };
+  const actualizar = async (aviso, b) => {
+    const dice = t => { $('span', aviso).textContent = t; };
+    if (aMedias()) return dice('Tienes algo a medio escribir. Guárdalo y aprieta Actualizar de nuevo.');
+    b.disabled = true; dice('Guardando antes de actualizar…');
+    try {
+      await idb.set('base', DB);
+      if (ST.compartida) { if (ST.sinSenal || !navigator.onLine) throw new Error('sin señal'); await guardarCompartida(); if (ST.errCompartida) throw new Error(ST.errCompartida); }
+    } catch (e) { b.disabled = false; return dice('No se pudo guardar, así que no actualicé. Sigue trabajando y prueba de nuevo con señal.'); }
+    if (document.querySelector('.ch-mismo')) { b.disabled = false; return dice('Primero elige qué dato queda y después aprieta Actualizar.'); }
+    window.SALIDA_OK = true; location.reload(); };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.r10-nueva .si'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); actualizar(b.closest('.r10-nueva'), b); }, true);
+  new MutationObserver(() => { const s = document.querySelector('.r10-nueva > span'); if (s && !s.dataset.v) { s.dataset.v = 1; s.textContent = 'Hay una versión nueva. Al actualizar se guarda lo tuyo primero.'; } }).observe(document.body, { childList: true });
+
+  // ---------- dos personas cambiaron el mismo dato ----------
+  let base = null; const J = v => JSON.stringify(v ?? null);
+  const foto = db => new Map((db.postulantes || []).map(p => [p.id, Object.fromEntries(Object.keys(p).filter(k => k[0] !== '_').map(k => [k, J(p[k])]))]));
+  const cola = [];
+  const ver = v => { const x = v === null || v === undefined || v === '' ? '(vacío)' : typeof v === 'object' ? JSON.stringify(v) : String(v); return x.length > 90 ? x.slice(0, 90) + '…' : x; };
+  const pregunta = () => { if (!cola.length || document.querySelector('.ch-mismo')) return; const c = cola[0]; const p = porId(c.id); if (!p) { cola.shift(); return pregunta(); }
+    const d = document.createElement('div'); d.className = 'ch-mismo no-print'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'El mismo dato cambió en dos equipos');
+    d.innerHTML = `<div><h3>Dos personas cambiaron el mismo dato</h3><p><b>${esc(C.nombre(p))}</b><br>${esc(c.k)}</p><button class="btn" data-q="l"><small>Lo que escribiste tú</small>${esc(ver(c.l))}</button><button class="btn" data-q="r"><small>Lo que escribió la otra persona</small>${esc(ver(c.r))}</button></div>`;
+    d.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = porId(c.id); const v = b.dataset.q === 'l' ? c.l : c.r; if (q) { tomarSnap(); if (v === undefined) delete q[c.k]; else q[c.k] = v; delete q._idx; guardar(); } cola.shift(); d.remove(); toast('Listo, quedó lo que elegiste'); if (!cola.length) refrescarSiSePuede(); else pregunta(); };
+    document.body.appendChild(d); };
+  juntar = (orig => (loc, rem) => { const nuevos = [];
+    try { if (base && loc === DB) { const R = new Map((rem.postulantes || []).map(p => [p.id, p])); for (const p of loc.postulantes || []) { const b = base.get(p.id), r = R.get(p.id); if (!b || !r) continue; for (const k of new Set([...Object.keys(p), ...Object.keys(r)])) { if (k[0] === '_') continue; const l = J(p[k]), o = J(r[k]), a = b[k] ?? 'null'; if (l !== o && l !== a && o !== a) nuevos.push({ id: p.id, k, l: structuredClone(p[k]), r: structuredClone(r[k]) }); } } } } catch (e) { console.warn(e); }
+    const esRem = foto(rem); const faltaEnRem = []; const out = orig(loc, rem); if (loc === DB) base = esRem;
+    // si lo mío no está en lo compartido (una pestaña antigua o un guardado al mismo tiempo lo pisó), se vuelve a escribir
+    try { for (const k of ['notas', 'tareas', 'obs', 'banco', 'contactos', 'papelera']) { const ids = new Set((rem[k] || []).map(x => x.id)); if ((out[k] || []).some(x => !ids.has(x.id))) faltaEnRem.push(k); } if (faltaEnRem.length) out._adelante = (out._adelante || 0) + 1; } catch (e) { }
+    if (nuevos.length) { for (const n of nuevos) { const i = cola.findIndex(c => c.id === n.id && c.k === n.k); if (i < 0) cola.push(n); } setTimeout(pregunta, 300); }
+    return out; })(juntar);
+  guardarCompartida = (orig => async () => { await orig(); if (!ST.errCompartida && DB) base = foto(DB); })(guardarCompartida);
+
+  const st = document.createElement('style'); st.textContent = `
+.ch-mismo{position:fixed;inset:0;z-index:2147483100;background:rgba(10,20,15,.55);display:grid;place-items:center;padding:16px}
+.ch-mismo>div{background:#fff;border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+.ch-mismo h3{margin:0 0 6px;font-size:18px}.ch-mismo p{margin:0 0 12px}
+.ch-mismo .btn{display:block;width:100%;text-align:left;margin-top:8px;min-height:56px;white-space:normal;overflow-wrap:anywhere;font-weight:650}
+.ch-mismo small{display:block;color:var(--suave);font-weight:400}`;
+  document.head.appendChild(st);
+})();
+</script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
 </body></html>
