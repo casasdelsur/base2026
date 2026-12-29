@@ -10206,13 +10206,15 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
   let leyendo = false;
   const avisa = () => { if (typeof window.cbrRefresca === 'function' && !document.activeElement?.matches('input,select,textarea')) window.cbrRefresca(); };
   const lee = async (ids, fuerza, progreso) => { if (leyendo || !hayNube() || !DB) return false; const HACE = 12 * 3600e3; const visto = p => +localStorage.getItem('fecVisto|' + p.id) || 0;
-    const cola = postulados().filter(p => (!ids || ids.includes(p.id)) && (fuerza || Date.now() - visto(p) > HACE)); if (!cola.length) return true; leyendo = true; let n = 0, sin = 0;
+    const cola = postulados().filter(p => (!ids || ids.includes(p.id)) && (fuerza || Date.now() - visto(p) > HACE || Date.parse(rdGuia()['ant|' + p.id]?._mod || 0) > visto(p))); if (!cola.length) return true; leyendo = true; let n = 0, sin = 0;
     try { for (let i = 0; i < cola.length; i++) { if (!fuerza && document.hidden) break; progreso && progreso(i + 1, cola.length); try { n += await leeFamilia(cola[i]); localStorage.setItem('fecVisto|' + cola[i].id, Date.now()); } catch (e) { sin++; console.warn(e); }
         if (n >= 10) { n = 0; guardar(); avisa(); } } }
     finally { leyendo = false; if (n) guardar(); avisa(); }
     progreso && progreso(0, cola.length, sin); return true; };
   window.cbrLee = lee;
-  setTimeout(() => { lee().catch(() => { }); setInterval(() => { if (!document.hidden && !document.querySelector('#puerta')) lee().catch(() => { }); }, 6e5); }, 25000);
+  setTimeout(() => { lee().catch(() => { }); setInterval(() => { if (!document.hidden && !document.querySelector('#puerta')) lee().catch(() => { }); }, 3e4); }, 25000);
+  // un archivo recién subido desde la página se lee altiro
+  dqAFamilia = (orig => async (p, ...a) => { const r = await orig(p, ...a); localStorage.removeItem('fecVisto|' + p.id); setTimeout(() => lee([p.id]).catch(() => { }), 500); return r; })(dqAFamilia);
 
   // elegir el archivo a mano con el mismo menú de SharePoint
   window.cbrElige = (pid, k, listo) => { const p = porId(pid), d = RD_DOCS().find(x => x.k === k); if (!p || !d) return; if (!hayNube()) return toast('Entra con la cuenta de la empresa');
