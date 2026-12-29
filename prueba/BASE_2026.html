@@ -5683,7 +5683,8 @@ function casitaResponder(q) { const t = C.norm(q || ''); const pal = t.split(/[^
   return { e: bs ? best : null, fams }; }
 function casitaIrA(v) { const nav = document.querySelector(`.nav[data-ir="${v}"]`); const m = $('#casita'); if (nav && m && !matchMedia('(max-width:900px)').matches) { const r = nav.getBoundingClientRect(); m.classList.add('cs-viaja'); m.style.left = Math.min(window.innerWidth - 120, r.right + 8) + 'px'; m.style.top = Math.max(70, r.top - 60) + 'px'; nav.classList.add('nav-pulso'); setTimeout(() => nav.classList.remove('nav-pulso'), 2400); setTimeout(() => m.classList.remove('cs-viaja'), 900); }
   ir(v); }
-function casitaMontar() { if ($('#casita') || sessionStorage.getItem('casitaOff') === '1' || localStorage.getItem('casitaOff') === '1') return;
+const CASITA_GUARDADA = true; // poner en false para que vuelva
+function casitaMontar() { if (CASITA_GUARDADA || $('#casita') || sessionStorage.getItem('casitaOff') === '1' || localStorage.getItem('casitaOff') === '1') return;
   const m = document.createElement('div'); m.id = 'casita'; m.title = 'Soy Casita: tócame para preguntar, arrástrame para moverme'; m.innerHTML = `<div class="cs-figura">${CASITA_SVG}</div>`; document.body.appendChild(m);
   const pos = JSON.parse(localStorage.getItem('casitaPos') || 'null'); const W = window.innerWidth, H = window.innerHeight; m.style.left = (pos ? Math.min(Math.max(0, pos.x), W - 100) : W - 130) + 'px'; m.style.top = (pos ? Math.min(Math.max(60, pos.y), H - 130) : H - 170) + 'px';
   let dn = null, movio = false; const fig = $('.cs-figura', m);
@@ -9325,6 +9326,61 @@ body[data-v=campo] #topBuscar{display:none}.mt-vista .mt-barra{margin-bottom:8px
     const sin = r.querySelector('.rz-tpls .rz-sin'); if (sin) sin.remove();
     if (!(DB.plantillas || []).some(x => delDep(x, k2))) { ST.plantillaSel = '(ninguno)'; const p3 = r.querySelector('.rz-p3'); if (p3) p3.innerHTML = '<p class="rz-vacio">Elige un documento de ' + esc(deptoNom(k2)) + ' en la lista para verlo aquí.</p>'; r.querySelectorAll('.rz-bar.no-print, [data-accion="borrarTpl"]').forEach(x => x.remove()); r.querySelectorAll('.rz-campos').forEach(x => x.closest('details').remove()); }
     try { await lista(el, k2); } catch (e) { console.warn(e); } })(VISTAS.correo);
+})();
+</script>
+<script>
+// ======================= 29-12: Legal, tablero del CBR debajo de Avisos (90 días desde la fecha del documento) =======================
+(() => {
+  const PLAZO = 90;
+  const DOCS = () => ['dv', 'hip', 'usu'].map(k => RD_DOCS().find(d => d.k === k)).filter(Boolean);
+  const puestos = () => { const A = rdDB(); A.cbr = A.cbr || {}; return A.cbr; };
+  const U = () => ST.cbr || (ST.cbr = { c: new Set(), todo: false });
+  const docsDe = p => DOCS().filter(d => d.k !== 'usu' || rdEmision(p, d) || (p['Documento terreno'] && !/dominio/i.test(p['Documento terreno'])));
+  function est(p, d) { const m = rdMan(p, d), em = rdEmision(p, d), ped = m.f || ''; if (m.e === 'na') return { c: 'gris', t: 'No aplica' };
+    const q = em ? difDias(masDias(em, PLAZO), hoy()) : null; const pedido = ped && (!em || ped > em) ? `Pedido el ${C.fecha(ped)}` : '';
+    if (q === null) return pedido ? { c: 'amar', t: pedido } : { c: 'rojo', t: 'Falta', pedir: true };
+    if (q < 0) return pedido ? { c: 'amar', t: pedido } : { c: 'rojo', t: `¡Pedir! Venció el ${C.fecha(masDias(em, PLAZO))}`, pedir: true };
+    return { c: q <= 15 ? 'amar' : 'verde', t: q === 0 ? 'Vence hoy' : q === 1 ? 'Queda 1 día' : `Quedan ${q} días` }; }
+  const nPedir = L => L.reduce((n, p) => n + docsDe(p).filter(d => est(p, d).pedir).length, 0);
+  const fila = (p, d) => { const e = est(p, d); return `<div class="cbr-d ${e.c}" data-id="${p.id}|${d.k}"><label><span>${esc(d.corto)}</span><input type="date" value="${rdEmision(p, d)}" aria-label="Fecha en que salió ${esc(d.corto)} de ${esc(C.nombre(p))}"></label><div class="cbr-e"><span>${esc(e.t)}</span>${e.pedir ? '<button type="button" data-cbr="pedido">Ya lo pedí</button>' : ''}</div></div>`; };
+  function cuerpo() { const s = U(), P = puestos(); const G = rdComunas(postulados().slice().sort(rdOrden));
+    return G.map(([c, L]) => { const v = L.filter(p => P[p.id]), r = L.filter(p => !P[p.id]), n = nPedir(L);
+      return `<details class="cbr-c" data-c="${esc(c)}" ${s.c.has(c) ? 'open' : ''}><summary><b>${esc(expNombre(c) || 'Sin expediente')}</b><i class="${n ? 'mal' : 'ok'}">${n ? n + ' por pedir' : 'al día'}</i></summary>
+        ${r.length ? `<select data-cbrpon aria-label="Poner postulante de ${esc(expNombre(c))}"><option value="">Poner postulante…</option><option value="*">Toda la comuna</option>${r.map(p => `<option value="${p.id}">${esc(C.nombre(p))}</option>`).join('')}</select>` : ''}
+        ${v.map(p => `<div class="cbr-p"><div class="cbr-n"><a href="#" data-ir="ficha" data-id="${p.id}">${esc(C.nombre(p))}</a><button type="button" data-cbr="quitar" data-id="${p.id}" aria-label="Quitar a ${esc(C.nombre(p))} del tablero" title="Quitar del tablero">✕</button></div>${docsDe(p).map(d => fila(p, d)).join('')}</div>`).join('')}</details>`; }).join(''); }
+  const total = () => { const n = nPedir(postulados()); return n ? `<b class="cbr-av">¡Pedir! ${n} ${n === 1 ? 'documento' : 'documentos'}</b>` : '<b class="cbr-av ok">Todo al día</b>'; };
+  function escribe(id, cambio) { const [pid, k] = id.split('|'); const p = porId(pid), d = DOCS().find(x => x.k === k); if (!p || !d) return;
+    const A = rdDB(), key = pid + '|' + k, m = rdMan(p, d), nv = Object.assign({}, m, { quien: ST.usuario || '', _mod: ahoraISO() });
+    if ('pedido' in cambio) { nv.f = cambio.pedido; nv.e = 'pedido'; A.e[key] = nv; }
+    else { const v = cambio.em; if (v === rdEmision(p, d)) return; if (v && nv.e === 'pedido' && (!nv.f || v >= nv.f)) nv.e = 'ok'; if (!d.campo) nv.em = v; A.e[key] = nv;
+      if (d.campo) { const antes = p[d.campo]; if (v) p[d.campo] = v; else delete p[d.campo]; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: ST.usuario || 'sin nombre', accion: 'Antecedentes', cambios: [{ campo: d.campo, antes: antes ?? null, despues: v || null }] }); } }
+    guardar(); return [p, d]; }
+  function monta(el) { const lay = el.querySelector('.av-lay'); if (!lay) return; const lado = innerWidth > 1200;
+    const box = document.createElement(lado ? 'div' : 'details'); box.className = 'cbr no-print';
+    box.innerHTML = `${lado ? '<h3>Documentos del CBR</h3>' : '<summary><h3>Documentos del CBR</h3></summary>'}<div class="cbr-t">${total()}</div><div class="cbr-l">${cuerpo()}</div>`;
+    if (lado) lay.querySelector('.av-side').appendChild(box); else { box.open = U().todo; box.ontoggle = () => { U().todo = box.open; }; const nav = lay.querySelector('.dq-tabs'); if (nav) nav.after(box); else lay.querySelector('.av-main').prepend(box); }
+    const l = box.querySelector('.cbr-l'); const re = () => { l.innerHTML = cuerpo(); box.querySelector('.cbr-t').innerHTML = total(); };
+    l.addEventListener('click', e => { const s = e.target.closest('summary'); if (s) { const d = s.parentElement, c = d.dataset.c; d.open ? U().c.delete(c) : U().c.add(c); return; }
+      const b = e.target.closest('[data-cbr]'); if (!b) return; e.preventDefault(); if (b.dataset.cbr === 'quitar') { delete puestos()[b.dataset.id]; guardar(); } else escribe(b.closest('.cbr-d').dataset.id, { pedido: hoy() }); re(); });
+    l.addEventListener('change', e => { const x = e.target; if (x.matches('[data-cbrpon]')) { const c = x.closest('.cbr-c').dataset.c, P = puestos(); if (!x.value) return; for (const p of rdComunas(postulados()).find(g => g[0] === c)[1]) if (x.value === '*' || x.value === p.id) P[p.id] = 1; guardar(); return re(); }
+      if (x.type !== 'date') return; const v = x.value; if (v && (v < '2000-01-01' || v > masDias(hoy(), 1))) return; const f = x.closest('.cbr-d'), r = escribe(f.dataset.id, { em: v }); if (!r) return;
+      // se actualiza solo la línea: no se redibuja mientras la persona escribe la fecha
+      const n = document.createElement('div'); n.innerHTML = fila(...r); const nf = n.firstElementChild; f.className = nf.className; f.querySelector('.cbr-e').replaceWith(nf.querySelector('.cbr-e'));
+      const c = f.closest('.cbr-c'), k = nPedir(rdComunas(postulados()).find(g => g[0] === c.dataset.c)[1]), i = c.querySelector('summary i'); i.className = k ? 'mal' : 'ok'; i.textContent = k ? k + ' por pedir' : 'al día'; box.querySelector('.cbr-t').innerHTML = total(); toast('Fecha guardada'); }); }
+  dqVista = (orig => (el, k) => { orig(el, k); if (k === 'legal') try { monta(el); } catch (e) { console.warn('tablero CBR', e); } })(dqVista);
+
+  const st = document.createElement('style'); st.textContent = `
+.cbr{background:#fff;border:1px solid #e1e7e3;border-radius:14px;padding:14px;margin-top:14px;font-size:14px;color:#17211c}.cbr *{box-sizing:border-box}.cbr h3{display:inline;font-size:16px;margin:0;padding:0;border:0}.cbr h3::before{display:none!important}
+details.cbr{margin:0 0 14px}details.cbr>summary{cursor:pointer;min-height:32px}
+.cbr-t{margin:8px 0}.cbr-av{color:#b3261e}.cbr-av.ok{color:#17734a}
+.cbr-c{border-top:1px solid #edf1ee}.cbr-c>summary{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px;cursor:pointer}.cbr-c>summary i{font-style:normal;font-size:12.5px;font-weight:700;white-space:nowrap}.cbr-c i.mal{color:#b3261e}.cbr-c i.ok{color:#17734a}
+.cbr select{width:100%;min-height:40px;border:1px solid #c9d3cd;border-radius:8px;background:#fff;font:inherit;padding:0 8px;margin-bottom:8px}
+.cbr-p{padding:8px 0 10px;border-top:1px solid #edf1ee}.cbr-n{display:flex;justify-content:space-between;gap:8px;align-items:center}.cbr-n a{font-weight:700;color:inherit;min-width:0;overflow-wrap:anywhere}.cbr-n button{border:0;background:none;color:#8a978f;cursor:pointer;min-width:32px;min-height:32px}
+.cbr-d{border-left:4px solid #c9d3cd;padding-left:8px;margin-top:8px}.cbr-d label{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between}.cbr-d input{min-height:36px;width:150px;max-width:100%;border:1px solid #c9d3cd;border-radius:8px;padding:0 6px;font:inherit;background:#fff;color:inherit}
+.cbr-e{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;font-weight:700;font-size:13px;margin-top:2px}.cbr-e button{border:1px solid #c9d3cd;background:#fff;border-radius:8px;min-height:30px;padding:0 8px;font:inherit;font-size:12.5px;cursor:pointer}
+.cbr-d.verde{border-color:#2e9e5b}.cbr-d.verde .cbr-e{color:#17734a}.cbr-d.amar{border-color:#e0a800}.cbr-d.amar .cbr-e{color:#8a5200}.cbr-d.rojo{border-color:#d64545}.cbr-d.rojo .cbr-e{color:#b3261e}.cbr-d.gris .cbr-e{color:#56645c}
+@media(max-width:1200px){.cbr input,.cbr select{font-size:16px}}`;
+  document.head.appendChild(st);
 })();
 </script>
 </body></html>
