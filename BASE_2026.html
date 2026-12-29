@@ -8198,7 +8198,8 @@ function dqVista(el, k) { const S = dqS(); let t = S.tab[k] || dqTabs(k)[0][0]; 
   const p = porId(S.fam[k]); if (p) { $$('[data-dqe]', el).forEach(s => s.onchange = () => { dqG(`av|${p.id}|${k}|${s.dataset.dqe}`, { e: s.value }); dqRefresca(); });
     $$('[data-dqsube]', el).forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; if (!hayNube()) return toast('Entra con la cuenta de la empresa para subir archivos'); const d = dqDoc(k, i.dataset.dqsube); const r = await conEspera('Subiendo a la carpeta de ' + C.nombre(p) + '…', () => dqAFamilia(p, k, d, f, (f.name.match(/\.([a-z0-9]+)$/i) || [, 'pdf'])[1].toLowerCase())); if (r) toast('Guardado en su carpeta como ' + r.name); dqRefresca(); }); }
   const cs = $('[data-dqcarp]', el); if (p && cs) cs.onchange = () => { const c = DP[k].carp, a = p[c] ?? null; p[c] = cs.value; delete p._idx; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: ST.usuario || '', accion: 'Carpeta', cambios: [{ campo: c, antes: a, despues: cs.value }] }); guardar(); dqRefresca(); };
-  const falta = [...new Set(DQ_DOCS[k].filter(d => d[3].f).map(d => d[3].f[0]))].filter(a => !S.bib[a]); if (hayNube() && falta.length && !S.pide) { S.pide = true; Promise.all(falta.map(dqBib)).then(() => { S.pide = false; if (!document.activeElement || !document.activeElement.matches('#vista input,#vista textarea,#vista select')) dqRefresca(); }, () => { S.pide = false; }); } }
+  const falta = [...new Set(DQ_DOCS[k].filter(d => d[3].f).map(d => d[3].f[0]))].filter(a => !S.bib[a] && !(Date.now() - ((S.visto || {})[a] || 0) < 6e4)); if (hayNube() && falta.length && !S.pide) { S.pide = true; for (const a of falta) (S.visto = S.visto || {})[a] = Date.now(); // si la biblioteca vuelve vacía no se pide en bucle
+   Promise.all(falta.map(dqBib)).then(() => { S.pide = false; if (!document.activeElement || !document.activeElement.matches('#vista input,#vista textarea,#vista select')) dqRefresca(); }, () => { S.pide = false; }); } }
 for (const k of Object.keys(DP)) VISTAS['dep_' + k] = el => { dqVista(el, k); const p = porId(dqS().fam[k]); if (p && (dqS().tab[k] || 'trab') === 'trab' && k !== 'economico') dqAuto(p, k); };
 
 // ---------- menú: Correspondencia, DOM y DJ y Formularios DOM ahora viven dentro de los departamentos ----------
@@ -9619,6 +9620,104 @@ body .av-fab{bottom:calc(76px + env(safe-area-inset-bottom))}.main>.vista{paddin
   VISTAS.calendario = el => { const r = CAL(el); try { const c = document.createElement('section'); c.className = 'rz-hoja cal'; el.insertAdjacentElement('afterbegin', c); pintaCal(c); $$('a,button', el).filter(x => /‹\s*Ajustes/.test(x.textContent)).forEach(x => x.remove()); sub('Todos los vencimientos y los hitos del llamado'); } catch (e) { console.warn(e); } return r; };
   TITULOS.calendario = 'Calendario';
   try { const i = MENU.findIndex(x => Array.isArray(x) && x[0] === 'antec'); if (!MENU.some(x => Array.isArray(x) && x[0] === 'calendario')) MENU.splice(i + 1, 0, ['calendario', 'Calendario']); if ($('.side') && !$('.side .nav[data-ir="calendario"]')) { const v = ST.vista, s = ST.sel; layout(); ir(v || 'inicio', s); } } catch (e) { console.warn(e); }
+})();
+</script>
+<script>
+// ======================= 29-12: la página reconoce sola lo que hay en Antecedentes y deja agregar lo que falta =======================
+(() => {
+  const st = document.createElement('style'); st.textContent = `.rd-doc[title*="¿Es este"]::after{content:"¿es este?";font-size:11px;font-weight:700;margin-left:6px;background:#f6d365;color:#4a3800;border-radius:999px;padding:1px 7px}
+.ag-caja{border:1px solid #d8d3c6;border-radius:12px;padding:12px;margin:10px 0;background:#fbfaf6}.ag-caja .fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ag-caja .btn{min-height:42px}
+.ag-caja.duda{background:#fff7dd;border-color:#e6c65c}.sp-l{display:flex;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:14px;background:#fff;border:0;border-top:1px solid #ece8dd;padding:10px 2px;cursor:pointer;color:inherit;word-break:break-word}.sp-l small{margin-left:auto;color:var(--suave);flex:none}
+#rdArch b{flex:1 1 100%!important;word-break:break-word}.hj.sp{z-index:1300}.hj.sp h4{margin:12px 0 2px;font-size:13px;color:var(--suave)}.sp-desde{margin-left:6px}`;
+  document.head.appendChild(st);
+
+  // ---------- de quién es cada archivo ----------
+  const n0 = s => C.norm(String(s || '')).toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
+  const suena = s => s.replace(/^h/, '').replace(/z/g, 's').replace(/v/g, 'b').replace(/y/g, 'i').replace(/ll/g, 'i');
+  const igual = (a, b) => { if (a === b || suena(a) === suena(b)) return true; const m = Math.min(a.length, b.length); return m >= 5 && dist(suena(a), suena(b)) <= (m >= 8 ? 2 : 1); };
+  const NADA = new Set(('tgr sii caf cbr rsh apr cip cne dom egr seremi serviu minvu saesa edelaysen mop certificado cert copia contribuciones contribucion deuda avaluo fiscal dominio vigente hipoteca hipotecas gravamen gravamenes usufructo prohibiciones plano terreno propiedad factibilidad electrica sanitaria agua potable alcantarillado registro social hogares cartola cedula carnet identidad libreta ahorro ruralidad inhabitabilidad expropiacion afectacion actualizado actualizada act nuevo nueva final firmado firma escaneado scan documento doc pdf del los las por para con sin vivienda rol lote sitio parcela sector hijuela numero antecedentes foto imagen whatsapp image lado ambos lados frente reverso pago aldia dia enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre chaiten palena futaleufu lemuy puqueldon chiloe ramirez puerto').split(' '));
+  let _gente = null; const gente = () => { if (_gente && _gente.n === DB.postulantes.length) return _gente.s; const s = new Set(); for (const p of DB.postulantes) for (const w of n0(C.nombre(p)).split(' ')) if (w.length >= 3) s.add(w); _gente = { n: DB.postulantes.length, s: [...s] }; return _gente.s; };
+  const esSuyo = (archivo, p) => { const mios = n0(C.nombre(p)).split(' ').filter(w => w.length >= 3); const lugar = new Set(n0([p.Localidad, p.Comuna, p.Sector, p['Dirección']].join(' ')).split(' '));
+    const t = n0(archivo.replace(/\.[^.]+$/, '')).split(' ').filter(w => w.length >= 3 && !/\d/.test(w) && !NADA.has(w) && !lugar.has(w)); const si = [], no = [];
+    for (const w of t) (mios.some(m => igual(w, m) || (w.length >= 4 && m.startsWith(w))) ? si : no).push(w);
+    if (!no.length || si.length >= 2) return true; const otros = no.filter(w => gente().some(g => igual(w, g)));
+    return si.length ? !otros.length : no.length < 2 && !otros.length; };
+  // nombres de documento mal escritos ("Dominio vijente", "Avaluó")
+  const CLAVE = { dv: ['dominio'], hip: ['hipoteca', 'hipotecas', 'gravamen', 'gravamenes'], usu: ['usufructo'], av: ['avaluo'], ced: ['cedula', 'carnet'], aho: ['libreta', 'ahorro'], contr: ['contribuciones'], cip: ['ruralidad'], inh: ['inhabitabilidad'], nexp: ['expropiacion'] };
+  const esDe = (d, nombre) => { const s = nombre.replace(/\.[^.]+$/, ''); if (d.rx && d.rx.test(s)) return true; return (CLAVE[d.k] || []).some(c => n0(s).split(' ').some(w => w.length >= 5 && dist(w, c) <= (c.length >= 10 ? 2 : 1))); };
+
+  // ---------- lo que hay en la carpeta Antecedentes de cada familia ----------
+  let gen = 0; const memo = new Map(); const nueva = () => { gen++; memo.clear(); };
+  const reg = pid => rdGuia()['ant|' + pid];
+  const antHall = (p, k) => { const c = p.id + '|' + k, r = reg(p.id), no = rdGuia()['antok|' + c]; const llave = (r ? r._mod : '') + '·' + (no ? no._mod : ''); const m = memo.get(c); if (m && m.llave === llave) return m.v; let v = {};
+    const d = RD_DOCS().find(x => x.k === k); if (d && r && r.f) { const L = r.f.filter(x => !RD_RX_VIEJO.test(x[0]) && esDe(d, x[0]) && !((no && no.no || []).includes(x[0]))).sort((a, b) => (b[1] || '').localeCompare(a[1] || ''));
+      const ya = no && no.si && r.f.find(x => x[0] === no.si); const ok = ya || L.find(x => esSuyo(x[0], p)); const x = ok || L[0]; if (x) v = { [ok ? 'ok' : 'duda']: { n: x[0], ruta: `${r.b || carpetaDe(p)}/${r.c || 'Antecedentes'}/${x[0]}` } }; }
+    memo.set(c, { llave, v }); return v; };
+  dqEst0 = (orig => (p, k, d) => { const s = orig(p, k, d); if (s.e !== 'falta' || s.mano || s.mal || s.venc || !d.o.a || d.o.a === 'dj') return s; const h = antHall(p, d.o.a);
+    if (h.ok) return { e: 'listo', t: 'Está en Antecedentes: ' + h.ok.n, ar: [h.ok.n, h.ok.ruta] }; if (h.duda) return Object.assign({}, s, { t: '¿Es este? ' + h.duda.n }); return s; })(dqEst0);
+  rdEstado = (orig => (p, d) => { const s = orig(p, d); if (!['rojo', 'sinf', 'vacio'].includes(s.c) || rdMan(p, d).e) return s; const h = antHall(p, d.k);
+    if (h.ok) return { c: 'verde', t: 'Está en Antecedentes: ' + h.ok.n };
+    // lo que su departamento ya da por listo (está en su carpeta o fue enviado al SERVIU) no puede salir en rojo aquí
+    const q = DQ_ANT[d.k], doc = q && dqDoc(q[0], q[1]); if (doc) { const x = dqEstado(p, q[0], doc); if (x.e === 'listo') return { c: 'verde', t: x.t }; }
+    if (h.duda) return Object.assign({}, s, { t: '¿Es este? ' + h.duda.n }); return s; })(rdEstado);
+
+  const conTope = q => Promise.race([q, new Promise((_, ko) => setTimeout(() => ko(new Error('SharePoint no respondió')), 30000))]);
+  const listaAnt = async p => { let c = carpetaDe(p); if (!c) { try { await conTope(dqRaiz(p)); } catch (e) { return null; } c = carpetaDe(p); if (!c) return null; } let L, sub = 'Antecedentes'; try { L = await conTope(spListar(`${PROV_RUTA()}/${c}/${sub}`)); } catch (e) { if (!/404|no encontr|itemNotFound/i.test(e.message)) return null; try { const R = await dqRaiz(p); const s = R.L.find(x => x.folder && /^antecedentes?$/.test(dqN(x.name))); if (!s) L = []; else { sub = s.name; L = await spListar(R.ruta + '/' + sub); } } catch (e2) { return null; } }
+    return { b: c, c: sub, f: L.filter(x => !x.folder && !/^~\$|^\.|\.(ini|tmp|db|bak|log|dwl2?)$/i.test(x.name)).map(x => [x.name, (x.lastModifiedDateTime || '').slice(0, 10)]).sort((a, b) => a[0].localeCompare(b[0])) }; };
+  const anota = (p, v) => { const G = rdGuia(), c = 'ant|' + p.id, a = G[c]; if (a && a.b === v.b && a.c === v.c && JSON.stringify(a.f) === JSON.stringify(v.f)) return false; G[c] = { b: v.b || (a && a.b) || carpetaDe(p), c: v.c, f: v.f, _mod: ahoraISO(), quien: ST.usuario || '' }; return true; };
+  const redibuja = () => { nueva(); if (document.querySelector('.velo,.hj') || document.activeElement?.matches('#vista input,#vista textarea,#vista select')) return; if (['inicio', 'antec', 'ficha'].includes(ST.vista) || /^dep_/.test(ST.vista || '')) refrescarSiSePuede(); };
+  let barriendo = false, ultimo = 0;
+  const barre = async () => { if (barriendo || document.hidden || Date.now() - ultimo < 18e4 || !hayNube() || !DB || document.querySelector('#puerta')) return; const cola = postulados().slice(); if (!cola.length) return; barriendo = true; let cambios = 0, leidas = 0;
+    try { await Promise.all([0, 1, 2, 3].map(async () => { while (cola.length) { const p = cola.shift(); const v = await listaAnt(p).catch(() => null); if (!v) continue; leidas++; if (anota(p, v)) cambios++; } })); } finally { barriendo = false; }
+    if (leidas) ultimo = Date.now(); if (cambios) { guardar(); redibuja(); } };
+  setInterval(barre, 15000); setTimeout(barre, 3000); window.antBarre = () => { ultimo = 0; return barre(); };
+  // al volver a la página se revisa de nuevo (si pasó más de un minuto), y la carpeta del departamento abierto se vuelve a leer
+  const vuelve = () => { if (document.hidden || Date.now() - ultimo < 6e4) return; ultimo = 0; barre(); const k = /^dep_(.+)/.exec(ST.vista || '')?.[1], p = k && porId(dqS().fam[k]); if (p && k !== 'economico' && !document.querySelector('.velo,.hj')) dqAuto(p, k, true); };
+  document.addEventListener('visibilitychange', vuelve); addEventListener('focus', vuelve);
+
+  // ---------- agregar: desde este equipo o desde SharePoint ----------
+  const NOM = { fe: 'Factibilidad eléctrica', fs: 'Factibilidad sanitaria APR', rsh: 'Cartola RSH', hip: 'Hipotecas y gravámenes' };
+  const extDe = n => (n.match(/\.([a-z0-9]+)$/i) || [, 'pdf'])[1].toLowerCase();
+  const marca = (p, d) => { const A = rdDB(), id = p.id + '|' + d.k; const v = Object.assign({}, rdMan(p, d), { e: 'ok', quien: ST.usuario || '', _mod: ahoraISO() }); if (!d.campo) v.em = ''; A.e[id] = v; };
+  const sirve = (p, d, nombre) => { dqG(`antok|${p.id}|${d.k}`, { si: nombre }); nueva(); };
+  const ponEnAnt = async (p, d, blob, ext) => { const R = await dqRaiz(p, true); const s = R.L.find(x => x.folder && /^antecedentes?$/.test(dqN(x.name))); const sub = s ? s.name : 'Antecedentes';
+    const r = await dqSubirNuevo(`${R.ruta}/${sub}/${dqLimpio(NOM[d.k] || d.corto)} - ${dqLimpio(C.nombre(p))}.${ext}`, blob);
+    const a = reg(p.id); anota(p, { c: sub, f: [...((a && a.f) || []).filter(x => x[0] !== r.name), [r.name, hoy()]].sort((x, y) => x[0].localeCompare(y[0])) }); marca(p, d); sirve(p, d, r.name); return r; };
+
+  // navegador de carpetas de SharePoint
+  const eligeSP = async (p, sugiere, alElegir) => { $$('.hj').forEach(x => x.remove()); const h = document.createElement('div'); h.className = 'hj sp no-print'; h.innerHTML = '<div role="dialog" aria-modal="true"><h3>Elegir desde SharePoint</h3><p id="spR">Buscando…</p><input type="search" id="spQ" placeholder="Filtrar por nombre" class="btn" style="width:100%;text-align:left"><div id="spL"></div><button class="btn" data-spx>Cancelar</button></div>'; document.body.appendChild(h);
+    h.addEventListener('click', e => { if (e.target === h || e.target.closest('[data-spx]')) h.remove(); });
+    let casa; try { casa = (await dqRaiz(p)).ruta; } catch (e) { casa = PROV_RUTA(); } const tope = PROV_RUTA().split('/').slice(0, -1).join('/') || PROV_RUTA(); let ruta = casa, L = [], S = [], turno = 0;
+    const fila = (x, i, g) => `<button class="sp-l" data-g="${g}" data-i="${i}">${x.folder ? '📁' : '📄'} <span>${esc(x.name)}</span><small>${x.folder ? '' : esc(x.de || C.fecha((x.lastModifiedDateTime || '').slice(0, 10)))}</small></button>`;
+    const pinta = () => { const q = n0($('#spQ', h).value); const ve = x => !q || n0(x.name).includes(q); $('#spR', h).textContent = ruta.slice(tope.length + 1) || tope;
+      const sg = ruta === casa ? S.map((x, i) => [x, i]).filter(([x]) => ve(x)) : [];
+      $('#spL', h).innerHTML = (sg.length ? '<h4>Parecen ser este documento</h4>' + sg.map(([x, i]) => fila(x, i, 's')).join('') + '<h4>Carpetas y archivos</h4>' : '') + (ruta !== tope ? '<button class="sp-l" data-g="up">⬆️ <span>Subir un nivel</span></button>' : '') + (L.map((x, i) => [x, i]).filter(([x]) => ve(x)).map(([x, i]) => fila(x, i, 'l')).join('') || '<p>Nada con ese nombre aquí.</p>'); };
+    const abre = async r => { const t = ++turno; ruta = r; $('#spL', h).innerHTML = '<p>Buscando…</p>'; $('#spQ', h).value = ''; let X; try { X = await spListar(r); } catch (e) { X = []; toast('No se pudo leer la carpeta: ' + e.message); } if (t !== turno) return; L = X.sort((a, b) => (!!b.folder - !!a.folder) || a.name.localeCompare(b.name)); pinta(); };
+    $('#spQ', h).oninput = pinta;
+    $('#spL', h).onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; if (b.dataset.g === 'up') return abre(ruta.split('/').slice(0, -1).join('/')); const x = (b.dataset.g === 's' ? S : L)[+b.dataset.i]; if (x.folder) return abre(ruta + '/' + x.name); h.remove(); alElegir(x.ruta || ruta + '/' + x.name, x.name); };
+    await abre(casa);
+    const rec = async (r, prof) => { let X; try { X = await spListar(r); } catch (e) { return; } for (const x of X) { if (x.folder) { if (prof < 3 && !/respaldo|antigu|vencid|foto/i.test(x.name)) await rec(r + '/' + x.name, prof + 1); } else if (sugiere(x.name)) S.push(Object.assign({ ruta: r + '/' + x.name, de: r.slice(casa.length + 1) || 'su carpeta' }, x)); } if (h.isConnected) pinta(); };
+    rec(casa, 0); };
+
+  // en la ventana de un antecedente
+  ACC.rdDoc = (orig => b => { orig(b); const p = porId(b.dataset.id), d = RD_DOCS().find(x => x.k === b.dataset.k); if (!p || !d) return; const m = [...document.querySelectorAll('.velo .modal')].pop(); const info = m && $('#rdInfo', m); if (!info) return;
+    const h = antHall(p, d.k), s = rdEstado(p, d); const caja = document.createElement('div'); caja.className = 'ag-caja' + (h.duda && s.c !== 'verde' ? ' duda' : '');
+    caja.innerHTML = `${h.duda && s.c !== 'verde' ? `<b>¿Es este? ${esc(h.duda.n)}</b><div class="mini">El nombre no calza del todo con ${esc(C.nombre(p))}, por eso no lo di por listo.</div><div class="fila"><button class="btn prim" data-si>Sí, es este</button><button class="btn" data-no>No es</button></div>` : `<b>${s.c === 'verde' ? 'Agregar otra versión' : 'Agregar el documento'}</b>`}
+      <div class="fila"><label class="btn">Examinar en este equipo<input type="file" hidden accept="image/*,.pdf,.doc,.docx,.xlsx"></label><button class="btn" data-sp>Elegir desde SharePoint</button></div><div class="mini">Queda en su carpeta Antecedentes y lo ven todos los equipos. Nunca reemplaza un archivo.</div>`;
+    info.before(caja); const velo = m.parentElement; const otra = () => { velo.remove(); if (!document.querySelector('.velo')) ir(ST.vista, ST.sel); ACC.rdDoc(b); };
+    const sube = async (blob, ext) => { const r = await conEspera('Guardando en la carpeta de ' + C.nombre(p) + '…', () => ponEnAnt(p, d, blob, ext)); if (r) { toast('Guardado como ' + r.name + '. Anota la fecha de emisión.'); otra(); } };
+    $('input', caja).onchange = e => { const f = e.target.files[0]; if (!f) return; if (!hayNube()) return toast('Entra con la cuenta de la empresa para subir archivos'); sube(f, extDe(f.name)); };
+    $('[data-sp]', caja).onclick = () => { if (!hayNube()) return toast('Entra con la cuenta de la empresa para leer SharePoint'); eligeSP(p, n => esDe(d, n), async (ruta, nombre) => { const enAnt = ruta.split('/').slice(0, -1).join('/') === `${PROV_RUTA()}/${carpetaDe(p)}/${(reg(p.id) || {}).c || 'Antecedentes'}`; if (enAnt) { marca(p, d); sirve(p, d, nombre); await listaAnt(p).then(v => v && anota(p, v)); guardar(); toast('Listo: quedó marcado con ese archivo'); return otra(); }
+      const buf = await conEspera('Copiando desde SharePoint…', () => spBajar(ruta)); if (buf) sube(new Blob([buf], { type: /\.pdf$/i.test(nombre) ? 'application/pdf' : 'application/octet-stream' }), extDe(nombre)); }); };
+    const si = $('[data-si]', caja); if (si) { si.onclick = () => { marca(p, d); sirve(p, d, h.duda.n); toast('Listo'); otra(); }; $('[data-no]', caja).onclick = () => { const c = `antok|${p.id}|${d.k}`; dqG(c, { no: [...(dqG(c).no || []), h.duda.n], si: '' }); nueva(); otra(); }; } })(ACC.rdDoc);
+
+  // junto a cada "Subir documento" de los departamentos, el Inicio y la ficha
+  const pon = () => { for (const i of $$('input[data-dqsube],input[data-pxsube]')) { const l = i.closest('label'); if (!l || l.dataset.sp) continue; l.dataset.sp = 1; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn chico sp-desde'; b.textContent = 'Desde SharePoint'; b.dataset.ayt = 'Elige un archivo que ya está en SharePoint y queda en su carpeta.';
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); const k = i.dataset.k || (/^dep_(.+)/.exec(ST.vista) || [])[1]; const p = porId(i.dataset.id || dqS().fam[k]), d = dqDoc(k, i.dataset.d || i.dataset.dqsube); if (!p || !d) return; if (!hayNube()) return toast('Entra con la cuenta de la empresa para leer SharePoint');
+      const rd = d.o.a && d.o.a !== 'dj' && RD_DOCS().find(x => x.k === d.o.a); const palabras = n0(d.nombre).split(' ').filter(w => w.length >= 4);
+      eligeSP(p, n => rd ? esDe(rd, n) : palabras.some(w => n0(n).includes(w)), async (ruta, nombre) => { const r = await conEspera('Copiando a la carpeta de ' + C.nombre(p) + '…', async () => dqAFamilia(p, k, d, new Blob([await spBajar(ruta)], { type: /\.pdf$/i.test(nombre) ? 'application/pdf' : 'application/octet-stream' }), extDe(nombre))); if (r) { toast('Guardado en su carpeta como ' + r.name); ir(ST.vista, ST.sel); } }); };
+    l.after(b); } };
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(pon, 60); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
