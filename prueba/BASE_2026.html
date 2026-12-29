@@ -2943,6 +2943,7 @@ async function docxCombinado(buf, regs) {
   const i0 = xml.indexOf('<w:body>') + 8, i1 = xml.lastIndexOf('</w:body>'); const body = xml.slice(i0, i1);
   const sp = body.lastIndexOf('<w:sectPr'); const cuerpo = sp >= 0 ? body.slice(0, sp) : body, sect = sp >= 0 ? body.slice(sp) : '';
   let id = 1000; const partes = regs.map(r => combinarXML(cuerpo, r).replace(/<w:bookmark(Start|End)\b[^>]*\/>/g, '').replace(/(<wp:docPr\b[^>]*\bid=")\d+/g, (a, b) => b + (id++)));
+  const anx = { n: 0 }; for (let i = 0; i < regs.length; i++) if (regs[i].__fotos) partes[i] += await sfAnexo(z, regs[i].__fotos, anx);
   const salto = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
   z.file('word/document.xml', xml.slice(0, i0) + partes.join(salto) + sect + xml.slice(i1));
   const set = z.file('word/settings.xml'); if (set) z.file('word/settings.xml', (await set.async('string')).replace(/<w:mailMerge>[\s\S]*?<\/w:mailMerge>/, ''));
@@ -3012,9 +3013,9 @@ ACC.selTodos = () => { ST.correoSel = new Set(postulados().filter(p => !ST.filtr
 ACC.selNinguno = () => { ST.correoSel = new Set(); ir('correo'); };
 ACC.borrarTpl = () => modal(`<h3>¿Quitar la plantilla de la aplicación?</h3><p>El archivo Word original en tu PC no se toca.</p><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="okB">Quitar</button></div>`, (m, c) => { $('#okB', m).onclick = () => { DB.borrados = DB.borrados || {}; DB.borrados['tpl|' + ST.plantillaSel] = new Date().toISOString(); DB.plantillas = DB.plantillas.filter(x => x.nombre !== ST.plantillaSel); guardar(); c(); ST.plantillaSel = null; ir('correo'); }; });
 ACC.genDocx = async () => { const ps = selCorreo(); if (!ps.length) return toast('Marca al menos una persona'); const t = tplSel(); const blob = await idb.get(t.key);
-  descargar(await docxCombinado(await blob.arrayBuffer(), ps.map(p => C.combinar(p, P))), t.nombre.replace(/\.docx$/i, '') + ` - combinado (${ps.length}).docx`); };
+  descargar(await docxCombinado(await blob.arrayBuffer(), ps.map(p => corReg(p))), t.nombre.replace(/\.docx$/i, '') + ` - combinado (${ps.length}).docx`); };
 ACC.genZip = async () => { const ps = selCorreo(); if (!ps.length) return toast('Marca al menos una persona'); const t = tplSel(); const buf = await (await idb.get(t.key)).arrayBuffer(); const z = new JSZip();
-  for (const p of ps) z.file(`${p.Expediente} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()}.docx`, await docxCombinado(buf, [C.combinar(p, P)]));
+  for (const p of ps) z.file(`${p.Expediente} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()}.docx`, await docxCombinado(buf, [corReg(p)]));
   descargar(await z.generateAsync({ type: 'blob', compression: 'DEFLATE' }), t.nombre.replace(/\.docx$/i, '') + ` - ${ps.length} Word.zip`); };
 ACC.genPDF = async () => { const ps = selCorreo(); if (!ps.length) return toast('Marca al menos una persona'); const t = tplSel(); const html = await htmlPlantilla(t);
   const w = window.open('', '_blank'); if (!w) return toast('Permite ventanas emergentes para ver el PDF');
@@ -4357,13 +4358,13 @@ VISTAS.correo = (orig => async el => { await orig(el); const pv = $('#prev'); co
 })(VISTAS.correo);
 ACC.genPDF = async () => { const ps = selCorreo(); if (!ps.length) return toast('Marca al menos una persona'); const t = tplSel();
   const w = window.open('', '_blank'); if (!w) return toast('Permite ventanas emergentes para ver el PDF'); w.document.write('<p style="font:16px Segoe UI;padding:30px">Armando el PDF…</p>');
-  try { const buf = await (await idb.get(t.key)).arrayBuffer(); const blob = await docxCombinado(buf, ps.map(p => C.combinar(p, P))); const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-99999px;top:0'; document.body.appendChild(tmp);
+  try { const buf = await (await idb.get(t.key)).arrayBuffer(); const blob = await docxCombinado(buf, ps.map(p => corReg(p))); const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-99999px;top:0'; document.body.appendChild(tmp);
     await renderDocx(blob, tmp); const html = tmp.innerHTML; tmp.remove();
     w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.nombre.replace(/\.docx$/i, ''))}${ps.length === 1 ? ' - ' + esc(C.nombre(ps[0]).toUpperCase()) : ''}</title><style>@page{size:letter;margin:1.6cm 0}body{margin:0;background:#fff}.docx-wrapper>section.docx{padding-top:0!important;padding-bottom:0!important;min-height:0!important;height:auto!important}.docx-wrapper{background:#fff!important;padding:0!important;display:block!important}.docx-wrapper>section.docx{box-shadow:none!important;margin:0 auto!important;page-break-after:always;break-after:page}.docx-wrapper>section.docx:last-child{page-break-after:auto}</style></head><body>${html}<script>setTimeout(()=>print(),600)<\/script></body></html>`); w.document.close();
   } catch (e) { console.warn(e); w.close(); toast('No se pudo armar el PDF: ' + e.message); } };
 ACC.genCarpeta = async () => { const ps = selCorreo(); if (!ps.length) return toast('Marca al menos una persona'); const t = tplSel(); let dir; try { dir = await elegirCarpetaSalida('correo'); } catch (e) { return; } if (!dir) return;
   const buf = await (await idb.get(t.key)).arrayBuffer(); let n = 0; toast(`Armando ${ps.length} Word…`);
-  for (const p of ps) { await escribirEnCarpeta(dir, `${p.Expediente} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()} - ${t.nombre}`, await docxCombinado(buf, [C.combinar(p, P)])); n++; }
+  for (const p of ps) { await escribirEnCarpeta(dir, `${p.Expediente} - ${C.sn(p['N° orden RUKAN'])} - ${C.nombre(p).toUpperCase()} - ${t.nombre}`, await docxCombinado(buf, [corReg(p)])); n++; }
   toast(`Listo: ${n} Word guardados en “${dir.name}”`); };
 
 // ======================= FOTOS DE TERRENO → CARPETAS DE CADA POSTULANTE =======================
@@ -4812,7 +4813,7 @@ async function previaCorreo(pid) { const pv = $('#prev'); const t = tplSel(); co
   let tieneFirmaP = (t.campos || []).some(c => /firma\s*postulante/i.test(c));
   try { const bf = await (await idb.get(t.key)).arrayBuffer(); const x = await (await JSZip.loadAsync(bf)).file('word/document.xml').async('string'); tieneFirmaP = tieneFirmaP || /firma\s*postulante/i.test(x.replace(/<[^>]+>/g, '')); } catch (e) { }
   if (window.docx) { pv.classList.add('docx-prev'); pv.innerHTML = '<div class="muted" style="padding:16px">Armando la vista previa…</div>';
-    try { const buf = await (await idb.get(t.key)).arrayBuffer(); await renderDocx(await docxCombinado(buf, [regMarcado(C.combinar(p, P))]), pv); pintarMarcas(pv); } catch (e) { console.warn(e); pv.innerHTML = `<div class="aviso amar">No pude mostrar la vista previa: ${esc(e.message)}</div>`; } }
+    try { const buf = await (await idb.get(t.key)).arrayBuffer(); await renderDocx(await docxCombinado(buf, [corFotos(regMarcado(C.combinar(p, P)), p)]), pv); pintarMarcas(pv); } catch (e) { console.warn(e); pv.innerHTML = `<div class="aviso amar">No pude mostrar la vista previa: ${esc(e.message)}</div>`; } }
   if (tieneFirmaP && !firmaDe('p:' + p.id)) { const sug = firmaDe('p:' + p.id, true);
     pv.insertAdjacentHTML('beforebegin', `<div class="aviso amar" id="avisoFirmas" style="margin-bottom:8px">${firmasLista().length ? `${esc(C.nombre(p))} no tiene firma asignada.${sug ? ` Encontré una parecida: <b>${esc(sug.nombre.split('/').pop())}</b> <button class="btn chico" data-accion="corUsarFirma" data-id="${p.id}">Usar esa firma</button>` : ' Asígnala en <a href="#" data-ir="firmas">Firmas</a>.'}` : 'En este PC no hay firmas cargadas. <button class="btn chico" data-accion="corFirmas">Cargar carpeta de firmas…</button>'}</div>`); } }
 VISTAS.correo = (orig => async el => { await orig(el); const t = tplSel(); if (!t) return;
@@ -4829,7 +4830,7 @@ ACC.corUsarFirma = b => { const p = porId(b.dataset.id); const f = firmaDe('p:' 
 ACC.corFirmas = async () => { const vista = ST.vista; await vincularCarpetaFirmas(); FIRMAS = null; await cargarFirmasLocales(); if (vista === 'correo') ir('correo'); };
 async function pdfCorreo(ps) { const t = tplSel(); if (!ps.length) return toast('Marca al menos una persona');
   const w = window.open('', '_blank'); if (!w) return toast('Permite ventanas emergentes para ver el PDF'); w.document.write('<p style="font:16px Segoe UI;padding:30px">Armando el PDF…</p>');
-  try { const buf = await (await idb.get(t.key)).arrayBuffer(); const blob = await docxCombinado(buf, ps.map(p => C.combinar(p, P))); const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-99999px;top:0'; document.body.appendChild(tmp);
+  try { const buf = await (await idb.get(t.key)).arrayBuffer(); const blob = await docxCombinado(buf, ps.map(p => corReg(p))); const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-99999px;top:0'; document.body.appendChild(tmp);
     await renderDocx(blob, tmp); const html = tmp.innerHTML; tmp.remove();
     w.document.open(); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.nombre.replace(/\.docx$/i, ''))}${ps.length === 1 ? ' - ' + esc(C.nombre(ps[0]).toUpperCase()) : ''}</title><style>@page{size:letter;margin:1.6cm 0}body{margin:0;background:#fff}.docx-wrapper>section.docx{padding-top:0!important;padding-bottom:0!important;min-height:0!important;height:auto!important}.docx-wrapper{background:#fff!important;padding:0!important;display:block!important}.docx-wrapper>section.docx{box-shadow:none!important;margin:0 auto!important;page-break-after:always;break-after:page}.docx-wrapper>section.docx:last-child{page-break-after:auto}</style></head><body>${html}<script>setTimeout(()=>print(),600)<\/script></body></html>`); w.document.close();
   } catch (e) { console.warn(e); w.close(); toast('No se pudo armar el PDF: ' + e.message); } }
@@ -8328,10 +8329,10 @@ function smArea(k, d) { const o = dqSoc(k, d.id).o.split('|'); const otra = dqDe
     $('#saO', m).onclick = () => { const a = A.value; let id = S.value; if (a && !id) { id = nuevoId('n'); dqG(`dq|${a}|${id}`, { nombre: d.nombre, nuevo: true }); } if (a && dqSoc(a, id).o === k + '|' + d.id) dqG(`dq|${a}|${id}`, { de: '' }); dqG(`dq|${k}|${d.id}`, { de: a ? a + '|' + id : '' }); c(); dqRefresca(); toast(a ? 'Ahora lo sube ' + DP[a].n : 'Ahora lo sube ' + DP[k].n); }; }); }
 
 // ---------- fotos de terreno dentro de los documentos: ocupan el lugar que el formato ya tiene ----------
-const _sfL = new Map();
+const _sfL = new Map(); const SF_FOTOS = /\bfoto(s|graf\w*)?\b/;
 async function sfLista(p, fresca) { const x = _sfL.get(p.id); if (x && !fresca && Date.now() - x.t < 12e4) return x.L; const R = await dqRaiz(p, fresca); const c = nubeCfg(); const L = []; const tec = dqSubDe(R, 'tecnico');
   const lee = async (ruta, prof) => { let u = `/drives/${c.driveId}/root:/${encRuta(ruta)}:/children?$top=200&$expand=thumbnails($select=medium)`; while (u) { const r = await gfetch(u); if (!r.ok) throw new Error('no pude abrir sus fotos (' + r.status + ')'); const j = await r.json(); for (const f of j.value) { if (f.folder) { if (prof < 1) await lee(ruta + '/' + f.name, prof + 1); } else if (SM_IMG.test(f.name)) L.push({ nombre: f.name, ruta: ruta + '/' + f.name, web: f.webUrl, th: (((f.thumbnails || [])[0] || {}).medium || {}).url || '' }); } u = j['@odata.nextLink'] || null; } };
-  const D = R.L.filter(f => f.folder && /\bfotos?\b/.test(dqN(f.name))).map(f => R.ruta + '/' + f.name); if (tec) for (const f of await spListar(R.ruta + '/' + tec.name)) if (f.folder && /\bfotos?\b/.test(dqN(f.name))) D.push(`${R.ruta}/${tec.name}/${f.name}`);
+  const D = R.L.filter(f => f.folder && SF_FOTOS.test(dqN(f.name))).map(f => R.ruta + '/' + f.name); if (tec) { for (const f of await spListar(R.ruta + '/' + tec.name)) if (f.folder && SF_FOTOS.test(dqN(f.name))) D.push(`${R.ruta}/${tec.name}/${f.name}`); if (!D.length) await smMk(R.ruta + '/' + tec.name, 'Fotos').catch(e => console.warn(e)); }
   for (const d of D) await lee(d, 0); L.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true })); _sfL.set(p.id, { t: Date.now(), L }); return L; }
 const EMU = 360000;
 // lugares de foto de un Word ya combinado: fotos de ejemplo que trae el formato, o los recuadros «Imagen 1», «Imagen 2»…
@@ -8358,8 +8359,8 @@ function sfPide(c, x, k, d, p, re) { const L = x.fotos || []; c.hidden = !L.leng
   sfLista(p).then(F => { if (!c.isConnected) return; F.length ? pon(`Este documento lleva ${L.length} fotos.${de} Encontré ${F.length} en su carpeta de terreno. ¿Las agrego?`, 'Elegir y agregar') : pon(`Este documento lleva ${L.length} fotos.${de} Su carpeta todavía no tiene fotos: súbelas en Fotos de terreno.`); }, e => pon(`Este documento lleva ${L.length} fotos.${de} ${esc(e.message)}.`)); }
 const sfMini = f => f.th ? `<img src="${esc(f.th)}" alt="" loading="lazy">` : `<img data-sfr="${esc(f.ruta)}" alt="">`;
 function sfPerezosas(raiz) { const O = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; O.unobserve(e.target); try { e.target.src = URL.createObjectURL(await smImagen(e.target.dataset.sfr)); } catch (x) { } }), { rootMargin: '200px' }); $$('[data-sfr]:not([src])', raiz).forEach(i => O.observe(i)); }
-async function sfElegir(k, d, p, L, re) { const F = await conEspera('Leyendo sus fotos…', () => sfLista(p)); if (!F) return; const cl = sfClave(p, k, d); const R = Object.assign({}, (rdGuia()[cl] || {}).r); let act = (L.find(f => !R[f.id]) || L[0]).id; const pr = PROV_RUTA().length + 1;
-  const v = modal(`<div class="rz sf-el"><h3>Fotos para ${esc(d.nombre)}</h3><p>Toca un lugar y después la foto que va ahí. Se recorta al tamaño que ya tiene el formato, sin mover nada más.</p><div class="sf-lug" id="sfG"></div><div class="sf-fotos" id="sfF">${F.map((f, i) => `<button data-i="${i}" title="${esc(f.nombre)}" aria-label="Foto ${i + 1}">${sfMini(f)}</button>`).join('')}</div><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn" id="sfN">Quitar todas</button><button class="btn prim" id="sfO">Agregar al documento</button></div></div>`, smLargo);
+async function sfElegir(k, d, p, L, re) { const F = await conEspera('Leyendo sus fotos…', () => sfLista(p)); if (!F) return; const cl = sfClave(p, k, d); const R = Object.assign({}, (rdGuia()[cl] || {}).r); const pr = PROV_RUTA().length + 1; const prop = !Object.keys(R).length && F.length > 0; if (prop) Object.assign(R, sfPropone(L, F, pr)); let act = (L.find(f => !R[f.id]) || L[0]).id;
+  const v = modal(`<div class="rz sf-el"><h3>Fotos para ${esc(d.nombre)}</h3><p>Toca un lugar y después la foto que va ahí. Se recorta al tamaño que ya tiene el formato, sin mover nada más.</p>${prop ? '<p class="rz-nota mal">Te propongo este orden. La página no distingue qué muestra cada foto: revísalo antes de agregar.</p>' : ''}<div class="sf-lug" id="sfG"></div><div class="sf-fotos" id="sfF">${F.map((f, i) => `<button data-i="${i}" title="${esc(f.nombre)}" aria-label="Foto ${i + 1}">${sfMini(f)}</button>`).join('')}</div><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn" id="sfN">Quitar todas</button><button class="btn prim" id="sfO">Agregar al documento</button></div></div>`, smLargo);
   const pinta = () => { $('#sfG', v).innerHTML = L.map(f => { const x = R[f.id] && F.find(y => y.ruta.slice(pr) === R[f.id][1]); return `<button data-l="${f.id}" aria-pressed="${f.id === act}"><span class="sf-m">${x ? sfMini(x) : f.id.replace('m', 'Mapa ')}</span><small>${esc(f.txt || 'Foto ' + f.id)}</small></button>`; }).join(''); const U = new Set(Object.values(R).map(x => x[1])); $$('#sfF button', v).forEach((b, i) => b.classList.toggle('on', U.has(F[i].ruta.slice(pr)))); const on = $('#sfG [aria-pressed=true]', v); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); sfPerezosas(v); };
   $('#sfG', v).onclick = e => { const b = e.target.closest('[data-l]'); if (b) { act = b.dataset.l; pinta(); } }; $('#sfF', v).onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const f = F[+b.dataset.i]; R[act] = [f.nombre, f.ruta.slice(pr)]; const s = L.find(x => !x.mapa && !R[x.id]); if (s) act = s.id; pinta(); }; $('#sfN', v).onclick = () => { for (const x of Object.keys(R)) delete R[x]; act = L[0].id; pinta(); };
   $('#sfO', v).onclick = () => { dqG(cl, { r: R }); v.remove(); re(); }; pinta(); }
@@ -8435,6 +8436,7 @@ async function smTipo(cm) { const raiz = `${PROV_RUTA()}/${cm}/- CARPETAS TIPO -
 async function smMk(ruta, nombre) { const c = nubeCfg(); const r = await gfetch(`/drives/${c.driveId}/root:/${encRuta(ruta)}:/children`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nombre, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }) }); if (!r.ok) throw Object.assign(new Error(r.status === 409 ? `ya existe una carpeta llamada ${nombre}` : `SharePoint no creó la carpeta (${r.status})`), { s: r.status }); }
 const smNumero = L => Math.max(0, ...L.map(n => +(n.match(/^(\d+)\s*-/) || [])[1] || 0)) + 1;
 async function smCrearCarpetas(p, avisa) { const cm = dqTipo(p); if (!cm) throw new Error('falta la comuna'); const base = PROV_RUTA() + '/' + cm; avisa('Mirando las carpetas de ' + cm + '…'); const Y = (await spListar(base).catch(e => { if (!/404/.test(e.message)) throw e; if (!confirm(`En SharePoint todavía no hay carpeta de ${cm}. ¿Crearla en la provincia?`)) throw new Error(`no se creó la carpeta de ${cm}`); return smMk(PROV_RUTA(), cm).then(() => []); })).filter(x => x.folder).map(x => x.name); const T = await smTipo(cm); const nom = `${smNumero(Y)} - ${dqLimpio(C.nombre(p))}`; await smMk(base, nom); let i = 0; for (const t of T) { avisa(`Creando sus carpetas, ${++i} de ${T.length}…`); const x = t.split('/'), n = x.pop(); try { await smMk([base, nom, ...x].join('/'), n); } catch (e) { if (e.s !== 409) throw e; } }
+  if (!T.some(t => SF_FOTOS.test(dqN(t.split('/').pop())))) { const tec = T.find(t => !t.includes('/') && /tecnico/.test(dqN(t))); if (tec) try { await smMk(`${base}/${nom}/${tec}`, 'Fotos'); } catch (e) { if (e.s !== 409) console.warn(e); } }
   p['Carpeta antecedentes'] = cm + '/' + nom; delete p._idx; p._mod = ahoraISO(); DB.historial.push({ id: p.id, fecha: ahoraISO(), usuario: ST.usuario || '', accion: 'Carpeta', cambios: [{ campo: 'Carpeta antecedentes', antes: null, despues: p['Carpeta antecedentes'] }] }); if (window.CARPETAS && window.CARPETAS[cm]) window.CARPETAS[cm] = [...window.CARPETAS[cm], nom]; guardar(); return nom; }
 const smEspera = () => DB.postulantes.filter(p => p.Estado === 'En espera' && !p.Expediente).sort((a, b) => (b._mod || '').localeCompare(a._mod || ''));
 ACC.smCarpetas = async b => { const p = porId(b.dataset.id); if (!hayNube()) return toast('Entra con la cuenta de la empresa para crear carpetas'); b.disabled = true; try { const n = await smCrearCarpetas(p, t => { b.textContent = t; }); toast('Carpetas creadas en ' + n); } catch (e) { toast('No se crearon: ' + e.message); } ir(ST.vista, ST.sel); };
@@ -10083,7 +10085,7 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
       <div class="hd-c"><b>Se guarda en</b><span id="hdC"></span><div><button class="btn chico" id="hdCc">Cambiar carpeta</button> <button class="btn chico" id="hdC0" hidden>Volver a la carpeta de cada familia</button></div><label class="hd-ch"><input type="checkbox" id="hdCd" checked> Dejarla como predeterminada de este departamento</label></div>
       <div class="hd-ch2"><label class="hd-ch"><input type="checkbox" id="hdW" checked> Guardar Word</label><label class="hd-ch"><input type="checkbox" id="hdP" checked> Guardar PDF</label><label class="hd-ch"><input type="checkbox" id="hdM" checked> Escribir [FALTA] donde no haya dato</label></div>
       <div class="hd-v"><button class="btn" id="hdA" aria-label="Anterior">‹</button><b id="hdVn"></b><button class="btn" id="hdB" aria-label="Siguiente">›</button></div>
-      <p class="rz-nota" id="hdE" role="status"></p><div class="dq-lienzo" id="hdL"></div><button class="btn chico" id="hdX" hidden>Ver el PDF exacto</button>
+      <p class="rz-nota" id="hdE" role="status"></p><div class="sf-pide" id="hdSF" hidden></div><div class="dq-lienzo" id="hdL"></div><button class="btn chico" id="hdX" hidden>Ver el PDF exacto</button>
       <footer><button class="btn prim" id="hdG">Revisar y guardar</button></footer></div>`);
     v.firstChild.classList.add('hd-modal'); const q = s => $(s, v);
     const doc = () => dqDoc(S.k, S.id);
@@ -10095,10 +10097,10 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
     const cuenta = () => { const L = elegidos(); q('#hdQn').textContent = !L.length ? 'Elegir familias' : L.length === 1 ? 'Para ' + C.nombre(L[0]) + '. Toca para sumar otras' : `Para ${L.length} familias. Toca para cambiar`; if (!S.sel.has(S.ver)) S.ver = L[0] ? L[0].id : ''; q('#hdG').disabled = !L.length || !S.id; q('#hdG').textContent = L.length > 1 ? `Revisar y guardar ${L.length}` : 'Revisar y guardar'; };
     const ejemplo = () => { const p = porId(S.ver), d = doc(); q('#hdEj').textContent = p && d ? `Queda así: ${archivo(q('#hdN').value || nomDef(d), p)}. {nombre} es la familia; el cambio vale para todas.` : '{nombre} se cambia por el de cada familia.'; };
     const carpeta = async () => { const c = S.carp, p = porId(S.ver), d = doc(); q('#hdC0').hidden = !(c.fija || c.rel !== undefined); if (c.fija) { q('#hdC').textContent = corta(c.fija) + ' (la misma para todas)'; return; } const yo = S.turno; q('#hdC').textContent = 'La de cada familia' + (c.rel !== undefined ? ': ' + c.rel : ', en ' + DP[S.k].n); if (!p || !d) return; try { const r = await destino(p, S.k, d, c); if (yo === S.turno && v.isConnected) q('#hdC').textContent = `La de cada familia. Ahora: ${corta(r)}`; } catch (e) { if (yo === S.turno && v.isConnected) q('#hdC').textContent = `${C.nombre(p)}: ${e.message}`; } };
-    const previa = async () => { const yo = ++S.turno; const vig = () => yo === S.turno && v.isConnected; S.x = null; q('#hdL').innerHTML = ''; q('#hdX').hidden = true; const d = doc(), p = porId(S.ver), L = elegidos(); q('#hdVn').textContent = p ? `${C.nombre(p)}${L.length > 1 ? ` (${L.findIndex(x => x.id === p.id) + 1} de ${L.length})` : ''}` : ''; q('.hd-v').hidden = !p; ejemplo(); carpeta();
+    const previa = async () => { const yo = ++S.turno; const vig = () => yo === S.turno && v.isConnected; S.x = null; q('#hdSF').hidden = true; q('#hdL').innerHTML = ''; q('#hdX').hidden = true; const d = doc(), p = porId(S.ver), L = elegidos(); q('#hdVn').textContent = p ? `${C.nombre(p)}${L.length > 1 ? ` (${L.findIndex(x => x.id === p.id) + 1} de ${L.length})` : ''}` : ''; q('.hd-v').hidden = !p; ejemplo(); carpeta();
       if (!d) { q('#hdF').textContent = ''; return est('Este departamento no tiene documentos con formato. Elige uno en la lista o un archivo en SharePoint.', 'mal'); }
       const f = fmt(p); q('#hdF').textContent = f ? 'Formato: ' + f.nombre : 'Sin formato todavía.'; if (!f) return est('Elige el archivo en SharePoint.', 'mal'); if (!p) return est('Elige para quién es.');
-      est('Armando la vista previa…'); try { const falta = await faltan(p, f); const x = await armar(S.k, d, p, f, q('#hdM').checked); if (!vig()) return; S.x = x; const ojo = (falta.length ? ` Falta: ${falta.join(', ')}.` : '') + (x.sinFirma ? ' Falta su firma en Firmas.' : '') + (x.fijo || x.sinCampos ? ' Este archivo no se llena solo: se guarda igual y se completa a mano.' : '');
+      est('Armando la vista previa…'); try { const falta = await faltan(p, f); const x = await armar(S.k, d, p, f, q('#hdM').checked); if (!vig()) return; S.x = x; sfPide(q('#hdSF'), x, S.k, d, p, previa); const ojo = (falta.length ? ` Falta: ${falta.join(', ')}.` : '') + (x.sinFirma ? ' Falta su firma en Firmas.' : '') + (x.fijo || x.sinCampos ? ' Este archivo no se llena solo: se guarda igual y se completa a mano.' : '');
         if (x.word) { await renderDocx(x.word, q('#hdL')); if (!vig()) return; const w = $('.docx-wrapper', q('#hdL')), s = w && $('section', w); if (s) { const r = (q('#hdL').clientWidth - 16) / s.offsetWidth; if (r < 1 && r > .15) w.style.zoom = r.toFixed(3); } q('#hdX').hidden = false; }
         else if (x.ext === 'pdf') { await dqPintaPDF(await x.pdf(), q('#hdL'), vig); }
         if (vig()) est(ojo ? ojo.trim() : 'Están todos los datos.', ojo ? 'mal' : 'ok'); } catch (e) { if (vig()) { console.warn(e); est('No pude armarlo: ' + e.message, 'mal'); } } };
@@ -10126,10 +10128,10 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
     q('#hdG').onclick = async () => { const d = doc(), L = elegidos(), k = S.k; if (!d || !L.length) return; const W = q('#hdW').checked, PDF = q('#hdP').checked, M = q('#hdM').checked, pat = q('#hdN').value.trim() || nomDef(d), carp = Object.assign({}, S.carp); if (!W && !PDF) return toast('Marca Word, PDF o los dos');
       const r = document.createElement('div'); r.className = 'hj hd-r no-print'; r.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Revisar antes de guardar"><h3>Revisar antes de guardar</h3><p>${esc(d.nombre)}</p><div id="hrL"><p>Revisando las carpetas…</p></div><div class="hd-pie"><button class="btn" data-no>Volver</button><button class="btn prim" data-si disabled>Guardar</button></div></div>`; document.body.appendChild(r);
       const plan = []; let guardando = false;
-      r.onclick = e => { const b = e.target.closest('button'); if ((e.target === r && !guardando) || (b && b.hasAttribute('data-no'))) { r.remove(); return; } };
-      for (const p of L) { if (!r.isConnected) return; const it = { p, falta: [], ya: [] }; plan.push(it); try { it.f = formatoDe(p, k, d); if (!it.f) throw new Error('sin formato'); it.dir = await destino(p, k, d, carp); it.nom = archivo(pat, p, !!carp.fija); it.falta = await faltan(p, it.f); const ext = it.f.nombre.split('.').pop().toLowerCase(); it.tipos = ext === 'pdf' ? ['pdf'] : ext === 'docx' ? [...(W ? ['docx'] : []), ...(PDF ? ['pdf'] : [])] : [ext]; const hay = (await spListar(it.dir)).filter(x => !x.folder).map(x => x.name.toLowerCase()); it.ya = it.tipos.filter(t => hay.includes(`${it.nom}.${t}`.toLowerCase())); } catch (e) { it.mal = e.message; } }
-      if (!r.isConnected) return; const ok = plan.filter(x => !x.mal);
-      $('#hrL', r).innerHTML = plan.map(x => `<div class="hd-i ${x.mal ? 'mal' : ''}"><b>${esc(C.nombre(x.p))}</b>${x.mal ? `<small>No se guarda: ${esc(x.mal)}${/carpeta/i.test(x.mal) ? '. Vuelve y usa “Cambiar carpeta”.' : ''}</small>` : `<small>${esc(x.nom)} (${x.tipos.map(t => t === 'docx' ? 'Word' : t.toUpperCase()).join(' y ')})</small><small>En ${esc(corta(x.dir))}</small>${x.ya.length ? '<small class="ojo">Ya existe uno con ese nombre. No lo piso: el nuevo queda con un número.</small>' : ''}${x.falta.length ? `<small class="ojo">Falta: ${esc(x.falta.join(', '))}</small>` : ''}`}</div>`).join('');
+      r.onclick = e => { const b = e.target.closest('button'); if ((e.target === r && !guardando) || (b && b.hasAttribute('data-no'))) { r.remove(); return; } if (b && b.dataset.fotos !== undefined && !guardando) { const x = plan[+b.dataset.fotos]; sfElegir(k, d, x.p, x.L, () => { const n = Object.keys((rdGuia()[sfClave(x.p, k, d)] || {}).r || {}).length; b.previousElementSibling.textContent = `Lleva ${x.nf} fotos y has elegido ${n}.`; b.previousElementSibling.className = n ? '' : 'ojo'; previa(); }); } };
+      for (const p of L) { if (!r.isConnected) return; const it = { p, falta: [], ya: [] }; plan.push(it); try { it.f = formatoDe(p, k, d); if (!it.f) throw new Error('sin formato'); it.dir = await destino(p, k, d, carp); it.nom = archivo(pat, p, !!carp.fija); it.falta = await faltan(p, it.f); if (/\.docx$/i.test(it.f.nombre)) { it.L = await sfEspacios(await docxCombinado(await dqBajar(it.f), [C.combinar(p, P)])); it.nf = it.L.length; } const ext = it.f.nombre.split('.').pop().toLowerCase(); it.tipos = ext === 'pdf' ? ['pdf'] : ext === 'docx' ? [...(W ? ['docx'] : []), ...(PDF ? ['pdf'] : [])] : [ext]; const hay = (await spListar(it.dir)).filter(x => !x.folder).map(x => x.name.toLowerCase()); it.ya = it.tipos.filter(t => hay.includes(`${it.nom}.${t}`.toLowerCase())); } catch (e) { it.mal = e.message; } }
+      if (!r.isConnected) return; const ok = plan.filter(x => !x.mal); const nFot = x => Object.keys((rdGuia()[sfClave(x.p, k, d)] || {}).r || {}).length;
+      $('#hrL', r).innerHTML = plan.map(x => `<div class="hd-i ${x.mal ? 'mal' : ''}"><b>${esc(C.nombre(x.p))}</b>${x.mal ? `<small>No se guarda: ${esc(x.mal)}${/carpeta/i.test(x.mal) ? '. Vuelve y usa “Cambiar carpeta”.' : ''}</small>` : `<small>${esc(x.nom)} (${x.tipos.map(t => t === 'docx' ? 'Word' : t.toUpperCase()).join(' y ')})</small><small>En ${esc(corta(x.dir))}</small>${x.ya.length ? '<small class="ojo">Ya existe uno con ese nombre. No lo piso: el nuevo queda con un número.</small>' : ''}${x.falta.length ? `<small class="ojo">Falta: ${esc(x.falta.join(', '))}</small>` : ''}${x.nf ? `<small class="${nFot(x) ? '' : 'ojo'}">Lleva ${x.nf} fotos y has elegido ${nFot(x)}.</small><button class="btn chico" data-fotos="${plan.indexOf(x)}">Elegir fotos</button>` : ''}`}</div>`).join('');
       const si = $('[data-si]', r); si.disabled = !ok.length; si.textContent = ok.length > 1 ? `Guardar ${ok.length}` : 'Guardar';
       si.onclick = async () => { guardando = true; si.disabled = true; $('[data-no]', r).hidden = true; const bien = [], mal = plan.filter(x => x.mal).map(x => ({ p: x.p, e: x.mal })); let i = 0;
         for (const it of ok) { si.textContent = `Guardando ${++i} de ${ok.length}…`; const subidos = []; try { const x = await armar(k, d, it.p, it.f, M); for (const t of it.tipos) { const blob = t === 'pdf' ? await x.pdf() : t === 'docx' && x.word ? x.word : new Blob([await x.crudo()]); const res = await dqSubirNuevo(`${it.dir}/${it.nom}.${t}`, blob); subidos.push({ n: res.name || `${it.nom}.${t}`, web: res.webUrl || '' }); } }
@@ -10355,6 +10357,82 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
 #fdBox select,#fdBox input:not([type=file]){display:block;width:100%;max-width:100%;min-height:42px;margin-top:4px;font:inherit;font-size:16px;color:#14231b;background:#fff;border:1px solid #d8d3c6;border-radius:8px;padding:0 8px}.fd-f,.fd-c{display:block;font-size:13px;margin-top:8px}.fd-c small{color:var(--suave)}.fd-ojo,#fdBox .fd-c small.fd-ojo{color:#9a2f27}.fd-d h4{margin:12px 0 0;font-size:14px}.sm-nue input.fd-leido{background:#fff7dd!important;border-color:#e0a800!important;color:#14231b!important}`;
   document.head.appendChild(st);
 })();
+</script>
+<script>
+// ======================= 29-12 fotos de terreno: adjuntarlas en Correspondencia y elegirlas al hacer documentos =======================
+const COR_ADJ = {};
+const corK = p => p.id + '|' + ((tplSel() || {}).nombre || '');
+function corFotos(reg, p) { const L = COR_ADJ[corK(p)]; if (L && L.length) reg.__fotos = L; return reg; }
+function corReg(p) { return corFotos(C.combinar(p, P), p); }
+
+// arma las hojas de anexo (dos fotos por hoja, sin recortarlas) y las deja en el Word
+async function sfAnexo(z, rutas, id) {
+  const P0 = [];
+  let rels = await z.file('word/_rels/document.xml.rels').async('string');
+  for (const r of rutas) {
+    try {
+      const im = await createImageBitmap(await smImagen(PROV_RUTA() + '/' + r), { imageOrientation: 'from-image' });
+      const s = Math.min(1, 1400 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); im.close && im.close();
+      const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82));
+      const f = Math.min(15.5 * EMU / c.width, 10.5 * EMU / c.height); const cx = Math.round(c.width * f), cy = Math.round(c.height * f); c.width = c.height = 0;
+      const n = ++id.n, rid = 'rIdAnx' + n, nom = `anexo_foto_${n}.jpg`;
+      z.file('word/media/' + nom, b); rels = rels.replace('</Relationships>', `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${nom}"/></Relationships>`);
+      P0.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${8000 + n}" name="Foto adjunta ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${8000 + n}" name="${nom}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
+    } catch (e) { console.warn(e); toast('Una foto no se pudo leer y quedó fuera'); }
+  }
+  if (!P0.length) return '';
+  z.file('word/_rels/document.xml.rels', rels);
+  const ct = await z.file('[Content_Types].xml').async('string'); if (!/Extension="jpg"/i.test(ct)) z.file('[Content_Types].xml', ct.replace(/(<Types\b[^>]*>)/, '$1<Default Extension="jpg" ContentType="image/jpeg"/>'));
+  return '<w:p><w:r><w:br w:type="page"/></w:r></w:p><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="28"/></w:rPr><w:t>Fotografías</w:t></w:r></w:p>' + P0.join('');
+}
+
+async function corElige(p, listo) {
+  if (!hayNube()) return toast('Entra con la cuenta de la empresa para ver sus fotos');
+  const F = await conEspera('Leyendo sus fotos…', () => sfLista(p, true)); if (!F) return;
+  const pr = PROV_RUTA().length + 1; const S = new Set(COR_ADJ[corK(p)] || []);
+  const v = modal(`<div class="rz sf-el"><h3>Fotos para adjuntar</h3><p>${esc(C.nombre(p))}. Toca las que quieres. Van en hojas aparte, al final del documento.</p>${F.length ? `<div class="sf-fotos">${F.map((f, i) => `<button data-i="${i}" title="${esc(f.nombre)}" aria-label="Foto ${i + 1}">${sfMini(f)}</button>`).join('')}</div>` : '<p class="rz-nota">Su carpeta 0_TECNICO/Fotos todavía no tiene fotos. Súbelas en Fotos de terreno o déjalas en esa carpeta.</p>'}<div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="coO">Listo</button></div></div>`, smLargo);
+  const pinta = () => { $$('.sf-fotos button', v).forEach((b, i) => { const on = S.has(F[i].ruta.slice(pr)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#coO', v).textContent = S.size ? `Adjuntar ${S.size}` : 'Sin fotos'; };
+  const G = $('.sf-fotos', v); if (G) G.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const r = F[+b.dataset.i].ruta.slice(pr); S.has(r) ? S.delete(r) : S.add(r); pinta(); };
+  $('#coO', v).onclick = () => { COR_ADJ[corK(p)] = F.map(f => f.ruta.slice(pr)).filter(r => S.has(r)); v.remove(); listo && listo(); };
+  pinta(); sfPerezosas(v);
+}
+
+// antes de generar, preguntar una vez por las familias que todavía no lo deciden
+function corPregunta(ps, seguir) {
+  const falta = ps.filter(p => !COR_ADJ[corK(p)]);
+  if (!falta.length || !hayNube() || !tplSel()) return seguir();
+  const v = modal(`<div class="rz"><h3>¿Quieres adjuntar fotos?</h3><p>${ps.length === 1 ? esc(C.nombre(ps[0])) : ps.length + ' familias'}. Las fotos van en hojas aparte, al final.</p><div id="cqL"></div><div class="pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn" id="cqN">Sin fotos</button><button class="btn prim" id="cqS">${ps.length === 1 ? 'Elegir fotos' : 'Generar'}</button></div></div>`);
+  const lista = () => { $('#cqL', v).innerHTML = ps.length === 1 ? '' : ps.map((p, i) => { const n = (COR_ADJ[corK(p)] || []).length; return `<p class="cq-f"><span>${esc(C.nombre(p))}</span><button class="btn chico" data-i="${i}">${n ? n + (n === 1 ? ' foto' : ' fotos') : 'Elegir fotos'}</button></p>`; }).join(''); };
+  const sigue = () => { for (const p of ps) if (!COR_ADJ[corK(p)]) COR_ADJ[corK(p)] = []; v.remove(); seguir(); corBarra(); };
+  $('#cqL', v).onclick = e => { const b = e.target.closest('[data-i]'); if (b) corElige(ps[+b.dataset.i], () => { lista(); corBarra(); }); };
+  $('#cqN', v).onclick = sigue;
+  $('#cqS', v).onclick = () => { if (ps.length > 1) return sigue(); corElige(ps[0], () => { v.remove(); corBarra(); const n = (COR_ADJ[corK(ps[0])] || []).length; toast(n ? 'Fotos listas. Toca generar otra vez' : 'Sin fotos. Toca generar otra vez'); }); };
+  lista();
+}
+for (const a of ['genDocx', 'genZip', 'genCarpeta', 'genPDF', 'corPDF']) {
+  const orig = ACC[a]; if (!orig) continue;
+  ACC[a] = b => { const ps = a === 'corPDF' ? [porId(b.dataset.id)] : selCorreo(); if (!ps.length || !ps[0]) return orig(b); return corPregunta(ps, () => orig(b)); };
+}
+
+function corBarra() {
+  const pv = $('#prev'), p = porId(ST.correoVer); if (!pv || !p || !tplSel()) return;
+  let d = $('#corFot'); if (!d) { d = document.createElement('div'); d.id = 'corFot'; d.className = 'sf-pide no-print'; pv.before(d); }
+  const n = (COR_ADJ[corK(p)] || []).length;
+  d.innerHTML = `<span>${n ? `Lleva ${n} ${n === 1 ? 'foto adjunta' : 'fotos adjuntas'} de ${esc(C.nombre(p))}.` : `¿Quieres adjuntar fotos de ${esc(C.nombre(p))}?`}</span><button class="btn chico">${n ? 'Cambiar fotos' : 'Elegir fotos'}</button>`;
+  $('button', d).onclick = () => corElige(p, () => previaCorreo(p.id));
+}
+previaCorreo = (orig => async pid => { const r = orig(pid); corBarra(); await r; corBarra(); })(previaCorreo);
+
+// propuesta para los lugares de un formato: primero por el nombre de la foto, el resto en orden
+function sfPropone(L, F, pr) {
+  const R = {}, usada = new Set(); const pal = s => dqN(s).split(/[^a-z0-9]+/).filter(w => w.length > 3 && !/^(imagen|foto|fotos|vista|terreno|whatsapp|image|jpeg)$/.test(w));
+  const S = L.filter(f => !f.mapa);
+  for (const l of S) { const w = pal(l.txt || ''); const f = F.find(x => !usada.has(x.ruta) && pal(x.nombre).some(y => w.includes(y))); if (f) { R[l.id] = [f.nombre, f.ruta.slice(pr)]; usada.add(f.ruta); } }
+  for (const l of S) { if (R[l.id]) continue; const f = F.find(x => !usada.has(x.ruta)); if (!f) break; R[l.id] = [f.nombre, f.ruta.slice(pr)]; usada.add(f.ruta); }
+  return R;
+}
+(() => { const st = document.createElement('style'); st.textContent = `.sf-fotos button.on{outline:4px solid #1f6b4a;outline-offset:-4px}.sf-fotos button{position:relative}.sf-fotos button.on::after{content:'✓';position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#1f6b4a;color:#fff;font:700 17px/28px system-ui;text-align:center;box-shadow:0 0 0 2px #fff}.sf-fotos button.on img{opacity:.75}.cq-f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;border-top:1px solid #ece8dd;padding-top:6px}#corFot{margin-bottom:8px}#cqL{max-height:46vh;overflow:auto}@media(max-width:600px){table.dp-cards td[data-l="Teléfono"],table.dp-cards td[data-l="Correo"],table.dp-cards td[data-l^="Cargo"]{grid-column:1/-1}#vista input[placeholder^="Buscar nombre, cargo"]{width:100%;flex:1 1 100%;text-overflow:ellipsis}#vista .fila>.seg{flex-wrap:wrap}}`; document.head.appendChild(st); })();
 </script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
 </body></html>
