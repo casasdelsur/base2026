@@ -10034,5 +10034,133 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
   if ($('.side')) ir(ST.vista || 'inicio', ST.sel);
 })();
 </script>
+<script>
+// ======================= 29-12 hacer documentos: elegir, montar datos, previsualizar y guardar en SharePoint sin pisar =======================
+(() => {
+  const AREAS = ['tecnico', 'social', 'administrativo', 'legal', 'economico'];
+  let marcar = false;
+  valorCampo = (orig => (reg, campo) => { const v = orig(reg, campo); return marcar && (v === null || v === undefined || String(v).trim() === '') && !/firma|foto|imagen/i.test(campo) ? '[FALTA]' : v; })(valorCampo);
+  const faltan = async (p, f) => { if (!/\.docx$/i.test(f.nombre)) return []; const info = await infoPlantilla(await dqBajar(f)); const reg = C.combinar(p, P); marcar = false; return info.campos.filter(c => !/firma|foto|imagen/i.test(c) && String(valorCampo(reg, c) ?? '').trim() === ''); };
+  const armar = async (k, d, p, f, m) => { marcar = m; try { return await dqArmar(k, d, p, f); } finally { marcar = false; } };
+  const nomDef = d => `${d.nombre} - {nombre}`;
+  const patron = (k, d) => dqG(`nom|${k}|${d.id}`).p || nomDef(d);
+  const archivo = (pat, p, fija) => { let s = pat; if (fija && !s.includes('{nombre}')) s += ' - {nombre}'; return dqLimpio(s.replace(/\{nombre\}/gi, C.nombre(p).toUpperCase())).replace(/\.(docx|pdf|xlsx)$/i, ''); };
+  const igual = (a, b) => dqN(a) === dqN(b);
+
+  // ---------- carpeta: la de cada familia (cambia sola) o una fija ----------
+  const carpDe = k => { const g = dqG(`carpdef|${k}`); return g.fija ? { fija: g.fija } : g.rel !== undefined && g.rel !== null ? { rel: g.rel } : {}; };
+  const destino = async (p, k, d, c) => {
+    if (c.fija) return c.fija;
+    const R = await dqRaiz(p, true);
+    if (c.rel === undefined) { let dir = await dqCarpeta(p, k); if (k === 'legal') { const s = (await spListar(dir)).find(x => x.folder && /definitiv/i.test(x.name)); if (s) dir += '/' + s.name; } if (d.o.mei) { const s = (await spListar(dir)).find(x => x.folder && /^mei/i.test(x.name)); if (s) dir += '/' + s.name; } return dir; }
+    let dir = R.ruta, i = 0;
+    for (const seg of c.rel.split('/').filter(Boolean)) { const L = await spListar(dir); const s = L.find(x => x.folder && igual(x.name, seg)) || (i === 0 ? L.find(x => x.folder && AREAS.some(a => DQ_SUB[a].test(dqN(seg)) && DQ_SUB[a].test(dqN(x.name)))) : null); if (!s) throw new Error(`no tiene la carpeta “${seg}”`); dir += '/' + s.name; i++; }
+    return dir;
+  };
+  const corta = r => { const t = PROV_RUTA().split('/').slice(0, -1).join('/'); return r && r.startsWith(t + '/') ? r.slice(t.length + 1) : r; };
+
+  const eligeCarpeta = async (ini, alElegir) => {
+    const h = document.createElement('div'); h.className = 'hj sp hd-sp no-print'; h.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Elegir carpeta"><h3>Elegir carpeta</h3><p id="hcR"></p><div id="hcL"></div><button class="btn prim" data-ok>Guardar en esta carpeta</button> <button class="btn" data-no>Cancelar</button></div>'; document.body.appendChild(h);
+    const tope = PROV_RUTA().split('/').slice(0, -1).join('/'); let ruta = ini || PROV_RUTA(), L = [], t = 0;
+    const abre = async r => { const yo = ++t; ruta = r; $('#hcR', h).textContent = corta(r); $('#hcL', h).innerHTML = '<p>Buscando…</p>'; let X = []; try { X = await spListar(r); } catch (e) { toast('No se pudo leer la carpeta'); } if (yo !== t) return; L = X.filter(x => x.folder).sort((a, b) => a.name.localeCompare(b.name)); $('#hcL', h).innerHTML = (r !== tope ? '<button class="sp-l" data-up>⬆️ <span>Subir un nivel</span></button>' : '') + (L.map((x, i) => `<button class="sp-l" data-i="${i}">📁 <span>${esc(x.name)}</span></button>`).join('') || '<p>No tiene carpetas adentro.</p>'); };
+    h.onclick = e => { const b = e.target.closest('button'); if (e.target === h || (b && b.hasAttribute('data-no'))) return h.remove(); if (!b) return; if (b.hasAttribute('data-ok')) { h.remove(); return alElegir(ruta); } if (b.hasAttribute('data-up')) return abre(ruta.split('/').slice(0, -1).join('/')); if (b.dataset.i) abre(ruta + '/' + L[+b.dataset.i].name); };
+    abre(ruta);
+  };
+
+  // ---------- la ventana ----------
+  const abrir = (k0, id0, pid0) => {
+    if (!hayNube()) return toast('Entra con la cuenta de la empresa para hacer documentos');
+    const TODOS = postulados().slice().sort(rdOrden);
+    const S = { k: AREAS.includes(k0) ? k0 : 'tecnico', id: id0 || '', sel: new Set(porId(pid0) ? [pid0] : []), ver: pid0 || '', carp: null, turno: 0, x: null };
+    const v = modal(`<div class="rz hd"><header><h3>Hacer documentos</h3><button class="btn" data-cerrar aria-label="Cerrar">Cerrar</button></header>
+      <div class="hd-2"><label>Departamento<select id="hdK">${AREAS.map(a => `<option value="${a}">${DP[a].n}</option>`).join('')}</select></label><label>Documento<select id="hdD"></select></label></div>
+      <p class="hd-f"><span id="hdF"></span> <button class="btn chico" id="hdSP">Elegir archivo en SharePoint</button></p>
+      <details class="hd-q" ${porId(pid0) ? '' : 'open'}><summary id="hdQn"></summary><div id="hdQ"></div></details>
+      <label>Nombre del archivo<input id="hdN" type="text" autocomplete="off"></label><p class="hd-s" id="hdEj"></p>
+      <div class="hd-c"><b>Se guarda en</b><span id="hdC"></span><div><button class="btn chico" id="hdCc">Cambiar carpeta</button> <button class="btn chico" id="hdC0" hidden>Volver a la carpeta de cada familia</button></div><label class="hd-ch"><input type="checkbox" id="hdCd" checked> Dejarla como predeterminada de este departamento</label></div>
+      <div class="hd-ch2"><label class="hd-ch"><input type="checkbox" id="hdW" checked> Guardar Word</label><label class="hd-ch"><input type="checkbox" id="hdP" checked> Guardar PDF</label><label class="hd-ch"><input type="checkbox" id="hdM" checked> Escribir [FALTA] donde no haya dato</label></div>
+      <div class="hd-v"><button class="btn" id="hdA" aria-label="Anterior">‹</button><b id="hdVn"></b><button class="btn" id="hdB" aria-label="Siguiente">›</button></div>
+      <p class="rz-nota" id="hdE" role="status"></p><div class="dq-lienzo" id="hdL"></div><button class="btn chico" id="hdX" hidden>Ver el PDF exacto</button>
+      <footer><button class="btn prim" id="hdG">Revisar y guardar</button></footer></div>`);
+    v.firstChild.classList.add('hd-modal'); const q = s => $(s, v);
+    const doc = () => dqDoc(S.k, S.id);
+    const est = (t, c) => { const e = q('#hdE'); e.textContent = t; e.className = 'rz-nota' + (c ? ' ' + c : ''); };
+    const elegidos = () => TODOS.filter(p => S.sel.has(p.id));
+    const propios = {}; const formatoDe = (p, k, d) => { const x = propios[k + '|' + d.id]; return x && (!x.de || x.de === p?.id) ? x : dqFormato(d, k, p).el; };
+    const fmt = p => { const d = doc(); return d ? formatoDe(p, S.k, d) : null; };
+    const gente = () => { const d = doc(); q('#hdQ').innerHTML = rdComunas(TODOS).map(([c, L]) => `<fieldset><legend><label class="hd-ch"><input type="checkbox" data-com="${esc(c)}" ${L.every(x => S.sel.has(x.id)) ? 'checked' : ''}> ${esc(expNombre(c))}</label></legend>${L.map(x => `<label class="hd-ch"><input type="checkbox" data-p="${x.id}" ${S.sel.has(x.id) ? 'checked' : ''}> ${esc(C.nombre(x))}${d && dqEstado(x, S.k, d).e === 'listo' ? ' <small>ya listo</small>' : ''}</label>`).join('')}</fieldset>`).join(''); cuenta(); };
+    const cuenta = () => { const L = elegidos(); q('#hdQn').textContent = !L.length ? 'Elegir familias' : L.length === 1 ? 'Para ' + C.nombre(L[0]) + '. Toca para sumar otras' : `Para ${L.length} familias. Toca para cambiar`; if (!S.sel.has(S.ver)) S.ver = L[0] ? L[0].id : ''; q('#hdG').disabled = !L.length || !S.id; q('#hdG').textContent = L.length > 1 ? `Revisar y guardar ${L.length}` : 'Revisar y guardar'; };
+    const ejemplo = () => { const p = porId(S.ver), d = doc(); q('#hdEj').textContent = p && d ? `Queda así: ${archivo(q('#hdN').value || nomDef(d), p)}. {nombre} es la familia; el cambio vale para todas.` : '{nombre} se cambia por el de cada familia.'; };
+    const carpeta = async () => { const c = S.carp, p = porId(S.ver), d = doc(); q('#hdC0').hidden = !(c.fija || c.rel !== undefined); if (c.fija) { q('#hdC').textContent = corta(c.fija) + ' (la misma para todas)'; return; } const yo = S.turno; q('#hdC').textContent = 'La de cada familia' + (c.rel !== undefined ? ': ' + c.rel : ', en ' + DP[S.k].n); if (!p || !d) return; try { const r = await destino(p, S.k, d, c); if (yo === S.turno && v.isConnected) q('#hdC').textContent = `La de cada familia. Ahora: ${corta(r)}`; } catch (e) { if (yo === S.turno && v.isConnected) q('#hdC').textContent = `${C.nombre(p)}: ${e.message}`; } };
+    const previa = async () => { const yo = ++S.turno; const vig = () => yo === S.turno && v.isConnected; S.x = null; q('#hdL').innerHTML = ''; q('#hdX').hidden = true; const d = doc(), p = porId(S.ver), L = elegidos(); q('#hdVn').textContent = p ? `${C.nombre(p)}${L.length > 1 ? ` (${L.findIndex(x => x.id === p.id) + 1} de ${L.length})` : ''}` : ''; q('.hd-v').hidden = !p; ejemplo(); carpeta();
+      if (!d) { q('#hdF').textContent = ''; return est('Este departamento no tiene documentos con formato. Elige uno en la lista o un archivo en SharePoint.', 'mal'); }
+      const f = fmt(p); q('#hdF').textContent = f ? 'Formato: ' + f.nombre : 'Sin formato todavía.'; if (!f) return est('Elige el archivo en SharePoint.', 'mal'); if (!p) return est('Elige para quién es.');
+      est('Armando la vista previa…'); try { const falta = await faltan(p, f); const x = await armar(S.k, d, p, f, q('#hdM').checked); if (!vig()) return; S.x = x; const ojo = (falta.length ? ` Falta: ${falta.join(', ')}.` : '') + (x.sinFirma ? ' Falta su firma en Firmas.' : '') + (x.fijo || x.sinCampos ? ' Este archivo no se llena solo: se guarda igual y se completa a mano.' : '');
+        if (x.word) { await renderDocx(x.word, q('#hdL')); if (!vig()) return; const w = $('.docx-wrapper', q('#hdL')), s = w && $('section', w); if (s) { const r = (q('#hdL').clientWidth - 16) / s.offsetWidth; if (r < 1 && r > .15) w.style.zoom = r.toFixed(3); } q('#hdX').hidden = false; }
+        else if (x.ext === 'pdf') { await dqPintaPDF(await x.pdf(), q('#hdL'), vig); }
+        if (vig()) est(ojo ? ojo.trim() : 'Están todos los datos.', ojo ? 'mal' : 'ok'); } catch (e) { if (vig()) { console.warn(e); est('No pude armarlo: ' + e.message, 'mal'); } } };
+    const docs = async () => { const D0 = dqDocs(S.k); q('#hdD').innerHTML = '<option>Leyendo…</option>'; const k = S.k; for (const a of new Set(D0.filter(d => d.o.f && !d.g.fmt).map(d => d.o.f[0]))) { try { await dqBib(a); } catch (e) { } } if (k !== S.k || !v.isConnected) return; const con = D0.filter(d => dqCandidatos(d).length), sin = D0.filter(d => !dqCandidatos(d).length);
+      if (!D0.some(d => d.id === S.id)) { const w = con.find(d => !/check ?list/i.test(d.nombre) && /\.docx$/i.test(dqCandidatos(d)[0].nombre)); S.id = (w || con[0] || sin[0] || {}).id || ''; } const o = d => `<option value="${d.id}" ${d.id === S.id ? 'selected' : ''}>${esc(d.nombre)}</option>`; q('#hdD').innerHTML = (con.length ? `<optgroup label="Con formato">${con.map(o).join('')}</optgroup>` : '') + (sin.length ? `<optgroup label="Sin formato, elige el archivo">${sin.map(o).join('')}</optgroup>` : ''); cambiaDoc(); };
+    const cambiaDoc = () => { const d = doc(); q('#hdN').value = d ? patron(S.k, d) : ''; gente(); previa(); };
+    const area = () => { q('#hdK').value = S.k; S.carp = carpDe(S.k); docs(); };
+
+    q('#hdK').onchange = e => { S.k = e.target.value; S.id = ''; area(); };
+    q('#hdD').onchange = e => { S.id = e.target.value; cambiaDoc(); };
+    q('#hdSP').onclick = () => { const d = doc(); if (!d) return; window.antEligeSP(porId(S.ver), n => /\.(docx|pdf|xlsx)$/i.test(n) && dqN(n).includes(dqN(dqLimpio(d.nombre)).split(' ').pop()), (ruta, nombre) => { if (!/\.(docx|pdf|xlsx)$/i.test(nombre)) return toast('Elige un Word, Excel o PDF'); _dqBuf.delete(ruta); const f = { nombre, ruta, web: '' }; if (/\/0_[^/]+\//.test(ruta)) { propios[S.k + '|' + S.id] = Object.assign({ de: S.ver }, f); toast('Ese archivo es de una familia: lo uso solo para ella'); previa(); } else { delete propios[S.k + '|' + S.id]; dqG(`dq|${S.k}|${S.id}`, { fmt: f, sin: false }); toast('Formato elegido para ' + d.nombre); cambiaDoc(); } }); };
+    q('#hdQ').onchange = e => { const t = e.target; if (t.dataset.com !== undefined) for (const x of TODOS.filter(x => x.Expediente === t.dataset.com)) t.checked ? S.sel.add(x.id) : S.sel.delete(x.id); else if (t.dataset.p) { t.checked ? S.sel.add(t.dataset.p) : S.sel.delete(t.dataset.p); if (t.checked) S.ver = t.dataset.p; } gente(); previa(); };
+    q('#hdN').oninput = ejemplo;
+    q('#hdN').onchange = () => { const d = doc(); if (!d) return; const x = q('#hdN').value.trim(); dqG(`nom|${S.k}|${d.id}`, { p: x && x !== nomDef(d) ? x : '' }); if (!x) q('#hdN').value = nomDef(d); ejemplo(); };
+    const fija = c => { S.carp = c; if (q('#hdCd').checked) { dqG(`carpdef|${S.k}`, { rel: c.rel === undefined ? null : c.rel, fija: c.fija || '' }); toast(c.fija || c.rel !== undefined ? 'Quedó como carpeta predeterminada' : 'Vuelve a la carpeta de cada familia'); } S.turno++; previa(); };
+    q('#hdCc').onclick = async () => { const p = porId(S.ver), d = doc(); let ini = S.carp.fija, casa = ''; if (p) { try { casa = (await dqRaiz(p)).ruta; if (!ini) ini = await destino(p, S.k, d, S.carp); } catch (e) { ini = ini || casa; } }
+      eligeCarpeta(ini, r => fija(casa && (r === casa || r.startsWith(casa + '/')) ? { rel: r.slice(casa.length + 1) } : { fija: r })); };
+    q('#hdC0').onclick = () => fija({});
+    q('#hdM').onchange = previa;
+    const mueve = n => { const L = elegidos(); if (!L.length) return; const i = L.findIndex(x => x.id === S.ver); S.ver = L[(i + n + L.length) % L.length].id; previa(); };
+    q('#hdA').onclick = () => mueve(-1); q('#hdB').onclick = () => mueve(1);
+    q('#hdX').onclick = async e => { const b = e.currentTarget, x = S.x; if (!x) return; b.disabled = true; b.textContent = 'Preparando…'; try { const yo = S.turno; const blob = await x.pdf(); await dqPintaPDF(blob, q('#hdL'), () => yo === S.turno && v.isConnected); b.hidden = true; } catch (er) { toast('No pude sacar el PDF: ' + er.message); } b.disabled = false; b.textContent = 'Ver el PDF exacto'; };
+
+    // ---------- resumen, guardar y resultado ----------
+    q('#hdG').onclick = async () => { const d = doc(), L = elegidos(), k = S.k; if (!d || !L.length) return; const W = q('#hdW').checked, PDF = q('#hdP').checked, M = q('#hdM').checked, pat = q('#hdN').value.trim() || nomDef(d), carp = Object.assign({}, S.carp); if (!W && !PDF) return toast('Marca Word, PDF o los dos');
+      const r = document.createElement('div'); r.className = 'hj hd-r no-print'; r.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Revisar antes de guardar"><h3>Revisar antes de guardar</h3><p>${esc(d.nombre)}</p><div id="hrL"><p>Revisando las carpetas…</p></div><div class="hd-pie"><button class="btn" data-no>Volver</button><button class="btn prim" data-si disabled>Guardar</button></div></div>`; document.body.appendChild(r);
+      const plan = []; let guardando = false;
+      r.onclick = e => { const b = e.target.closest('button'); if ((e.target === r && !guardando) || (b && b.hasAttribute('data-no'))) { r.remove(); return; } };
+      for (const p of L) { if (!r.isConnected) return; const it = { p, falta: [], ya: [] }; plan.push(it); try { it.f = formatoDe(p, k, d); if (!it.f) throw new Error('sin formato'); it.dir = await destino(p, k, d, carp); it.nom = archivo(pat, p, !!carp.fija); it.falta = await faltan(p, it.f); const ext = it.f.nombre.split('.').pop().toLowerCase(); it.tipos = ext === 'pdf' ? ['pdf'] : ext === 'docx' ? [...(W ? ['docx'] : []), ...(PDF ? ['pdf'] : [])] : [ext]; const hay = (await spListar(it.dir)).filter(x => !x.folder).map(x => x.name.toLowerCase()); it.ya = it.tipos.filter(t => hay.includes(`${it.nom}.${t}`.toLowerCase())); } catch (e) { it.mal = e.message; } }
+      if (!r.isConnected) return; const ok = plan.filter(x => !x.mal);
+      $('#hrL', r).innerHTML = plan.map(x => `<div class="hd-i ${x.mal ? 'mal' : ''}"><b>${esc(C.nombre(x.p))}</b>${x.mal ? `<small>No se guarda: ${esc(x.mal)}${/carpeta/i.test(x.mal) ? '. Vuelve y usa “Cambiar carpeta”.' : ''}</small>` : `<small>${esc(x.nom)} (${x.tipos.map(t => t === 'docx' ? 'Word' : t.toUpperCase()).join(' y ')})</small><small>En ${esc(corta(x.dir))}</small>${x.ya.length ? '<small class="ojo">Ya existe uno con ese nombre. No lo piso: el nuevo queda con un número.</small>' : ''}${x.falta.length ? `<small class="ojo">Falta: ${esc(x.falta.join(', '))}</small>` : ''}`}</div>`).join('');
+      const si = $('[data-si]', r); si.disabled = !ok.length; si.textContent = ok.length > 1 ? `Guardar ${ok.length}` : 'Guardar';
+      si.onclick = async () => { guardando = true; si.disabled = true; $('[data-no]', r).hidden = true; const bien = [], mal = plan.filter(x => x.mal).map(x => ({ p: x.p, e: x.mal })); let i = 0;
+        for (const it of ok) { si.textContent = `Guardando ${++i} de ${ok.length}…`; const subidos = []; try { const x = await armar(k, d, it.p, it.f, M); for (const t of it.tipos) { const blob = t === 'pdf' ? await x.pdf() : t === 'docx' && x.word ? x.word : new Blob([await x.crudo()]); const res = await dqSubirNuevo(`${it.dir}/${it.nom}.${t}`, blob); subidos.push({ n: res.name || `${it.nom}.${t}`, web: res.webUrl || '' }); } }
+            catch (e) { console.warn(e); mal.push({ p: it.p, e: e.message + (subidos.length ? ` (sí quedó ${subidos.map(s => s.n).join(', ')})` : '') }); continue; }
+          try { await dqLeer(it.p, k, true); } catch (e) { } if (dqEstado(it.p, k, d).e !== 'listo') dqG(`av|${it.p.id}|${k}|${d.id}`, { e: 'listo' }); bien.push({ p: it.p, subidos }); }
+        guardando = false; const orden = TODOS.filter(x => x.Expediente === L[L.length - 1].Expediente); const desde = orden.findIndex(x => x.id === L[L.length - 1].id); const sig = [...orden.slice(desde + 1), ...orden.slice(0, desde)].find(x => dqEstado(x, k, d).e !== 'listo' && dqEstado(x, k, d).e !== 'na') || orden[(desde + 1) % orden.length];
+        $('[role=dialog]', r).innerHTML = `<h3>${bien.length ? (bien.length === 1 ? 'Guardado' : `Guardados ${bien.length}`) : 'No se guardó nada'}</h3>${bien.map(x => `<div class="hd-i"><b>${esc(C.nombre(x.p))}</b>${x.subidos.map(s => s.web ? `<a href="${esc(s.web)}" target="_blank" rel="noopener">Abrir ${esc(s.n)}</a>` : `<small>${esc(s.n)}</small>`).join('')}</div>`).join('')}${mal.length ? `<h3>No salieron ${mal.length}</h3>${mal.map(x => `<div class="hd-i mal"><b>${esc(C.nombre(x.p))}</b><small>${esc(x.e)}</small></div>`).join('')}` : ''}<div class="hd-pie"><button class="btn" data-no>Listo</button>${L.length === 1 && sig && sig.id !== L[0].id ? `<button class="btn prim" data-sig>Siguiente: ${esc(C.nombre(sig))}</button>` : ''}</div>`;
+        const s = $('[data-sig]', r); if (s) s.onclick = () => { r.remove(); S.sel = new Set([sig.id]); S.ver = sig.id; gente(); previa(); };
+        if (bien.length) gente(); dqRefresca(); };
+    };
+    cuenta(); area();
+  };
+  window.hacerDoc = abrir;
+  ACC.hacerDoc = b => abrir(b.dataset.k, b.dataset.d, b.dataset.id);
+
+  // ---------- entradas: en cada departamento, en cada documento y en Correspondencia ----------
+  const entradas = () => { const vis = ST.vista || ''; const k = /^dep_/.test(vis) ? vis.slice(4) : vis === 'correo' ? (DP[ST.deptoCorreo] ? ST.deptoCorreo : 'tecnico') : ''; const el = $('#vista'); if (!k || !el || !DP[k]) return;
+    if (!$('.hd-abrir', el)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn prim hd-abrir no-print'; b.dataset.accion = 'hacerDoc'; b.dataset.k = k; b.textContent = 'Hacer documentos'; const t = $('.dq-tabs', el); if (t) t.after(b); else el.prepend(b); }
+    for (const li of $$('.dq-doc[data-d]', el)) { if (li.dataset.hd) continue; li.dataset.hd = 1; const a = $('.dq-acc', li), ref = a && $('[data-id]', a); if (!ref) continue; const d = dqDoc(k, li.dataset.d); if (!d || !(d.o.f || d.g.fmt)) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn chico'; b.dataset.accion = 'hacerDoc'; b.dataset.k = k; b.dataset.d = d.id; b.dataset.id = ref.dataset.id; b.textContent = 'Hacer'; a.prepend(b); } };
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { try { entradas(); } catch (e) { console.warn(e); } }, 90); }).observe(document.body, { childList: true, subtree: true });
+
+  const st = document.createElement('style'); st.textContent = `
+.modal.hd-modal{overflow:auto;max-height:92vh;max-height:92dvh;padding:14px 16px 0!important}.hd header{display:flex;justify-content:space-between;align-items:center;gap:10px}.hd header h3{margin:0}
+.hd label{display:block;margin:8px 0 0;font-size:13px;color:var(--suave)}.hd select,.hd input[type=text]{display:block;width:100%;min-height:42px;margin-top:3px;font:inherit;font-size:16px;color:#14231b;background:#fff;border:1px solid #d8d3c6;border-radius:10px;padding:0 10px}
+.hd-2{display:grid;grid-template-columns:1fr 2fr;gap:10px}.hd-s,.hd-f{font-size:13px;color:var(--suave);margin:6px 0;overflow-wrap:anywhere}
+.hd label.hd-ch{display:flex;gap:8px;align-items:center;min-height:34px;margin:0;color:inherit;font-size:14px}.hd-ch input{width:18px;height:18px;flex:none}
+.hd-q{border:1px solid #e3dfd3;border-radius:10px;padding:8px 12px;margin-top:8px}.hd-q summary{cursor:pointer;font-weight:600;min-height:30px}#hdQ{max-height:260px;overflow:auto}#hdQ fieldset{border:0;padding:0;margin:6px 0}#hdQ fieldset>label{padding-left:18px}#hdQ legend{padding:0;font-weight:700}
+.hd-c{margin-top:10px;border:1px solid #e3dfd3;border-radius:10px;padding:8px 12px}.hd-c b{display:block;font-size:13px}.hd-c>span{display:block;margin:2px 0 6px;overflow-wrap:anywhere}
+.hd-ch2{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}.hd-v{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:8px;text-align:center}.hd .dq-lienzo{max-height:52vh;overflow:auto;min-height:80px}.hd .dq-lienzo:empty{display:none}
+.hd footer{position:sticky;bottom:0;background:#fff;padding:10px 0;display:flex;justify-content:flex-end}.hd-abrir{margin:0 0 12px}
+.hj.hd-r,.hj.hd-sp{z-index:2147482000}.hd-r .hd-i{border-top:1px solid #ece8dd;padding:8px 0;overflow-wrap:anywhere}.hd-r .hd-i small,.hd-r .hd-i a{display:block}.hd-r .hd-i.mal small,.hd-r .hd-i .ojo{color:#9a2f27}.hd-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:#fff;padding-top:10px}
+@media(max-width:700px){.hd-2{grid-template-columns:1fr}.hd footer .btn{flex:1;min-height:46px}}`;
+  document.head.appendChild(st);
+})();
+</script>
 <link rel="stylesheet" href="theme-territorial.css"><!-- tema visual: borrar esta línea para volver atrás -->
 </body></html>
