@@ -4208,7 +4208,7 @@ function bancoModal(b) { const nuevo = !b; b = b || { checks: {}, origen: 'nuevo
     <div class="pie">${!nuevo ? '<button class="btn peligro" id="bcDel">Quitar del banco</button>' : ''}<span class="esp"></span><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="bcOk">Guardar</button></div>`, (m, cerrar) => {
     $('#bcOk', m).onclick = () => { $$('[data-bc]', m).forEach(i => b[i.dataset.bc] = i.value.trim()); b.checks = b.checks || {}; $$('[data-bck]', m).forEach(i => { b.checks[i.dataset.bck] = i.checked ? (b.checks[i.dataset.bck] || ahoraISO()) : null; if (!i.checked) delete b.checks[i.dataset.bck]; });
       if (!b.nombre) return toast('Falta el nombre'); b._mod = ahoraISO(); b.usuario = ST.usuario; if (nuevo) { b.id = nuevoId('b'); b.fecha = hoy(); banco().push(b); } guardar(); cerrar(); ir('banco'); toast(listoBanco(b) ? '¡Todo listo! Ya puedes pasarlo a la base' : 'Guardado en el banco'); };
-    const d = $('#bcDel', m); if (d) d.onclick = () => { DB.borrados = DB.borrados || {}; DB.borrados['banco|' + b.id] = ahoraISO(); DB.banco = banco().filter(x => x.id !== b.id); guardar(); cerrar(); ir('banco'); }; }); }
+    const d = $('#bcDel', m); if (d) d.onclick = async () => { if (!(await pideClave('Quitar del banco de proyectos.'))) return; DB.borrados = DB.borrados || {}; DB.borrados['banco|' + b.id] = ahoraISO(); DB.banco = banco().filter(x => x.id !== b.id); guardar(); cerrar(); ir('banco'); }; }); }
 ACC.bcPasar = b => { const x = banco().find(y => y.id === b.dataset.id); if (!x) return;
   modal(`<h3>Pasar a ${esc(x.nombre)} a la base</h3><p>Queda como postulante <b>En espera</b> en el expediente que elijas. Después completa sus datos en Modificar (o arrastra su carpeta para que se llenen solos).</p>
     <select id="bpExp" class="btn"><option value="">Sin expediente aún</option>${P.expedientes.map(e => `<option value="${e.codigo}">${e.codigo} ${esc(expNombre(e.codigo))}</option>`).join('')}</select>
@@ -4246,7 +4246,7 @@ function ctModal(c) { const nuevo = !c; c = c || { tipo: 'Equipo' };
     <label class="mini">Tipo<select class="btn" style="width:100%" data-ct="tipo">${['Equipo', 'Instalador', 'Municipio / DOM', 'SERVIU', 'Otro'].map(t => `<option ${c.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     <div class="pie">${nuevo ? '' : '<button class="btn peligro" id="ctDel">Quitar</button>'}<span class="esp"></span><button class="btn" data-cerrar>Cancelar</button><button class="btn prim" id="ctOk">Guardar</button></div>`, (m, cerrar) => {
     $('#ctOk', m).onclick = () => { $$('[data-ct]', m).forEach(i => c[i.dataset.ct] = i.value.trim()); if (!c.nombre) return toast('Falta el nombre'); c._mod = ahoraISO(); if (nuevo) { c.id = nuevoId('c'); contactos().push(c); } guardar(); cerrar(); ir('directorio'); };
-    const d = $('#ctDel', m); if (d) d.onclick = () => { DB.borrados = DB.borrados || {}; DB.borrados['cto|' + c.id] = ahoraISO(); DB.contactos = contactos().filter(x => x.id !== c.id); guardar(); cerrar(); ir('directorio'); }; }); }
+    const d = $('#ctDel', m); if (d) d.onclick = async () => { if (!(await pideClave('Quitar este contacto.'))) return; DB.borrados = DB.borrados || {}; DB.borrados['cto|' + c.id] = ahoraISO(); DB.contactos = contactos().filter(x => x.id !== c.id); guardar(); cerrar(); ir('directorio'); }; }); }
 
 // ======================= SOLICITUD DE FACTIBILIDAD (formulario tipo + instalador por comuna) =======================
 function cfgFact() { const F = DB.factib = DB.factib || {}; F.instaladores = F.instaladores || {}; F.solicitante = F.solicitante || {};
@@ -4845,6 +4845,16 @@ puerta = (orig => (tipo, msg) => { orig(tipo, msg); const d = $('#puerta'); if (
 const MAX_BASES = 5; // bases agregadas (además de Palena)
 const RUTA_BASES = { driveId: 'b!olLMW1Y_tEyq2_3PeJ8GFrG1EoV87mRDmWpU4c5_wfLb8vvTo4OsSo8KPEw1hvll', ruta: '1_CSR/2026/PROVINCIA DE PALENA/_BASE_2026/_apoyo/bases.json' };
 const urlBases = () => `/drives/${RUTA_BASES.driveId}/root:/${RUTA_BASES.ruta.split('/').map(encodeURIComponent).join('/')}:/content`;
+// eliminar pide clave: se compara con la huella guardada en SharePoint (_apoyo/clave.json), nunca escrita aquí
+async function claveCalza(t) { const r = await gfetch(urlBases().replace('bases.json', 'clave.json')); if (!r.ok) throw new Error(r.status === 404 ? 'todavía no hay una clave guardada' : 'SharePoint respondió ' + r.status);
+  const c = await r.json(); const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(t), 'PBKDF2', false, ['deriveBits']);
+  const h = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(c.sal), iterations: c.vueltas }, k, 256); return btoa(String.fromCharCode(...new Uint8Array(h))) === c.huella; }
+function pideClave(texto) { return new Promise(ok => { const d = document.createElement('dialog'); d.style.cssText = 'border:0;border-radius:14px;padding:20px;width:min(360px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3);color:#17211c';
+  d.innerHTML = `<form><p style="margin:0 0 12px">${esc(texto)}</p><label style="display:block;font-size:13px">Clave para eliminar<input type="password" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;border:1px solid #c9d3cd;border-radius:10px;padding:0 12px;font-size:16px"></label><p role="alert" style="color:#b3261e;margin:8px 0 0;min-height:20px"></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button type="button" class="btn">Cancelar</button><button type="submit" class="btn prim">Eliminar</button></div></form>`;
+  document.body.appendChild(d); const i = d.querySelector('input'), a = d.querySelector('[role=alert]'); const fin = v => { d.remove(); ok(v); };
+  d.querySelector('[type=button]').onclick = () => fin(false); d.oncancel = () => fin(false);
+  d.querySelector('form').onsubmit = async e => { e.preventDefault(); try { if (await claveCalza(i.value)) return fin(true); a.textContent = 'Clave incorrecta'; i.select(); } catch (err) { a.textContent = 'No pude revisar la clave: ' + err.message; } };
+  d.showModal(); i.focus(); }); }
 async function leerBases() { try { const r = await gfetch(urlBases()); return r.ok ? ((await r.json()).bases || []) : []; } catch (e) { console.warn(e); return []; } }
 async function guardarBases(L) { const r = await gfetch(urlBases(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bases: L, _mod: new Date().toISOString() }, null, 1) }); if (!r.ok) throw new Error('SharePoint respondió ' + r.status); }
 async function pintarBasesExtra(d) { const ops = $('.pt-ops', d); if (!ops) return; const L = await leerBases();
@@ -7337,7 +7347,7 @@ pintarBasesExtra = (orig => async d => { await orig(d); const ops = $('.pt-ops',
     w.innerHTML = `<button class="btn chico" data-rdbn="${esc(x.id)}" title="Cambiar el nombre">✎ Nombre</button><button class="btn chico peligro" data-rdbq="${esc(x.id)}" title="Quitar de la lista (se guarda un respaldo)">🗑 Quitar</button>`; b.after(w); });
   $$('[data-rdbn]', ops).forEach(bt => bt.onclick = async () => { const L2 = await leerBases(); const x = L2.find(y => y.id === bt.dataset.rdbn); if (!x) return; const n = prompt('Nuevo nombre de la base', x.nombre); if (!n || !n.trim() || n.trim() === x.nombre) return;
     try { await rdRespaldoBases(L2); x.nombre = n.trim(); x.renombrada = new Date().toISOString(); await guardarBases(L2); toast('Nombre cambiado (quedó un respaldo de la lista)'); puerta('elegir'); } catch (e) { toast('No se pudo: ' + e.message); } });
-  $$('[data-rdbq]', ops).forEach(bt => bt.onclick = async () => { const L2 = await leerBases(); const x = L2.find(y => y.id === bt.dataset.rdbq); if (!x) return; const n = prompt(`Para quitar "${x.nombre}" escribe su nombre. Se guarda un respaldo de sus datos en su carpeta (_RESPALDOS) y el archivo no se borra.`); if (!n || n.trim() !== x.nombre) return toast('No se quitó');
+  $$('[data-rdbq]', ops).forEach(bt => bt.onclick = async () => { const L2 = await leerBases(); const x = L2.find(y => y.id === bt.dataset.rdbq); if (!x) return; if (!(await pideClave(`Quitar "${x.nombre}" de la lista. Se guarda un respaldo de sus datos en su carpeta (_RESPALDOS) y el archivo no se borra.`))) return toast('No se quitó');
     try { await rdRespaldoDatos(x); await rdRespaldoBases(L2); await guardarBases(L2.filter(y => y.id !== x.id)); toast('Base quitada de la lista: sus datos quedaron respaldados'); puerta('elegir'); } catch (e) { toast('No se pudo: ' + e.message); } }); })(pintarBasesExtra);
 
 // ---------- celular: sin vueltas infinitas al iniciar sesión ----------
