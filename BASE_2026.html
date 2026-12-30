@@ -9018,12 +9018,16 @@ setTimeout(() => { _smLl = null; smAnuncia(); }, 8000);
   // Versión nueva de la página: si se abrió la copia guardada (señal lenta) y llegó una más nueva, se ofrece actualizar
   try {
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
-      if (!ev.data || ev.data.tipo !== 'version-nueva' || document.querySelector('.r10-nueva')) return;
+      if (!ev.data || ev.data.tipo !== 'version-nueva') return;
+      /* 30-12: se avisa solo si de verdad hay un número de versión mayor que el que está abierto */
+      const MIA = 37; fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !(+j.v > MIA) || document.querySelector('.r10-nueva')) return; window.VERSION_NUEVA = +j.v;
       const d = document.createElement('div'); d.className = 'r10-nueva'; d.setAttribute('role', 'status');
       d.innerHTML = '<span>Hay una versión nueva de la página.</span><button class="si">Actualizar</button><button class="no" aria-label="Cerrar aviso">Ahora no</button>';
       d.querySelector('.si').onclick = () => { try { if (typeof guardar === 'function') guardar(); } catch (e) { } setTimeout(() => location.reload(), 300); };
       d.querySelector('.no').onclick = () => d.remove();
       document.body.appendChild(d);
+      }).catch(() => null);
     });
   } catch (e) { }
 })();
@@ -9999,7 +10003,7 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
     return null; };
   const botones = (aviso, extra) => { $$('.act-x', aviso).forEach(b => b.remove()); const si = $('.si', aviso), no = $('.no', aviso); si.hidden = !!extra.length;
     for (const [t, fn] of extra) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act-x'; b.textContent = t; b.onclick = fn; aviso.insertBefore(b, no); } };
-  const recarga = () => { window.SALIDA_OK = true; location.reload(); };
+  const recarga = () => { window.SALIDA_OK = true; const u = new URL(location.href); if (window.VERSION_NUEVA) u.searchParams.set('v', window.VERSION_NUEVA); u.href === location.href ? location.reload() : location.replace(u.href); }; /* con ?v= nuevo se trae la versión nueva y no la copia guardada */
   const actualizar = async (aviso, b) => {
     const dice = t => { $('span', aviso).textContent = t; };
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // lo que se guarda al salir del campo, se guarda
@@ -10011,7 +10015,7 @@ html.osc{filter:invert(.91) hue-rotate(180deg);background:#fff}html.osc img:not(
     b.disabled = true; dice('Guardando antes de actualizar…');
     try {
       await idb.set('base', DB);
-      if (ST.compartida) { if (ST.sinSenal || !navigator.onLine) throw new Error('sin señal'); await Promise.race([guardarCompartida(), new Promise((ok, mal) => setTimeout(() => mal(new Error('SharePoint no responde')), 25000))]); if (ST.errCompartida) throw new Error(ST.errCompartida); }
+      if (ST.compartida && (ST.sucio || ST.errCompartida)) { if (ST.sinSenal || !navigator.onLine) throw new Error('sin señal'); await Promise.race([guardarCompartida(), new Promise((ok, mal) => setTimeout(() => mal(new Error('SharePoint no responde')), 25000))]); if (ST.errCompartida) throw new Error(ST.errCompartida); }
     } catch (e) { b.disabled = false; dice(`No pude subir tus cambios a SharePoint (${e.message}).`); return botones(aviso, [['Reintentar', () => actualizar(aviso, b)], ['Actualizar igual, puede perderse', recarga]]); }
     if (document.querySelector('.ch-mismo')) { b.disabled = false; return dice('Primero elige qué dato queda y después aprieta Actualizar.'); }
     recarga(); };
